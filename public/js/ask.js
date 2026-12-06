@@ -1,6 +1,6 @@
 /**
  * Ask: one box under the landing card. The question goes to /api/ask, which reads it and answers from the
- * site's own tax engine. Not on by default: ?ask=1 turns it on for this browser, ?ask=0 off.
+ * site's own tax engine. On for everyone; ?ask=0 hides it in this browser, ?ask=1 shows it again.
  * The answer is drawn as text: **bold** and line breaks only, links only to pages on this site.
  */
 import { el, setChildren } from './util.js';
@@ -11,10 +11,10 @@ const KEY = 'taxcompass.ask.v1';
 export function askEnabled() {
   try {
     const v = new URLSearchParams(location.search).get('ask');
-    if (v === '1') localStorage.setItem(KEY, '1');
-    if (v === '0') localStorage.removeItem(KEY);
-    return localStorage.getItem(KEY) === '1';
-  } catch { return false; }
+    if (v === '0') localStorage.setItem(KEY, 'off');
+    if (v === '1') localStorage.removeItem(KEY);
+    return localStorage.getItem(KEY) !== 'off';
+  } catch { return true; }
 }
 
 /** One line of the answer: text with **bold** runs, as nodes (never HTML). */
@@ -40,9 +40,9 @@ export function initAsk(mount = document.getElementById('tax-quick')) {
   const out = el('div', { class: 'ask-out', 'aria-live': 'polite' });
   const form = el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); send(); } }, [input, go]);
   const box = el('section', { id: 'ask', class: 'card ask', 'aria-label': 'Ask a question' }, [
-    el('h2', { class: 'ask-h' }, 'Or just ask'),
+    el('h2', { class: 'ask-h' }, ['Or just ask ', el('span', { class: 'ask-beta' }, 'beta')]),
     form, out,
-    el('p', { class: 'muted small ask-note' }, 'Your question is sent to our server to be read and is not stored. The figures come from the same calculator as the card above.'),
+    el('p', { class: 'muted small ask-note' }, 'Your question is sent to our server and to Cloudflare’s AI to be read; we do not store it. Every figure comes from the same calculator as the card above, not from the AI.'),
   ]);
   mount.after(box);
 
