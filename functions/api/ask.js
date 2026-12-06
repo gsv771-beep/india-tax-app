@@ -13,7 +13,8 @@
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor } from '../../public/js/ask-engine.js';
 
-export const DEFAULT_MODEL = '@cf/qwen/qwen3-30b-a3b-fp8';
+// chosen on tools/ask-eval.mjs, Dec 2026: as accurate as any on Workers AI, 6 neurons a question (~1,600 a day free)
+export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const TIMEOUT_MS = 8000;
 
 let cache = null;   // rates and glossary, once per isolate
