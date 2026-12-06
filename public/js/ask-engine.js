@@ -126,19 +126,30 @@ export function readQuestion(question, glossary) {
 }
 
 /** The glossary term the question names, by its name or a short form of it (80CCD(2), HRA, surcharge). */
-export function findTerm(s, glossary) {
-  const terms = (glossary && glossary.terms) || [];
+const termKeys = new WeakMap();
+/** Every way a glossary term can be named: its full name, without the bracket, the bracket (an
+ *  abbreviation), each half of "A / B", a section number ("87a", "80ccd(2)"), and its last word ("cess").
+ *  A key two terms share names neither. */
+function keysFor(glossary) {
+  if (termKeys.has(glossary)) return termKeys.get(glossary);
   const norm = (x) => x.toLowerCase().replace(/section\s+/g, '').replace(/\s+/g, ' ').trim();
-  let best = null;
-  for (const t of terms) {
+  const owners = new Map();
+  for (const t of (glossary && glossary.terms) || []) {
     const full = norm(t.term), short = full.replace(/\s*\(.*?\)\s*/g, ' ').trim();
     const abbr = (t.term.match(/\(([^)]+)\)/) || [])[1];
-    for (const k of [full, short, abbr && abbr.toLowerCase()].filter(Boolean)) {
-      if (k.length < 2) continue;
-      const re = new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`);
-      if (re.test(s) && (!best || k.length > best.len)) best = { term: t.term, len: k.length };
-    }
+    const keys = new Set([full, short, abbr && abbr.toLowerCase(), ...full.split(/\s*\/\s*/)]);
+    for (const w of short.split(/[\s/]+/)) if (/\d/.test(w) && /[a-z]/.test(w) || /^\d{2,}[a-z]*\(?\d?\)?$/.test(w)) keys.add(w);
+    const words = short.split(' ');
+    if (words.length >= 2 && words[words.length - 1].length >= 4) keys.add(words[words.length - 1]);
+    for (const k of keys) if (k && k.length >= 2) owners.set(k, owners.has(k) && owners.get(k) !== t.term ? null : t.term);
   }
+  const keys = [...owners].filter(([, term]) => term).map(([k, term]) => ({ k, term, re: new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`) }));
+  termKeys.set(glossary, keys);
+  return keys;
+}
+export function findTerm(s, glossary) {
+  let best = null;
+  for (const { k, term, re } of keysFor(glossary)) if (re.test(s) && (!best || k.length > best.k.length)) best = { k, term };
   return best ? best.term : null;
 }
 
@@ -202,6 +213,10 @@ export function fromModel(text, question, glossary) {
   const intent = ['salary', 'ctc_for_inhand', 'define', 'tool', 'other'].includes(j.intent) ? j.intent : null;
   if (!intent) return null;
   const amounts = amountsIn(question);
+  const rules = () => ({ ...readQuestion(question, glossary), via: 'rules' });
+  const ruled = readQuestion(question, glossary);
+  // the model found nothing it knows, where the rules found something specific: the rules' reading
+  if ((intent === 'other' || (intent === 'tool' && !TOOLS[j.tool])) && ruled.intent !== 'other') return rules();
   const written = (v) => v != null && amounts.some((a) => Math.abs(a.value - v) <= Math.max(1, a.value * 0.005) || Math.abs(a.value * 12 - v) <= Math.max(1, a.value * 0.06));
   const out = { intent };
   if (intent === 'salary') {
@@ -211,15 +226,19 @@ export function fromModel(text, question, glossary) {
     for (const k of ['employer_nps_pct', 'hike_pct']) if (n(j[k]) != null && n(j[k]) > 0 && n(j[k]) <= 100 && percentsIn(question).some((p) => p.value === n(j[k]))) out[k] = n(j[k]);
     if (n(j.rent_monthly) && written(n(j.rent_monthly))) out.rent_monthly = n(j.rent_monthly);
     out.focus = FOCUS.includes(j.focus) ? j.focus : 'inhand';
+    // "how to lower it" and "a hike" are said in so many words; the rules catch those and the models
+    // sometimes answer the plainer question (in-hand, the surcharge) instead
+    if (ruled.intent === 'salary' && ['lower', 'hike'].includes(ruled.focus) && ['inhand', 'tax', 'surcharge'].includes(out.focus)) out.focus = ruled.focus;
   } else if (intent === 'ctc_for_inhand') {
     out.monthly = n(j.monthly);
-    if (!written(out.monthly)) return { ...readQuestion(question, glossary), via: 'rules' };
+    // ₹10 lakh a month in hand and up is a yearly package misread as a monthly wish
+    if (!written(out.monthly) || out.monthly >= 1000000) return rules();
   } else if (intent === 'define') {
     out.term = findTerm(String(j.term || '').toLowerCase(), glossary) || findTerm(question.toLowerCase(), glossary);
-    if (!out.term) return { intent: 'other' };
+    if (!out.term) return ruled.intent !== 'other' ? rules() : { intent: 'other' };
   } else if (intent === 'tool') {
     out.tool = TOOLS[j.tool] ? j.tool : null;
-    if (!out.tool) return { intent: 'other' };
+    if (!out.tool) return { intent: 'other' };   // the rules found nothing either (checked above)
   }
   return out;
 }

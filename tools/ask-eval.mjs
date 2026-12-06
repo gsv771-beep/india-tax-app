@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { readQuestion, extractionMessages, modelInput, replyText, fromModel } from '../public/js/ask-engine.js';
 import { QUESTIONS, mismatches } from '../tests/ask-questions.mjs';
 import { UNSEEN } from '../tests/ask-unseen.mjs';
+import { UNSEEN2 } from '../tests/ask-unseen2.mjs';
 
 const glossary = JSON.parse(readFileSync(new URL('../public/data/glossary.json', import.meta.url), 'utf8'));
 const MODELS = process.argv.slice(2).length ? process.argv.slice(2) : [
@@ -40,7 +41,7 @@ async function run(acct, model, q) {
 }
 
 const pct = (a, b) => `${a}/${b} (${Math.round((100 * a) / b)}%)`;
-const sets = { tuned: QUESTIONS, unseen: UNSEEN };
+const sets = { tuned: QUESTIONS, unseen: UNSEEN, fresh: UNSEEN2 };
 const report = [];
 const log = (s) => { console.log(s); report.push(s); };
 
