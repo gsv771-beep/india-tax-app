@@ -1304,3 +1304,4 @@ body:has(#tax:not([hidden])) .profile-panel:not(.open) { display: none; }
 .ask-links { display: flex; flex-wrap: wrap; gap: 14px; }
 .ask-links a { color: var(--accent-2); font-weight: 600; text-decoration: none; }
 .ask-note { margin: 10px 0 0; }
+.ask-beta { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-2); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 7px; vertical-align: 2px; }
