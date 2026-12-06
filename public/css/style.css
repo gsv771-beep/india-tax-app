@@ -1292,3 +1292,15 @@ body:has(#tax:not([hidden])) .profile-panel:not(.open) { display: none; }
 .lever-warn { color: var(--warn); }
 .lever-none { margin-top: 10px; }
 @media (max-width: 560px) { .lever-top { flex-direction: column; gap: 2px; } }
+
+/* Ask: one question box under the landing card (js/ask.js) */
+.ask { margin-top: 16px; }
+.ask-h { font-size: 1rem; margin: 0 0 10px; }
+.ask-form { display: flex; gap: 8px; }
+.ask-q { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: inherit; }
+.ask-q:focus { outline: 2px solid var(--accent-3); outline-offset: 1px; }
+.ask-out:not(:empty) { margin-top: 12px; }
+.ask-out p { margin: 0 0 8px; line-height: 1.5; }
+.ask-links { display: flex; flex-wrap: wrap; gap: 14px; }
+.ask-links a { color: var(--accent-2); font-weight: 600; text-decoration: none; }
+.ask-note { margin: 10px 0 0; }

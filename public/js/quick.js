@@ -353,8 +353,9 @@ export function mountQuick(slot, opts) {
     const lakh = (v) => inrShort(v);
     setChildren(ratesBox, [
       el('p', { class: 'quick-rate-line' }, [`Each extra ₹1 lakh of salary: `, el('b', {}, `${inr(p.next)} tax`), ` (${+p.nextPct.toFixed(2)}%). Overall ${+p.effectivePct.toFixed(1)}% of your salary goes in tax.`]),
-      p.surcharge > 0 ? el('p', { class: 'quick-rate-note' }, `That includes a ${inr(p.surcharge)} surcharge: ${Math.round(p.surchargeRate * 100)}% on top of the tax, because taxable income (${lakh(p.taxable)}) is above ${lakh(p.threshold)}.`) : null,
-      p.relief > 0 ? el('p', { class: 'quick-rate-note warn' }, `Marginal relief is taking ${inr(p.relief)} off it. It runs out at ${lakh(p.reliefEndsAt.taxable)} of taxable income; until then each extra ₹1 of income costs ₹1.04 in tax: the relief gives back exactly the extra income, and cess is charged on top.`) : null,
+      p.relief > 0
+        ? el('p', { class: 'quick-rate-note warn' }, `A ${Math.round(p.surchargeRate * 100)}% surcharge of ${inr(p.surchargeGross)} applies because taxable income (${lakh(p.taxable)}) is above ${lakh(p.threshold)}. Marginal relief takes ${inr(p.relief)} off it, so ${inr(p.surcharge)} is paid. The relief runs out at ${lakh(p.reliefEndsAt.taxable)} of taxable income; until then each extra ₹1 of income costs ₹1.04 in tax: the relief gives back exactly the extra income, and cess is charged on top.`)
+        : p.surcharge > 0 ? el('p', { class: 'quick-rate-note' }, `That includes a ${inr(p.surcharge)} surcharge: ${Math.round(p.surchargeRate * 100)}% on top of the tax, because taxable income (${lakh(p.taxable)}) is above ${lakh(p.threshold)}.`) : null,
       p.toNext ? el('p', { class: 'quick-rate-note' }, `${inr(p.toNext)} more taxable income and a ${p.nextThreshold >= 10000000 ? '15%' : '10%'} surcharge starts on all of the tax, softened at first by marginal relief.`) : null,
     ]);
     paintLower(a);

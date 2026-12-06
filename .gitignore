@@ -6,3 +6,4 @@ node_modules/
 .DS_Store
 Thumbs.db
 .cache/
+ask-eval-report.txt
