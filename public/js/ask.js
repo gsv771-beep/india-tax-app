@@ -1,7 +1,8 @@
 /**
  * Ask: the chat the landing page opens on (#ask-hero, drawn in index.html). A question goes to /api/ask,
  * which reads it and answers from the site's own tax engine; the answer is added to the thread.
- * Questions asked before this script arrived (window.__tcAsk.queue) are sent first.
+ * Questions asked before this script arrived (window.__tcAsk.queue) are sent first. The salary the
+ * conversation is about goes back with each question, so a follow-up ("what about the old regime?") is about it.
  * The answer is drawn as text: **bold** and line breaks only, links only to pages on this site.
  * The screen switch (chat / calculator) lives in index.html, so it works before any script.
  */
@@ -34,6 +35,8 @@ export function initAsk() {
   const thread = hero.querySelector('#ask-thread');
   let busy = false;
   const waiting = [];
+  // the salary this conversation is about, from the last answer that had one: figures only, kept in this page
+  let context = null;
 
   async function ask(q) {
     q = String(q || '').trim();
@@ -48,9 +51,11 @@ export function initAsk() {
     mine.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     let body;
     try {
-      const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q }) });
+      const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, context }) });
       const r = await res.json().catch(() => ({}));
       body = res.ok && r.answer ? renderAnswer(r.answer) : el('p', { class: 'muted' }, r.error || 'Could not answer that just now. Try again in a moment.');
+      const i = r.intent;
+      if (res.ok && i && i.intent === 'salary' && i.ctc) context = { ctc: i.ctc, bonus: i.bonus, bonus_on_top: i.bonus_on_top, employer_nps_pct: i.employer_nps_pct, rent_monthly: i.rent_monthly };
     } catch {
       body = el('p', { class: 'muted' }, 'Could not reach the server. Check your connection and try again.');
     }
