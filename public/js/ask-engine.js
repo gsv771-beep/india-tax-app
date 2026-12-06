@@ -16,6 +16,7 @@
 import { quickAnswer, ctcForInHand } from './quick-engine.js';
 import { taxPicture, levers, NO_HELP } from './tax-levers.js';
 import { formatIndian } from './tax-engine.js';
+import { topicFor, answerTopic, TOPIC_IDS } from './ask-topics.js';
 
 const inr = (n) => '₹' + formatIndian(Math.round(n || 0));
 const words = (n) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)} crore` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(2)} lakh` : inr(n));
@@ -89,7 +90,7 @@ export function readQuestion(question, glossary) {
     : has(/credit card|which loan|debt/, s) ? 'debt'
     : has(/goal|child'?s? education|wedding/, s) ? 'goal' : null;
   // a tool's question with an amount in it (EMI on 50 lakh) is still the tool's, unless it is about pay
-  if (tool && !salaryWords) return { intent: 'tool', tool };
+  if (tool && !salaryWords) return tool === 'capital-gains' && topicFor(s) === 'capital_gains' ? { intent: 'topic', topic: 'capital_gains' } : { intent: 'tool', tool };
 
   // the CTC to ask for, for a take-home
   if (monthly.length && has(/(want|need|get|expect|target|ask for|should i ask|negotiat).{0,40}(in.?hand|take.?home|salary|month)|ctc.{0,20}(for|to get)|how much ctc/, s)) {
@@ -118,6 +119,9 @@ export function readQuestion(question, glossary) {
       : has(/tax/, s) ? 'tax' : 'inhand';
     return r;
   }
+  // a general question with no salary in it: how to save tax, which regime, what is tax free, the slabs
+  const topic = topicFor(s);
+  if (topic) return { intent: 'topic', topic };
   // a term to explain: only when it is asked as one
   const term = findTerm(s, glossary);
   if (term && has(/what is|what's|what are|whats|what does|meaning|\bmean\b|define|explain|tell me about|how does|^\W*\S+(?:\s+\S+){0,2}\W*$/, s)) return { intent: 'define', term };
@@ -132,8 +136,10 @@ export function cleanContext(c) {
   if (!c || typeof c !== 'object') return null;
   const num = (v, lo, hi) => (Number.isFinite(+v) && +v >= lo && +v <= hi ? Math.round(+v) : null);
   const ctc = num(c.ctc, 100000, 500000000);
-  if (ctc == null) return null;
+  const topic = TOPIC_IDS.includes(c.topic) ? c.topic : null;
+  if (ctc == null) return topic ? { topic } : null;
   const out = { ctc };
+  if (topic) out.topic = topic;
   const bonus = num(c.bonus, 1, ctc); if (bonus) { out.bonus = bonus; out.bonus_on_top = c.bonus_on_top === true; }
   const nps = num(c.employer_nps_pct, 1, 30); if (nps) out.employer_nps_pct = nps;
   const rent = num(c.rent_monthly, 1, 2000000); if (rent) out.rent_monthly = rent;
@@ -149,12 +155,21 @@ const FOLLOW = /regime|\bold\b|\bnew\b|hike|increment|raise|appraisal|\bnps\b|80
 export function followUp(reading, question, context) {
   const ctx = cleanContext(context);
   if (!ctx || !reading) return reading;
-  if (reading.intent === 'salary' && reading.ctc) return reading;
+  // "20 lakh" right after "how to save tax?" is asking for that, priced: the topic sets the focus
+  if (reading.intent === 'salary' && reading.ctc) {
+    const asked = { save_tax: 'lower', which_regime: 'regime', tax_free: 'tax', slabs: 'tax' }[ctx.topic];
+    const plain = !has(/lower|reduce|save|saving|\bcut\b|surcharge|relief|hike|increment|raise|appraisal|regime|in.?hand|take.?home|month|\btax/, String(question || '').toLowerCase());
+    return asked && plain ? { ...reading, focus: asked } : reading;
+  }
+  if (!ctx.ctc) return reading;
+  // mid-conversation, saving tax and the regime are answered for that salary; the slabs and the rest are not
+  if (reading.intent === 'topic' && !['save_tax', 'which_regime'].includes(reading.topic)) return reading;
   if (['define', 'ctc_for_inhand'].includes(reading.intent)) return reading;
   if (reading.intent === 'tool' && reading.tool !== 'nps') return reading;
   const s = String(question || '').toLowerCase();
   if (!FOLLOW.test(s)) return reading;
   const r = { intent: 'salary', ...ctx, follow: true };
+  delete r.topic;
   const pcts = percentsIn(question);
   const nps = pcts.find((p) => /nps|80ccd/.test(p.near)); if (nps && nps.value <= 30) r.employer_nps_pct = nps.value;
   const hike = pcts.find((p) => /hike|increment|raise|appraisal/.test(p.near)); if (hike) r.hike_pct = hike.value;
@@ -197,10 +212,11 @@ export function findTerm(s, glossary) {
 
 // ---------------------------------------------------------------- the model
 
-export const MODEL_SCHEMA = `{"intent":"salary"|"ctc_for_inhand"|"define"|"tool"|"other",
+export const MODEL_SCHEMA = `{"intent":"salary"|"ctc_for_inhand"|"define"|"tool"|"topic"|"other",
  "ctc":number|null, "monthly":number|null, "bonus":number|null, "bonus_on_top":boolean,
  "employer_nps_pct":number|null, "rent_monthly":number|null, "hike_pct":number|null,
  "focus":"inhand"|"tax"|"regime"|"lower"|"surcharge"|"hike"|null, "term":string|null,
+ "topic":"save_tax"|"which_regime"|"tax_free"|"slabs"|"capital_gains"|null,
  "tool":"emi"|"sip"|"home"|"car"|"retirement"|"capital-gains"|"budget"|"idle-money"|"nps"|"offer"|"debt"|"goal"|null}`;
 
 export function extractionMessages(question) {
@@ -213,6 +229,7 @@ Rules:
 - intent "salary": the question gives a salary or CTC (yearly, or monthly times 12 into ctc) and asks about in-hand pay, tax, the regime, surcharge, a hike, or how to lower the tax. Put a bonus or variable pay in "bonus", and bonus_on_top true only if it is paid over and above the CTC.
 - focus: "inhand" (take-home, monthly salary), "tax" (how much tax), "regime" (old or new), "lower" (how to save or reduce tax, options left), "surcharge" (surcharge, marginal relief, crossing 50 lakh), "hike" (a raise).
 - intent "ctc_for_inhand": they say the monthly take-home they want and ask what CTC that needs; put it in "monthly".
+- intent "topic": a general question with NO salary figure in it: how to save or reduce tax, what deductions are allowed (save_tax); old or new regime, which is better (which_regime); is income up to some limit tax free, the 87A rebate (tax_free); the tax slabs or rates (slabs); how capital gains are taxed (capital_gains).
 - intent "define": they ask what a tax or finance term means; put the term in "term".
 - intent "tool": loans/EMI, SIP, buying a home, a car, retirement, capital gains on selling, budgeting, idle money in a savings account, NPS, comparing job offers, clearing debt, saving for a goal.
 - Otherwise intent "other". Use null for anything not stated. /no_think` },
@@ -252,13 +269,15 @@ export function fromModel(text, question, glossary) {
   const at = body.indexOf('{'), end = body.lastIndexOf('}');
   if (at < 0 || end < at) return null;
   let j; try { j = JSON.parse(body.slice(at, end + 1)); } catch { return null; }
-  const intent = ['salary', 'ctc_for_inhand', 'define', 'tool', 'other'].includes(j.intent) ? j.intent : null;
+  const intent = ['salary', 'ctc_for_inhand', 'define', 'tool', 'topic', 'other'].includes(j.intent) ? j.intent : null;
   if (!intent) return null;
   const amounts = amountsIn(question);
   const rules = () => ({ ...readQuestion(question, glossary), via: 'rules' });
   const ruled = readQuestion(question, glossary);
   // the model found nothing it knows, where the rules found something specific: the rules' reading
   if ((intent === 'other' || (intent === 'tool' && !TOOLS[j.tool])) && ruled.intent !== 'other') return rules();
+  // a general topic, unless the question has a salary in it (then the salary answer says more)
+  if (intent === 'topic') return TOPIC_IDS.includes(j.topic) && ruled.intent !== 'salary' ? { intent, topic: j.topic } : rules();
   const written = (v) => v != null && amounts.some((a) => Math.abs(a.value - v) <= Math.max(1, a.value * 0.005) || Math.abs(a.value * 12 - v) <= Math.max(1, a.value * 0.06));
   const out = { intent };
   if (intent === 'salary') {
@@ -288,7 +307,7 @@ export function fromModel(text, question, glossary) {
 // ---------------------------------------------------------------- the answer, from the engine
 
 const link = (href, label) => ({ href, label });
-export function answerFor(intent, { rates, glossary }) {
+export function answerFor(intent, { rates, glossary, deductions, capgains }) {
   const i = intent || { intent: 'other' };
   if (i.intent === 'salary') {
     if (!(i.ctc >= 100000)) return { kind: 'ask', text: 'What is your annual CTC? For example: “18 lakh CTC, how much in hand?”', links: [] };
@@ -353,6 +372,10 @@ export function answerFor(intent, { rates, glossary }) {
     const b = need.best, o = b === 'new' ? 'old' : 'new';
     return { kind: 'reverse', text: [`For **${inr(i.monthly)} a month** in hand, ask for a CTC of about **${words(need[b].ctc)}** (${inr(need[b].ctc)}) in the ${b} regime.`, need[o] && need[o].ctc !== need[b].ctc ? `In the ${o} regime you would need ${words(need[o].ctc)}.` : null, 'That assumes Basic at 50% of the CTC, employer PF on top, no bonus.'].filter(Boolean).join('\n'), links: [link(`/?want=${i.monthly}`, 'Adjust it on the card')] };
   }
+  if (i.intent === 'topic') {
+    const t = answerTopic(i.topic, { rates, deductions, capgains });
+    if (t) return t;
+  }
   if (i.intent === 'define') {
     const t = ((glossary && glossary.terms) || []).find((x) => x.term === i.term);
     if (t) return { kind: 'define', text: `**${t.term}**: ${t.def}`, links: [] };
@@ -361,5 +384,5 @@ export function answerFor(intent, { rates, glossary }) {
     const [href, label, what] = TOOLS[i.tool];
     return { kind: 'tool', text: `That is a question for ${label}: ${what}.`, links: [link(href, `Open ${label}`)] };
   }
-  return { kind: 'other', text: 'I answer questions about salary and income tax: in-hand pay from a CTC, the tax in the old and new regimes, surcharge, what still lowers the tax, a hike, the CTC to ask for, and what a tax term means. Try: “25 LPA, how much in hand?”', links: [link('/calculators', 'Or pick a tool')] };
+  return { kind: 'other', text: 'I can’t answer that one reliably yet: I only answer what I can work out exactly.\nI can do: your in-hand pay from a CTC, the tax in both regimes and which is cheaper, how to save tax, what still lowers it at your salary, a hike, the CTC to ask for, capital gains rates, and what a tax term means.\nTry: “How to save tax in the new regime?” or “25 LPA, how much in hand?”', links: [link('/calculators', 'Or pick a tool')] };
 }

@@ -10,6 +10,8 @@ let failures = 0;
 const ok = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ' (' + detail + ')' : ''}`); if (!cond) failures++; };
 const rates = JSON.parse(readFileSync(new URL('../public/data/tax_rates.json', import.meta.url), 'utf8'));
 const glossary = JSON.parse(readFileSync(new URL('../public/data/glossary.json', import.meta.url), 'utf8'));
+const deductions = JSON.parse(readFileSync(new URL('../public/data/deductions.json', import.meta.url), 'utf8'));
+const capgains = JSON.parse(readFileSync(new URL('../public/data/capital_gains.json', import.meta.url), 'utf8'));
 const ask = (q, i = readQuestion(q, glossary)) => answerFor(i, { rates, glossary });
 
 // amounts
@@ -85,7 +87,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
 
 // /api/ask
 {
-  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary };
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains };
   const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
   const days = new Map();
   const DB = {
@@ -154,7 +156,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
 
 // /api/ask: context and limits
 {
-  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary };
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains };
   const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
   const send = (q, env, o = {}) => askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', headers: o.ip ? { 'cf-connecting-ip': o.ip } : {}, body: JSON.stringify({ q, context: o.context }) }), env });
   _resetLimits();
@@ -188,6 +190,45 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   for (let k = 0; k < 5; k++) await send('25 LPA, how much in hand?', { ASSETS, AI: AIc, DB: DBh, ASK_HOURLY_CAP: '3' }, { ip: `192.0.2.${k}` });
   ok('limit: the hour\'s AI cap holds across visitors', aiCalls === 3, `${aiCalls} AI calls`);
   _resetLimits();
+}
+
+// general questions with no salary in them
+{
+  const T = (q) => readQuestion(q, glossary);
+  const A = (q) => answerFor(T(q), { rates, glossary, deductions, capgains });
+  for (const [q, t] of [['How to save tax in new regime', 'save_tax'], ['how can I save tax?', 'save_tax'], ['tax saving options in old regime', 'save_tax'], ['what deductions are allowed in new regime', 'save_tax'],
+    ['Which regime is better?', 'which_regime'], ['old vs new regime', 'which_regime'], ['should I switch regime', 'which_regime'],
+    ['Is income up to 12 lakh tax free?', null], ['how much income is tax free in new regime', 'tax_free'], ['what is 87A rebate', 'tax_free'],
+    ['new tax slabs', 'slabs'], ['what are the income tax rates for FY 2026-27', 'slabs'], ['how is capital gains taxed', 'capital_gains'], ['LTCG tax rate on shares', 'capital_gains']]) {
+    const r = T(q);
+    ok(`topic: "${q}"`, t ? r.intent === 'topic' && r.topic === t : r.intent !== 'other', JSON.stringify(r));
+  }
+  ok('topic: a question with a salary still gets the salary answer', T('How can I reduce tax on 45 lakh salary in new regime?').intent === 'salary');
+  ok('topic: selling shares still goes to the calculator', T('tax on selling shares after 2 years').intent === 'tool');
+  let a = A('How to save tax in new regime');
+  ok('save_tax: corporate NPS priced by the engine', /Corporate NPS.*On a ₹20 lakh CTC that is \*\*₹[\d,]+ less tax a year/.test(a.text), a.text.slice(0, 300));
+  ok('save_tax: standard deduction and the ₹12 lakh line from the data', a.text.includes('₹75,000') && a.text.includes('₹12 lakh') && a.text.includes('₹12.75 lakh'));
+  ok('save_tax: what does nothing, and the old-regime limits from the data', /does nothing in the new regime/.test(a.text) && a.text.includes('₹1,50,000') && a.text.includes('₹2,00,000'));
+  a = A('Which regime is better?');
+  ok('which_regime: the break-even deductions come from the engine', /₹10 lakh CTC: more than \*\*₹4\.48 lakh\*\*/.test(a.text) && /₹30 lakh CTC: more than \*\*₹7\.98 lakh\*\*/.test(a.text), a.text);
+  a = A('how much income is tax free in new regime');
+  ok('tax_free: ₹12 lakh, ₹60,000, ₹12.75 lakh, residents, special rates', /₹12 lakh/.test(a.text) && /₹60,000/.test(a.text) && /₹12\.75 lakh/.test(a.text) && /residents/.test(a.text) && /special rates/.test(a.text));
+  a = A('new tax slabs');
+  ok('slabs: bands from the data', /up to ₹4 lakh: \*\*nil\*\*/.test(a.text) && /above ₹24 lakh: \*\*30%\*\*/.test(a.text) && /4% cess/.test(a.text), a.text.split('\n')[1]);
+  a = A('how is capital gains taxed');
+  ok('capital_gains: equity 20% / 12.5% above ₹1,25,000; property and gold after 2 years', /20%/.test(a.text) && /12\.5% on gains above ₹1,25,000/.test(a.text) && /Land or building\*\*: long term after 2 years/.test(a.text), a.text);
+  ok('other: says it cannot answer reliably, and what it can do', /can’t answer that one reliably/.test(A('Which mutual fund should I buy?').text));
+  // the AI's topic reading
+  ok('model: a topic is kept', fromModel('{"intent":"topic","topic":"save_tax"}', 'how do i pay less tax', glossary).topic === 'save_tax');
+  ok('model: a topic on a question with a salary gives way to the salary answer', fromModel('{"intent":"topic","topic":"save_tax"}', 'how to save tax on 30 lakh salary', glossary).intent === 'salary');
+  ok('model: an unknown topic goes to the rules', fromModel('{"intent":"topic","topic":"crypto"}', 'how to save tax', glossary).topic === 'save_tax');
+  // after a general answer, a bare CTC is answered for that topic
+  const f = (q, c) => followUp(readQuestion(q, glossary), q, c);
+  ok('topic then CTC: "20 lakh" after "how to save tax" prices the savings', f('20 lakh', { topic: 'save_tax' }).focus === 'lower');
+  ok('topic then CTC: after "which regime", the regime comparison', f('my ctc is 18 lakh', { topic: 'which_regime' }).focus === 'regime');
+  ok('topic then CTC: an explicit question keeps its own focus', f('20 lakh, how much in hand?', { topic: 'save_tax' }).focus === 'inhand');
+  ok('mid-conversation: "how to save tax?" is answered for the salary', f('how to save tax?', { ctc: 2500000 }).focus === 'lower' && f('how to save tax?', { ctc: 2500000 }).ctc === 2500000);
+  ok('mid-conversation: "what are the slabs?" stays general', f('what are the slabs?', { ctc: 2500000 }).intent === 'topic');
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
