@@ -77,6 +77,9 @@ export function readQuestion(question, glossary) {
   const yearly = amounts.filter((a) => !a.monthly && a.value >= 100000);
   const monthly = amounts.filter((a) => a.monthly);
   const out = { intent: 'other' };
+  // a question a sourced rule answers (cash limits, gold, gifts, NRI rent, LRS...) is that rule, figures or not
+  const rule = ruleFor(s);
+  if (rule) return { intent: 'topic', topic: 'rule', rule };
   const salaryWords = /salary|ctc|\blpa\b|package|in.?hand|take.?home|\bearn|income|bonus|hike|increment|offer of|paid|credited|regime|surcharge/.test(s);
   const tool = has(/capital gain|ltcg|stcg|sell(ing)? (my )?(shares|stocks|mutual|property|house|flat)/, s) ? 'capital-gains'
     : has(/\bemi\b|loan emi|prepay/, s) ? 'emi'

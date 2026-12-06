@@ -51,8 +51,8 @@ export const BANK = [
   { src: 'IndiaTax', q: 'IPL ticket shows GST charged on top of entertainment tax, is that allowed?', expect: { intent: 'other' }, gap: 'gst_on_fees' },
   { src: 'IndiaTax', q: 'Is there extra GST on card MDR charges?', expect: { intent: 'other' }, gap: 'gst_on_fees' },
   { src: 'IndiaTax', q: 'Termites damaged some 500 rupee notes, can I exchange them?', expect: { intent: 'other' }, gap: 'note_exchange' },
-  { src: 'indianrealestate', q: 'How much cash can I withdraw from the bank to buy a builder floor? Need 1.5 crore', expect: { intent: 'other' }, gap: 'cash_limits' },
-  { src: 'IndiaTax', q: 'If I earned 1.17 crore in cash, how do I pay tax on it?', expect: { intent: ['other', 'salary'] }, gap: 'cash_limits' },
+  { src: 'indianrealestate', q: 'How much cash can I withdraw from the bank to buy a builder floor? Need 1.5 crore', expect: { intent: 'topic', topic: 'rule', rule: 'cash_limits' } },
+  { src: 'IndiaTax', q: 'If I earned 1.17 crore in cash, how do I pay tax on it?', expect: { intent: 'topic', topic: 'rule', rule: 'cash_limits' } },
   { src: 'IndiaTax', q: 'Got a GST notice for UPI payments as a small vendor, what is the limit?', expect: { intent: 'other' }, gap: 'gst_threshold' },
   { src: 'IndiaTax', q: 'GST registration got cancelled because I did not file nil returns. How do I revoke it?', expect: { intent: 'other' }, gap: 'gst_revocation' },
   { src: 'IndiaTax', q: 'Why are Indian-made iPhones costlier here than in the US?', expect: { intent: 'other' } },
@@ -60,8 +60,8 @@ export const BANK = [
   { src: 'IndiaTax', q: 'If someone buys a 65 lakh car, how much of it is tax?', expect: { intent: ['tool', 'other'] }, gap: 'car_taxes' },
 
   // ---------------------------------------------------------------- gold (reddit: rules)
-  { src: 'IndiaTax', q: 'My mother has 2 kg of gold collected over 25 years and never filed ITR. How can she sell it safely?', expect: { intent: 'other' }, gap: 'gold_holding' },
-  { src: 'IndiaTax', q: 'How much gold can a married woman keep at home?', expect: { intent: 'other' }, gap: 'gold_holding' },
+  { src: 'IndiaTax', q: 'My mother has 2 kg of gold collected over 25 years and never filed ITR. How can she sell it safely?', expect: { intent: 'topic', topic: 'rule', rule: 'gold_at_home' } },
+  { src: 'IndiaTax', q: 'How much gold can a married woman keep at home?', expect: { intent: 'topic', topic: 'rule', rule: 'gold_at_home' } },
   { src: 'personalfinanceindia', q: 'Thinking of buying 1 kg of physical gold and holding it for 10 years. How is it taxed?', expect: { intent: ['topic', 'other'], topic: ['capital_gains', undefined] } },
   { src: 'IndiaInvestments', q: 'SGB new taxation rules, how are sovereign gold bonds taxed now?', expect: { intent: ['topic', 'other'] }, gap: 'sgb_tax' },
 
@@ -136,7 +136,8 @@ export const BANK = [
   { src: 'IndiaInvestments', q: 'Is PMS worth the fees or are index funds better?', expect: { intent: 'other' } },
   { src: 'IndiaInvestments', q: 'RBI cut the repo rate to 5.25%, how will the market react?', expect: { intent: ['other', 'tool'] } },
   { src: 'IndiaInvestments', q: 'Will SIPs collapse the Indian economy?', expect: { intent: ['other', 'tool'] } },
-  { src: 'IndiaInvestments', q: 'Which app lets me invest in US stocks?', expect: { intent: 'other' } },
+  // was 'other' (no app is named); since the LRS rule, its limits and yearly duties answer it without naming one
+  { src: 'IndiaInvestments', q: 'Which app lets me invest in US stocks?', expect: { intent: ['other', 'topic'], rule: ['lrs', undefined] } },
 
   // ---------------------------------------------------------------- variants: in-hand
   { src: 'variant', q: '25L ctc inhand?', expect: { intent: 'salary', ctc: 2500000, focus: 'inhand' } },
@@ -231,9 +232,9 @@ export const BANK = [
   { src: 'variant', q: 'best mutual fund 2026', expect: { intent: 'other' } },
   { src: 'variant', q: 'will nifty go up', expect: { intent: 'other' } },
   { src: 'variant', q: 'how to file itr online', expect: { intent: 'other' }, gap: 'itr_filing' },
-  { src: 'variant', q: 'itr due date', expect: { intent: 'other' }, gap: 'due_dates' },
-  { src: 'variant', q: 'advance tax due dates', expect: { intent: 'other' }, gap: 'due_dates' },
-  { src: 'variant', q: 'is gift from parents taxable', expect: { intent: 'other' }, gap: 'gifts' },
+  { src: 'variant', q: 'itr due date', expect: { intent: 'topic', topic: 'rule', rule: 'due_dates' } },
+  { src: 'variant', q: 'advance tax due dates', expect: { intent: 'topic', topic: 'rule', rule: 'due_dates' } },
+  { src: 'variant', q: 'is gift from parents taxable', expect: { intent: 'topic', topic: 'rule', rule: 'gifts_inheritance' } },
   { src: 'variant', q: 'is interest on savings account taxable', expect: { intent: 'other' }, gap: 'interest_income' },
   { src: 'variant', q: 'how are RSUs taxed in India', expect: { intent: 'other' }, gap: 'rsu' },
   { src: 'variant', q: 'is PF interest taxable', expect: { intent: 'other' }, gap: 'epf_interest' },
