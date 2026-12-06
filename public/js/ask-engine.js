@@ -170,7 +170,9 @@ Rules:
 /** The request body for a Workers AI model: gpt-oss takes the Responses API shape, the rest take chat messages. */
 export function modelInput(model, messages) {
   if (/gpt-oss/.test(model)) return { instructions: messages[0].content, input: messages[1].content, reasoning: { effort: 'low' }, temperature: 0, max_output_tokens: 600 };
-  return { messages, temperature: 0, max_tokens: 300 };
+  const base = { messages, temperature: 0, max_tokens: 300 };
+  // models that think before answering: off, the reading needs no reasoning and thinking takes seconds
+  return /qwen|glm|gemma|deepseek/.test(model) ? { ...base, chat_template_kwargs: { enable_thinking: false } } : base;
 }
 
 /** The text a Workers AI model returned, whatever shape the reply comes in. */
