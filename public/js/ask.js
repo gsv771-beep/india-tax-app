@@ -1,21 +1,11 @@
 /**
- * Ask: one box under the landing card. The question goes to /api/ask, which reads it and answers from the
- * site's own tax engine. On for everyone; ?ask=0 hides it in this browser, ?ask=1 shows it again.
+ * Ask: the chat the landing page opens on (#ask-hero, drawn in index.html). A question goes to /api/ask,
+ * which reads it and answers from the site's own tax engine; the answer is added to the thread.
+ * Questions asked before this script arrived (window.__tcAsk.queue) are sent first.
  * The answer is drawn as text: **bold** and line breaks only, links only to pages on this site.
+ * The screen switch (chat / calculator) lives in index.html, so it works before any script.
  */
 import { el, setChildren } from './util.js';
-
-const KEY = 'taxcompass.ask.v1';
-
-/** Is Ask on for this browser? Reads and remembers ?ask=1 / ?ask=0. */
-export function askEnabled() {
-  try {
-    const v = new URLSearchParams(location.search).get('ask');
-    if (v === '0') localStorage.setItem(KEY, 'off');
-    if (v === '1') localStorage.removeItem(KEY);
-    return localStorage.getItem(KEY) !== 'off';
-  } catch { return true; }
-}
 
 /** One line of the answer: text with **bold** runs, as nodes (never HTML). */
 function line(s) {
@@ -23,42 +13,60 @@ function line(s) {
 }
 const sameSite = (href) => typeof href === 'string' && href.startsWith('/') && !href.startsWith('//');
 
+/** An answer link opens the calculator screen for this visit (the visitor's own choice is not changed). */
+const toCalc = () => document.documentElement.setAttribute('data-mode', 'calc');
+
 export function renderAnswer(answer) {
   const text = String((answer && answer.text) || '');
   const links = ((answer && answer.links) || []).filter((l) => sameSite(l.href));
   return [
     ...text.split('\n').filter(Boolean).map((s) => el('p', {}, line(s))),
-    links.length ? el('p', { class: 'ask-links' }, links.map((l) => el('a', { href: l.href }, `${l.label} →`))) : null,
+    links.length ? el('div', { class: 'ask-links' }, links.map((l) => el('a', { href: l.href, class: 'ask-link', onclick: toCalc }, [l.label, el('span', { 'aria-hidden': 'true' }, ' →')]))) : null,
   ];
 }
 
-export function initAsk(mount = document.getElementById('tax-quick')) {
-  if (!mount || document.getElementById('ask')) return;
-  const input = el('input', { type: 'text', class: 'ask-q', maxlength: '400', autocomplete: 'off', enterkeyhint: 'send',
-    placeholder: 'e.g. 53 lakh CTC, any way left to cut the tax?', 'aria-label': 'Ask a salary or tax question' });
-  const go = el('button', { type: 'submit', class: 'btn ask-go' }, 'Ask');
-  const out = el('div', { class: 'ask-out', 'aria-live': 'polite' });
-  const form = el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); send(); } }, [input, go]);
-  const box = el('section', { id: 'ask', class: 'card ask', 'aria-label': 'Ask a question' }, [
-    el('h2', { class: 'ask-h' }, ['Or just ask ', el('span', { class: 'ask-beta' }, 'beta')]),
-    form, out,
-    el('p', { class: 'muted small ask-note' }, 'Your question is sent to our server and to Cloudflare’s AI to be read; we do not store it. Every figure comes from the same calculator as the card above, not from the AI.'),
-  ]);
-  mount.after(box);
+const typing = () => el('div', { class: 'ask-msg ask-bot ask-typing', 'aria-label': 'Working it out' }, [el('span'), el('span'), el('span')]);
 
+export function initAsk() {
+  const hero = document.getElementById('ask-hero');
+  if (!hero || hero.hasAttribute('data-live')) return;
+  const form = hero.querySelector('#ask-form'), input = hero.querySelector('#ask-q'), send = hero.querySelector('.ask-send');
+  const thread = hero.querySelector('#ask-thread');
   let busy = false;
-  async function send() {
-    const q = input.value.trim();
-    if (q.length < 3 || busy) return;
-    busy = true; go.disabled = true;
-    setChildren(out, el('p', { class: 'muted' }, 'Working it out…'));
+  const waiting = [];
+
+  async function ask(q) {
+    q = String(q || '').trim();
+    if (q.length < 3) return;
+    if (busy) { waiting.push(q); return; }
+    busy = true; send.disabled = true;
+    hero.classList.add('has-thread'); hero.classList.remove('is-waiting');
+    input.value = '';
+    const mine = el('div', { class: 'ask-msg ask-me' }, q);
+    const dots = typing();
+    thread.append(mine, dots);
+    mine.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    let body;
     try {
       const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q }) });
       const r = await res.json().catch(() => ({}));
-      setChildren(out, res.ok && r.answer ? renderAnswer(r.answer) : el('p', { class: 'muted' }, r.error || 'Could not answer that just now. Try again in a moment.'));
+      body = res.ok && r.answer ? renderAnswer(r.answer) : el('p', { class: 'muted' }, r.error || 'Could not answer that just now. Try again in a moment.');
     } catch {
-      setChildren(out, el('p', { class: 'muted' }, 'Could not reach the server. Check your connection and try again.'));
-    } finally { busy = false; go.disabled = false; }
+      body = el('p', { class: 'muted' }, 'Could not reach the server. Check your connection and try again.');
+    }
+    const reply = el('div', { class: 'ask-msg ask-bot' });
+    setChildren(reply, body);
+    dots.replaceWith(reply);
+    mine.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    busy = false; send.disabled = false;
+    if (waiting.length) ask(waiting.shift());
+    else if (window.matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
   }
-  return box;
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
+  hero.addEventListener('click', (e) => { const c = e.target.closest('.ask-chip'); if (c) ask(c.textContent); });
+  hero.setAttribute('data-live', '');
+  const early = (window.__tcAsk && window.__tcAsk.queue) || [];
+  window.__tcAsk = { queue: [] };
+  for (const q of early) ask(q);
 }
