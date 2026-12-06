@@ -24,6 +24,14 @@ const link = (href, label) => ({ href, label });
 // questions answered from rules.json (a sourced rule), by the rule's id
 const RULE_WORDS = [
   [/\btenants?\b.{0,60}\b(owner|ownership|own it|claim)|adverse possession|(own|owner).{0,40}\b(staying|living|occupying)\b.{0,30}\b(years?|long)/, 'adverse_possession_tenant'],
+  [/(\bus\b|u\.s\.|america|american|united states|us stocks?|us shares?).{0,60}\b(estate|inherit\w*|die|dies|death|heirs?)\b|(estate|inheritance) tax.{0,40}(\bus\b|u\.s\.|america|united states|us stocks?)|\b706.?na\b|us estate tax/, 'us_estate_tax'],
+  [/\b(nri|non.?resident|oci)\b.{0,60}\b(rent|tenant|landlord)\b|\b(rent|tenant|landlord)\b.{0,60}\b(nri|non.?resident|abroad|outside india)\b/, 'nri_rent'],
+  [/\b(nri|oci|non.?resident)s?\b.{0,60}\b(buy|purchase|acquire|own|sell|selling|invest in)\b.{0,50}\b(property|flat|house|land|plot|apartment|home)\b|\b(buy|buying|purchase)\b.{0,40}\b(property|flat|house|land|plot|apartment)\b.{0,20}\bfrom (an |a )?(nri|non.?resident)/, 'nri_property'],
+  [/\blrs\b|liberali[sz]ed remittance|send(ing)? money abroad|remit(tance)?s?.{0,30}(abroad|overseas|foreign|outside india)|\btcs\b.{0,40}(remit|abroad|foreign|overseas|lrs|education|medical)|invest(ing)? in (us|foreign|international|overseas) (stocks|shares|markets?|funds?)|250,?000 ?(usd|dollars)/, 'lrs'],
+  [/\b(gold|jewell?e?ry|jewelry)\b.{0,60}\b(keep|hold|limit|how much|legal|allowed|kg|kilo|grams?|gms|proof|seize|raid|sell|selling|home)\b|\b(how much|limit).{0,30}\b(gold|jewell?e?ry)\b/, 'gold_at_home'],
+  [/\bcash\b.{0,50}\b(limit|withdraw|withdrawal|deposit|accept|receive|pay|payment|buy|transaction|how much|allowed|maximum|max)\b|\bwithdraw\w*\b.{0,40}\bcash\b|\bcash\b.{0,20}\b(at|in) (home|hand)\b/, 'cash_limits'],
+  [/due date|last date|deadline|advance tax|when (to|should i|do i|must i) (file|pay)|itr.{0,20}(date|deadline|when)|file.{0,20}(itr|return).{0,20}by when/, 'due_dates'],
+  [/^(?!.*\bgift (city|nifty|ifsc)\b).*(\bgifts?\b|\bgifted\b|gift deed|inherit\w*|\bunder (a|the|my|his|her) will\b|\b(father|mother|parent)'?s? will\b|\b(make|write|making|writing) a will\b|inheritance tax|estate tax)/, 'gifts_inheritance'],
 ];
 export function ruleFor(s) { for (const [re, id] of RULE_WORDS) if (re.test(s)) return id; return null; }
 
@@ -97,9 +105,22 @@ export function answerTopic(id, { rates, deductions, capgains, rules, rule, aske
     const official = (u) => { try { const h = new URL(u).hostname; return u.startsWith('https://') && hosts.some((o) => h === o || h.endsWith(`.${o}`)); } catch { return false; } };
     const src = (r.sources || []).filter((x) => official(x.url));
     for (const l of r.answer) lines.push(l);
-    for (const x of src) lines.push(`**Source:** ${x.court}, *${x.title}*, ${x.citation} (${x.date.split('-').reverse().join('.')}), para ${x.paras}. ${x.binding ? `It ${x.binding}.` : ''}`.trim());
+    const d = (iso) => iso.split('-').reverse().join('.');
+    const item = (t) => t.replace(/Table:? Sl\. ?No\. ?/g, 'Table item ');
+    // the Act's sections on one line; a judgment, an order, a regulator's page or a bill each on its own
+    const acts = src.filter((x) => x.kind === 'statute');
+    if (acts.length) lines.push(`**Source:** ${acts[0].title.replace(/, as enacted$/, '')}: ${[...new Set(acts.map((x) => item(x.citation)))].join(', ')}.`);
+    for (const x of src.filter((y) => y.kind !== 'statute')) {
+      lines.push(x.kind === 'judgment' || x.kind === 'tribunal order'
+        ? `**Source:** ${x.court}, *${x.title}*, ${x.citation} (${d(x.date)}), para ${x.paras}. It ${x.binding}.`
+        : `**Source:** ${x.court}, *${x.title}*${x.kind === 'regulator FAQ' ? ` (updated ${d(x.date)})` : ''}${x.paras && x.paras !== 'page text' ? `, ${item(x.paras)}` : ''}.`);
+    }
     lines.push(`_${rules._meta?.disclaimer || 'General information, not legal advice.'}_`);
-    return { kind: 'rule', topic: id, rule: r.id, text: lines.join('\n'), links: src.map((x) => ({ href: x.url, label: `Read the judgment (${x.citation})`, external: true })) };
+    const label = (x) => x.kind === 'judgment' ? `Read the judgment (${x.citation})` : x.kind === 'tribunal order' ? 'Read the tribunal order'
+      : x.kind === 'statute' ? 'The Act, section by section' : x.kind === 'bill' ? 'The Finance Bill 2026' : x.court === 'US Internal Revenue Service' ? 'The IRS page' : `${x.court.replace('Reserve Bank of India', 'RBI')} FAQ`;
+    const seen = new Set(), links = [];
+    for (const x of src) if (!seen.has(x.url)) { seen.add(x.url); links.push({ href: x.url, label: label(x), external: true }); }
+    return { kind: 'rule', topic: id, rule: r.id, text: lines.join('\n'), links: links.slice(0, 4) };
   }
 
   if (id === 'deduction_in_regime') {

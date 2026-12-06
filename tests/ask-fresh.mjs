@@ -33,7 +33,8 @@ export const FRESH = [
   { q: '10,000 monthly SIP for 25 years', expect: { intent: 'tool', tool: 'sip' } },
   { q: 'I have 6 lakh on 3 credit cards, how do I clear it?', expect: { intent: 'tool', tool: 'debt' } },
   { q: '1 crore term cover premium 18k, is it fine?', expect: { intent: 'other' } },
-  { q: 'Can I keep 1 kg gold at home legally?', expect: { intent: 'other' } },
+  // was 'other' when written (no gold rule yet); the sourced gold rule answers it now
+  { q: 'Can I keep 1 kg gold at home legally?', expect: { intent: 'topic', topic: 'rule', rule: 'gold_at_home' } },
   { q: 'Which stock will double next year?', expect: { intent: 'other' } },
   { q: 'Is crypto taxed at 30%?', expect: { intent: 'other' } },
   { q: 'good morning', expect: { intent: 'other' } },

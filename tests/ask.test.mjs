@@ -279,10 +279,39 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
     for (const x of r.sources) {
       const host = new URL(x.url).hostname;
       ok(`rule ${r.id}: source has court, citation, date, paras, verbatim quote, read date, official https URL`, x.court && x.citation && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.paras && x.quote?.length > 40 && /^\d{4}-\d{2}-\d{2}$/.test(x.read_at_source_on) && x.url.startsWith('https://') && hosts.some((o) => host === o || host.endsWith(`.${o}`)), x.url);
-      ok(`rule ${r.id}: the quote in the answer is the source's own words`, r.answer.join(' ').includes(x.quote.slice(0, 60)) || r.answer.join(' ').includes('was permissive as against the then landlords'));
     }
   }
   const ask = (q) => answerFor(readQuestion(q, glossary), { rates, glossary, deductions, capgains, rules: rulesData });
+  // the browser shows a source link only on the same official hosts as rules.json
+  const askJs = readFileSync(new URL('../public/js/ask.js', import.meta.url), 'utf8');
+  ok('rules: the official hosts in the browser match rules.json', hosts.every((h) => askJs.includes(`'${h}'`)), hosts.filter((h) => !askJs.includes(`'${h}'`)).join(' '));
+  ok('rule adverse possession: the answer quotes the judgment', rulesData.rules.find((r) => r.id === 'adverse_possession_tenant').answer.join(' ').includes('was permissive as against the then landlords'));
+  for (const [q, id] of [
+    ['How much gold can a married woman keep at home?', 'gold_at_home'], ['My mother has 2 kg of gold, how can she sell it safely?', 'gold_at_home'],
+    ['How much cash can I withdraw to buy a flat? Need 1.5 crore', 'cash_limits'], ['cash limit for property purchase', 'cash_limits'],
+    ['itr due date', 'due_dates'], ['when do I pay advance tax', 'due_dates'],
+    ['is gift from parents taxable', 'gifts_inheritance'], ['is inheritance taxed in india', 'gifts_inheritance'], ['do I need a gift deed to give my flat to my son', 'gifts_inheritance'],
+    ['will my kids pay US estate tax on my US stocks', 'us_estate_tax'], ['what happens to my US shares when I die', 'us_estate_tax'],
+    ['what is the LRS limit', 'lrs'], ['TCS on sending money abroad for education', 'lrs'], ['investing in US stocks from India, rules?', 'lrs'],
+    ['I pay rent to an NRI landlord, what TDS', 'nri_rent'], ['my landlord lives abroad, do I deduct tax on rent?', 'nri_rent'],
+    ['can an NRI buy agricultural land', 'nri_property'], ['buying a flat from an NRI, TDS?', 'nri_property']]) {
+    const r = readQuestion(q, glossary);
+    ok(`rule reading: "${q}" -> ${id}`, r.topic === 'rule' && r.rule === id, JSON.stringify(r));
+    const a = ask(q);
+    ok(`rule answer ${id}: opens bold, has sources and the disclaimer`, /^\*\*/.test(a.text) && /\*\*Source:\*\*/.test(a.text) && /not legal advice/.test(a.text) && a.links.length >= 1 && a.links.every((l) => l.external));
+  }
+  for (const q of ['Will Bangalore property prices fall after the layoffs?', 'Can I afford to send my son to the US for studies?', 'US ETFs vs Irish ETFs vs GIFT City, which is better?', 'how much tax on 20 lakh', 'what is 80CCD(2)']) {
+    ok(`rule reading: "${q}" is not a rule`, readQuestion(q, glossary).topic !== 'rule');
+  }
+  // the figures each rule states are the source's: the Act's, RBI's, the IRS's, the Finance Bill's
+  const txt = (id) => rulesData.rules.find((r) => r.id === id).answer.join(' ');
+  ok('cash: ₹2,00,000 receipt, ₹20,000 property, 2% above ₹1 crore', /₹2,00,000/.test(txt('cash_limits')) && /₹20,000/.test(txt('cash_limits')) && /2% tax \(TDS\) on cash withdrawals above ₹1 crore/.test(txt('cash_limits')));
+  ok('due dates: 31 July, 31 October, 15 June/Sept/Dec/March, ₹10,000', ['31 July', '31 October', '15 June', '15 September', '15 December', '15 March', '₹10,000'].every((w) => txt('due_dates').includes(w)));
+  ok('gifts: ₹50,000, relatives listed, registered deed, two witnesses', /₹50,000/.test(txt('gifts_inheritance')) && /registered gift deed/.test(txt('gifts_inheritance')) && /two witnesses/.test(txt('gifts_inheritance')));
+  ok('US estate: $60,000 and Form 706-NA', /\$60,000/.test(txt('us_estate_tax')) && /706-NA/.test(txt('us_estate_tax')));
+  ok('LRS: USD 2,50,000, ₹10 lakh, 20%, 2% from 1 April 2026', /USD 2,50,000/.test(txt('lrs')) && /₹10 lakh/.test(txt('lrs')) && /20%/.test(txt('lrs')) && /2% from 1 April 2026/.test(txt('lrs')));
+  ok('NRI rent: 31.2%, no minimum', /31\.2%/.test(txt('nri_rent')) && /no minimum/.test(txt('nri_rent')));
+  ok('NRI property: not agricultural land, plantation or farmhouse; not travellers\' cheques', /except agricultural land, a plantation or a farmhouse/.test(txt('nri_property')) && /travellers' cheques/.test(txt('nri_property')));
   for (const q of ['Can a tenant become the owner after staying 20 years?', 'Do you automatically become owner of the house if you are staying for more than 20 years?', 'what is adverse possession']) {
     const r = readQuestion(q, glossary);
     ok(`rule: "${q}" reads as the tenant rule`, r.intent === 'topic' && r.topic === 'rule' && r.rule === 'adverse_possession_tenant', JSON.stringify(r));

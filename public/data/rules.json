@@ -4,7 +4,17 @@
     "purpose": "Answers to 'what is the rule' questions (law, regulation, case law) for Ask. Each rule cites sources that were read at the official source; nothing is added from memory or from secondary summaries.",
     "standard": "Every source: the court or regulator, the citation, the date, the paragraph, a verbatim quote, the official URL, and the date it was read there. A Supreme Court judgment binds every court in India; a tribunal or High Court order does not bind beyond its own reach, and is labelled as such.",
     "disclaimer": "General information about the law, not legal advice. For a dispute, speak to a lawyer.",
-    "official_hosts": ["api.sci.gov.in", "indiankanoon.org", "incometaxindia.gov.in", "rbi.org.in", "irdai.gov.in", "cbic.gov.in"]
+    "official_hosts": [
+      "api.sci.gov.in",
+      "indiankanoon.org",
+      "incometaxindia.gov.in",
+      "rbi.org.in",
+      "irdai.gov.in",
+      "cbic.gov.in",
+      "indiabudget.gov.in",
+      "irs.gov"
+    ],
+    "act_text_note": "Sections of the Income-tax Act, 2025 are quoted from the text of the Act as enacted (21 August 2025) on Indian Kanoon, which marks that text as unverified against the Gazette. Rates set by the Finance Act each year are quoted from the Finance Bill, 2026 as introduced (Bill No. 3 of 2026, indiabudget.gov.in); the Act as passed was not checked."
   },
   "rules": [
     {
@@ -28,6 +38,451 @@
           "paras": "9.4, 9.5",
           "quote": "The defendant respondents were tenants and therefore their possession was permissive as against the then landlords. There was no question of them claiming any adverse possession from 1944.",
           "url": "https://api.sci.gov.in/supremecourt/2012/27825/27825_2012_8_1502_49160_Judgement_03-Jan-2024.pdf",
+          "read_at_source_on": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "gold_at_home",
+      "question": "How much gold can I keep at home, and how do I sell it?",
+      "answer": [
+        "**No law caps how much gold you may own.** The well-known figures come from a 1994 tax-department instruction (CBDT Instruction No. 1916) on what officers need not seize in a search: **500 g for a married woman, 250 g for an unmarried woman, 100 g for a man** (for people not assessed to wealth tax).",
+        "Above that, gold is not illegal, but its source must be explained. What wins is paper: purchase bills, gift deeds, bank statements, wedding and stridhan records. Tax tribunals have often treated family gold within those limits as explained, but a tribunal order binds only its own case.",
+        "**Selling it is a capital gain.** Held more than 24 months, counting the time the giver held it if it was a gift or an inheritance, it is long term. The cost is what the original owner paid.",
+        "Two traps: gains on gold **gifted by a husband are taxed in the husband's income**, and the seller must not take **₹2,00,000 or more in cash** from the jeweller: the penalty, equal to the cash, falls on the person who receives it."
+      ],
+      "sources": [
+        {
+          "kind": "tribunal order",
+          "court": "Income Tax Appellate Tribunal, Nagpur Bench",
+          "binding": "binds only that case; other benches and courts may differ",
+          "title": "ACIT v. Smt. Rajkumari Dharampal Agarwal (ITA no. 235 and 289/Nag./2016)",
+          "case_no": "ITA no. 235/Nag./2016",
+          "citation": "ITAT Nagpur",
+          "date": "2025-05-15",
+          "bench": "V. Durga Rao (JM) and K.M. Roy (AM)",
+          "paras": "15, 50",
+          "quote": "The CBDT Instruction no, 1916 dated 11/05/1994 lays down the guide lines for seizure of gold jewellery during search. It has been directed by the Board that in the case of a person not assessed to wealth tax, gold jewellery and ornaments to the extent of 500 gms per married lady, 250 gms unmarried lady, and 100 gms per male member of the family need not be seized.",
+          "url": "https://indiankanoon.org/doc/36153310/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.186(1), 451",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "186(1), 451",
+          "quote": "No person shall receive an amount of ₹ 200000 or more––(a)in aggregate from a person in a day; or(b)in respect of a single transaction; or(c)in respect of transactions relating to one event or occasion from a person, except through—(i)an account payee cheque; or(ii)account payee bank draft; or(iii)electronic clearing system through a bank account; or(iv)any other electronic mode",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.99(1)(a)(ii)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "99(1)(a)(ii)",
+          "quote": "from assets transferred directly or indirectly to him or her by such individual otherwise than for adequate consideration",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "cash_limits",
+      "question": "What are the cash limits?",
+      "answer": [
+        "**Receiving cash: under ₹2,00,000.** No one may receive ₹2,00,000 or more in cash from a person in a day, for one transaction, or for one event. The penalty is equal to the cash received and falls on the receiver.",
+        "**Property: under ₹20,000.** No loan, deposit or any money for a property deal (an advance or the price, whether or not the sale happens) of ₹20,000 or more may be taken in cash.",
+        "**Withdrawing your own money is allowed**, but a bank deducts **2% tax (TDS) on cash withdrawals above ₹1 crore** in a year from your accounts with it (₹3 crore for a co-operative bank).",
+        "So paying a builder or seller in cash is the problem, not the withdrawal: they cannot legally accept ₹20,000 or more in cash for a property."
+      ],
+      "sources": [
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.186(1)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "186(1)",
+          "quote": "No person shall receive an amount of ₹ 200000 or more––(a)in aggregate from a person in a day; or(b)in respect of a single transaction; or(c)in respect of transactions relating to one event or occasion from a person, except through—(i)an account payee cheque",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.185(1), 189(c)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "185(1), 189(c)",
+          "quote": "\"specified sum\" means any sum of money receivable, whether as advance or otherwise, in relation to transfer of an immovable property, whether or not the transfer takes place",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.393(3) Table Sl. No. 5",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "393(3) Table Sl. No. 5",
+          "quote": "Any sum, paid in cash, from one or more accounts maintained by any person (herein referred as recipient). ... Rate: 2% —— Threshold limit: three crore rupees in case of recipient being, a co-operative society; or (b) one crore rupees in case of recipient being person other than a co-operative society.",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.451",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "451",
+          "quote": "The Assessing Officer may impose on a person, a penalty equal to the sum received by him in contravention of the provisions of section 186.",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "due_dates",
+      "question": "When are the ITR and advance-tax due dates?",
+      "answer": [
+        "**Income-tax return: 31 July** after the tax year ends, for most people, including salaried people. **31 October** if your accounts must be audited.",
+        "**Advance tax**, if your tax for the year after TDS is ₹10,000 or more: **15 June** (15% of it), **15 September** (45%), **15 December** (75%) and **15 March** (all of it). Residents aged 60 or more with no business income do not pay advance tax.",
+        "If you hold any asset outside India (US shares, a foreign bank account), you must file a return every year, whatever your income."
+      ],
+      "sources": [
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.263(1)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "263(1)",
+          "quote": "4.Partner of a firm whose accounts are required to be audited under this Act or under any other law in force; or the spouse of such partner (if section 10 applies to such spouse) (in cases other than those mentioned in Sl. No.1).31st October. 5.Any other assessee.31st July.",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.408(1)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "408(1)",
+          "quote": "1.On or before the 15th June.Not less than 15% of such advance tax. 2.On or before the 15th September.Not less than 45% of such advance tax ... 3.On or before the 15th December.Not less than 75% of such advance tax ... 4.On or before the 15th March.The whole amount of such advance tax",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.404",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "404",
+          "quote": "Advance tax shall be payable by the assessee during a Financial year, where the amount of such tax payable during that year, as computed under this Part, is ₹10000 or more.",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "gifts_inheritance",
+      "question": "Is a gift or an inheritance taxed, and how is property gifted?",
+      "answer": [
+        "**Inheriting is not taxed.** Money or property received under a will or by inheritance is not income.",
+        "**Gifts from relatives are not taxed, at any value.** Relatives are: your spouse; brothers and sisters; your spouse's brothers and sisters; your parents' brothers and sisters; parents, grandparents, children and grandchildren (yours and your spouse's); and the spouse of any of these. Gifts received on your marriage are not taxed either.",
+        "**Gifts from anyone else** (friends, cousins) are taxed as your income if they add up to **more than ₹50,000 in a year**: money, property at its stamp-duty value, other assets at market value.",
+        "**A gift of a house or land needs a registered gift deed**, signed by the giver and attested by two witnesses. Stamp duty is set by each state.",
+        "When you later sell what you received, the cost is what the original owner paid, and their years of holding count as yours. Income from assets you gift your spouse is taxed as yours."
+      ],
+      "sources": [
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.92(2)(m), 92(3)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "92(2)(m), 92(3)",
+          "quote": "The provisions of sub-section (2)(m) shall not apply to any sum of money or any property received—(a)from any relative; or(b)on the occasion of marriage of the individual; or(c)under a will or by way of inheritance; or(d)in contemplation of death of the payer or donor",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.92 (definition of \"relative\")",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "92 (definition of \"relative\")",
+          "quote": "\"relative\" means—(i)in case of an individual—(A)spouse;(B)brother or sister;(C)brother or sister of the spouse;(D)brother or sister of either of the parents;(E)any lineal ascendant (maternal as well as paternal) or descendant;(F)any lineal ascendant (maternal as well as paternal) or descendant of the spouse;(G)spouse of the person referred to in items (B) to (F)",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "judgment",
+          "court": "Supreme Court of India",
+          "binding": "binds every court in India",
+          "title": "Renikuntla Rajamma (D) by LRs v. K. Sarwanamma",
+          "case_no": "Civil Appeal No. 4195 of 2008",
+          "citation": "Civil Appeal No. 4195 of 2008",
+          "date": "2014-07-17",
+          "bench": "T.S. Thakur, V. Gopala Gowda and C. Nagappan, JJ.",
+          "paras": "10",
+          "quote": "Section 123 regulates mode of making a gift and, inter alia, provides that a gift of immovable property must be effected by a registered instrument signed by or on behalf of the donor and attested by at least two witnesses.",
+          "url": "https://indiankanoon.org/doc/11608427/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.73(1) Table Sl. No. 1",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "73(1) Table Sl. No. 1",
+          "quote": "If the capital asset became the property of the assessee––(a) under a gift or will; or(b) by succession, inheritance or devolution ... The cost for which the previous owner of the property acquired it, as increased by the cost of any improvement",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "us_estate_tax",
+      "question": "Will my heirs pay US estate tax on my US shares?",
+      "answer": [
+        "**Possibly, yes.** The US taxes the estate of a person who is neither a US citizen nor a US resident on their **US-situated assets**, and that includes **shares of US companies, even if you held them through a broker abroad**.",
+        "The executor must file a US estate tax return (Form 706-NA) if those US assets are worth **more than $60,000** at death. Estate tax treaties can reduce this, so check whether one applies before relying on it.",
+        "The IRS rule is about stock of US corporations. Units of an Indian mutual fund, including one that invests in US shares, are units of an Indian fund, not stock of a US company.",
+        "India has its own yearly rule while you hold them: a resident holding any asset outside India must file a return every year, whatever the income."
+      ],
+      "sources": [
+        {
+          "kind": "tax authority guidance",
+          "court": "US Internal Revenue Service",
+          "binding": "official guidance of the US tax authority",
+          "title": "Some nonresidents with U.S. assets must file estate tax returns",
+          "case_no": "",
+          "citation": "irs.gov",
+          "date": "2026-12-06",
+          "bench": "",
+          "paras": "page text",
+          "quote": "An executor for a nonresident, not a citizen of the U.S. must file an estate tax return, Form 706-NA ... if the fair market value at death of the decedent's U.S.-situated assets exceeds $60,000.",
+          "url": "https://www.irs.gov/individuals/international-taxpayers/some-nonresidents-with-us-assets-must-file-estate-tax-returns",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.263(1)(a)(ix)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "263(1)(a)(ix)",
+          "quote": "a person, who is a resident, other than not ordinarily resident, and who at any time during the tax year,––(A)holds, as a beneficial owner or otherwise, any asset (including any financial interest in an entity) located outside India, or has signing authority in any account located outside India",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "lrs",
+      "question": "What is the LRS limit and what do I have to do each year?",
+      "answer": [
+        "**Limit: USD 2,50,000 per person per financial year** (April to March), for any permitted purpose, investing abroad included. Minors get their own limit. **PAN is required**, and there is no limit on how many times you send.",
+        "**Tax collected at source (TCS)** by the bank on the amount above **₹10 lakh** in a year: **20%** for most purposes. For **education or medical treatment** the Budget cut it to **2% from 1 April 2026** (it was 5%).",
+        "**Every year while you hold anything abroad** (US shares, a foreign account, a property): you must file an income-tax return, whatever your income, and report those assets in it.",
+        "When you die holding US shares, US estate tax can apply above $60,000 (ask about US estate tax)."
+      ],
+      "sources": [
+        {
+          "kind": "regulator FAQ",
+          "court": "Reserve Bank of India",
+          "binding": "official FAQ of the regulator (updated as on 6 April 2023); the law is FEMA and its rules",
+          "title": "Liberalised Remittance Scheme, Frequently Asked Questions",
+          "case_no": "",
+          "citation": "RBI FAQ",
+          "date": "2023-04-06",
+          "bench": "",
+          "paras": "Q1, Q7, Q8",
+          "quote": "Under the Liberalised Remittance Scheme, all resident individuals, including minors, are allowed to freely remit up to USD 2,50,000 per financial year (April – March) for any permissible current or capital account transaction or a combination of both.",
+          "url": "https://www.rbi.org.in/scripts/FAQView.aspx?Id=115",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.394(1) Table Sl. No. 7",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "394(1) Table Sl. No. 7",
+          "quote": "Remittance under the Liberalised Remittance Scheme of an amount or aggregate of the amounts exceeding ten lakh rupees—Authorised dealer.(a) 5% for purposes of education or medical treatment;(b) 20% for purposes other than education or medical treatment.",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "bill",
+          "court": "Ministry of Finance, Government of India",
+          "binding": "the Finance Bill, 2026 as introduced (Notes on clauses, clause 73)",
+          "title": "The Finance Bill, 2026 (Bill No. 3 of 2026)",
+          "case_no": "",
+          "citation": "Finance Bill 2026, clause 73",
+          "date": "2026-02-01",
+          "bench": "",
+          "paras": "Notes on clauses, clause 73",
+          "quote": "It is further proposed to amend the said sub-section so as to require that for remittances made under the Reserve Bank of India’s Liberalised Remittance Scheme for the purposes of education or medical treatment, tax will be collected at source at the rate of 2% instead of the existing rate of 5%.",
+          "url": "https://www.indiabudget.gov.in/doc/Finance_Bill.pdf",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.263(1)(a)(ix)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "263(1)(a)(ix)",
+          "quote": "a person, who is a resident, other than not ordinarily resident, and who at any time during the tax year,––(A)holds, as a beneficial owner or otherwise, any asset (including any financial interest in an entity) located outside India",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "nri_rent",
+      "question": "I pay rent to an NRI landlord. What do I have to do?",
+      "answer": [
+        "**You must deduct tax (TDS) from every rent payment, with no minimum.** For a resident landlord TDS starts only above ₹50,000 a month; for an NRI it applies from the first rupee.",
+        "**The rate is 30% plus 4% cess: 31.2%** of the rent (more if the rent is over ₹50 lakh a year, when surcharge is added).",
+        "You need a TAN (tax deduction account number), must deposit the tax, file the TDS statement and give the landlord a certificate. If the landlord's actual tax is lower, they can get a **lower or nil deduction certificate** from the tax department, and you then deduct at that rate."
+      ],
+      "sources": [
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.393(2) Table Sl. No. 17",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "393(2) Table Sl. No. 17",
+          "quote": "Any interest ... or any other sum chargeable under the provisions of this Act, not being income chargeable under the head \"Salaries\".Any non- resident (not being a company) or a foreign company.Any person.Rates in force.",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "bill",
+          "court": "Ministry of Finance, Government of India",
+          "binding": "the Finance Bill, 2026 as introduced: rates in force for tax deducted at source",
+          "title": "The Finance Bill, 2026 (Bill No. 3 of 2026), First Schedule, Part II",
+          "case_no": "",
+          "citation": "Finance Bill 2026, First Schedule Part II, item 1(b)(i)(O)",
+          "date": "2026-02-01",
+          "bench": "",
+          "paras": "Part II, item 1(b)(i)(O); clause on Health and Education Cess",
+          "quote": "(b) where the person is not resident in India,— (i) in the case of a non-resident Indian,— ... (O) on the whole of the other income 30%",
+          "url": "https://www.indiabudget.gov.in/doc/Finance_Bill.pdf",
+          "read_at_source_on": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "nri_property",
+      "question": "Can an NRI buy property in India, and what if I buy from an NRI?",
+      "answer": [
+        "**Yes. An NRI or OCI can buy any property in India except agricultural land, a plantation or a farmhouse.** They can inherit any property, and receive one as a gift from a relative (again, not farmland).",
+        "**Payment must come through banks**: money sent from abroad, or from the buyer's NRE, FCNR(B) or NRO account. Not travellers' cheques or foreign currency notes.",
+        "**Buying from an NRI seller:** the buyer must deduct tax (TDS) before paying, on the gain chargeable to tax: **12.5% plus cess on a long-term gain**, 30% plus cess on a short-term one. The seller can get a lower-deduction certificate from the tax department; without one, take a CA's advice on the amount, since the buyer is the one who must deduct.",
+        "Rent from the property, if they let it out, carries 31.2% TDS (ask about rent paid to an NRI)."
+      ],
+      "sources": [
+        {
+          "kind": "regulator FAQ",
+          "court": "Reserve Bank of India",
+          "binding": "official FAQ of the regulator (updated as on 6 April 2023), on FEMA (Non-Debt Instruments) Rules, 2019, rule 24",
+          "title": "Purchase of Immovable Property, Frequently Asked Questions",
+          "case_no": "",
+          "citation": "RBI FAQ; NDI Rules 2019 r.24",
+          "date": "2023-04-06",
+          "bench": "",
+          "paras": "Part II, Q1 and Q2",
+          "quote": "Purchase (other than agricultural land/ farmhouse/ plantation etc) from Resident/ NRI/ OCI [24(a)] ... The payment can also be made out of funds held in NRE/ FCNR(B)/ NRO accounts of the NRIs/ OCIs. Payments should not be made through travellers’ cheque and foreign currency notes.",
+          "url": "https://www.rbi.org.in/scripts/FAQView.aspx?Id=117",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.393(2) Table Sl. No. 17",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "393(2) Table Sl. No. 17",
+          "quote": "Any interest ... or any other sum chargeable under the provisions of this Act, not being income chargeable under the head \"Salaries\".Any non- resident (not being a company) or a foreign company.Any person.Rates in force.",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-06"
+        },
+        {
+          "kind": "bill",
+          "court": "Ministry of Finance, Government of India",
+          "binding": "the Finance Bill, 2026 as introduced: rates in force for tax deducted at source",
+          "title": "The Finance Bill, 2026 (Bill No. 3 of 2026), First Schedule, Part II",
+          "case_no": "",
+          "citation": "Finance Bill 2026, First Schedule Part II, item 1(b)(i)(D), (O)",
+          "date": "2026-02-01",
+          "bench": "",
+          "paras": "Part II, item 1(b)(i)",
+          "quote": "(D) on other income by way of long-term capital gains ... 12.5% ... (O) on the whole of the other income 30%",
+          "url": "https://www.indiabudget.gov.in/doc/Finance_Bill.pdf",
           "read_at_source_on": "2026-12-06"
         }
       ]
