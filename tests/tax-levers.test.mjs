@@ -29,7 +29,8 @@ const slab = (t) => [[400000, 0], [800000, 0.05], [1200000, 0.1], [1600000, 0.15
   near('slab tax ₹11,47,500', s, 1147500);
   near('tax with 10% surcharge and 4% cess: ₹13,12,740 (the post says ~₹13.13 lakh)', p.tax, s * 1.1 * 1.04);
   near('surcharge ₹1,14,750, no relief left at this income', p.surcharge, 114750);
-  ok('... no marginal relief here', p.relief === 0 && p.reliefEndsAt === null);
+  ok('... no marginal relief here', p.relief === 0);
+  near('... it ended at ₹51.61 lakh of taxable income (found even when passed)', p.reliefEndsAt && p.reliefEndsAt.passed && p.reliefEndsAt.taxable, 5161000, 1000);
   near('the next ₹1 lakh costs ₹34,320: 30% × 1.10 × 1.04', p.next, 34320);
   near('... 34.32%', p.nextPct * 100, 3432);
   near('effective: 24.77% of the salary', p.effectivePct * 100, 2477, 1);

@@ -35,7 +35,7 @@ export const TOOLS = {
   debt: ['/calculators/debt', 'Which loan to clear first', 'cards and loans: the order to clear them'],
   goal: ['/calculators/goal', 'the goal planner', 'the SIP that reaches a goal on time'],
 };
-const FOCUS = ['inhand', 'tax', 'regime', 'lower', 'surcharge', 'hike'];
+const FOCUS = ['inhand', 'tax', 'regime', 'lower', 'surcharge', 'relief', 'hike'];
 
 // ---------------------------------------------------------------- reading figures written in the question
 
@@ -112,7 +112,8 @@ export function readQuestion(question, glossary) {
     const rent = monthly.find(() => has(/rent/, s)); if (rent) r.rent_monthly = rent.value;
     // how to lower it comes first: its answer carries the surcharge and the relief too
     r.focus = has(/lower|reduce|save|saving|cut|minimi[sz]e|options? left|any options|bring down|avoid/, s) ? 'lower'
-      : has(/surcharge|marginal relief/, s) ? 'surcharge'
+      : has(/\brelief\b/, s) ? 'relief'
+      : has(/surcharge/, s) ? 'surcharge'
       : r.hike_pct || has(/hike|increment|raise|appraisal/, s) ? 'hike'
       : has(/old or new|new or old|old vs\.? new|new vs\.? old|which regime|regime is better|better regime|which is better|should i (choose|pick|opt)/, s) ? 'regime'
       : has(/in.?hand|take.?home|per month|monthly|salary in hand|credited/, s) ? 'inhand'
@@ -175,7 +176,8 @@ export function followUp(reading, question, context) {
   const hike = pcts.find((p) => /hike|increment|raise|appraisal/.test(p.near)); if (hike) r.hike_pct = hike.value;
   const rent = amountsIn(question).find((a) => /rent/.test(s) && a.value < 2000000); if (rent) r.rent_monthly = rent.value;
   r.focus = has(/lower|reduce|save|saving|\bcut\b|minimi[sz]e|options? left|bring down|avoid|\bnps\b|80ccd/, s) ? 'lower'
-    : has(/surcharge|marginal relief/, s) ? 'surcharge'
+    : has(/\brelief\b/, s) ? 'relief'
+    : has(/surcharge/, s) ? 'surcharge'
     : r.hike_pct || has(/hike|increment|raise|appraisal/, s) ? 'hike'
     : has(/regime|\bold\b|\bnew\b|\brent\b|\bhra\b/, s) ? 'regime'
     : has(/\btax/, s) && !has(/in.?hand|take.?home|month/, s) ? 'tax'
@@ -215,7 +217,7 @@ export function findTerm(s, glossary) {
 export const MODEL_SCHEMA = `{"intent":"salary"|"ctc_for_inhand"|"define"|"tool"|"topic"|"other",
  "ctc":number|null, "monthly":number|null, "bonus":number|null, "bonus_on_top":boolean,
  "employer_nps_pct":number|null, "rent_monthly":number|null, "hike_pct":number|null,
- "focus":"inhand"|"tax"|"regime"|"lower"|"surcharge"|"hike"|null, "term":string|null,
+ "focus":"inhand"|"tax"|"regime"|"lower"|"surcharge"|"relief"|"hike"|null, "term":string|null,
  "topic":"save_tax"|"which_regime"|"tax_free"|"slabs"|"capital_gains"|null,
  "tool":"emi"|"sip"|"home"|"car"|"retirement"|"capital-gains"|"budget"|"idle-money"|"nps"|"offer"|"debt"|"goal"|null}`;
 
@@ -227,7 +229,7 @@ ${MODEL_SCHEMA}
 Rules:
 - All money in whole rupees. 1 lakh = 100000, 1 crore = 10000000. "25 LPA", "25L", "25 lakh" all mean 2500000 a year.
 - intent "salary": the question gives a salary or CTC (yearly, or monthly times 12 into ctc) and asks about in-hand pay, tax, the regime, surcharge, a hike, or how to lower the tax. Put a bonus or variable pay in "bonus", and bonus_on_top true only if it is paid over and above the CTC.
-- focus: "inhand" (take-home, monthly salary), "tax" (how much tax), "regime" (old or new), "lower" (how to save or reduce tax, options left), "surcharge" (surcharge, marginal relief, crossing 50 lakh), "hike" (a raise).
+- focus: "inhand" (take-home, monthly salary), "tax" (how much tax), "regime" (old or new), "lower" (how to save or reduce tax, options left), "surcharge" (does a surcharge apply, crossing 50 lakh), "relief" (marginal relief), "hike" (a raise).
 - intent "ctc_for_inhand": they say the monthly take-home they want and ask what CTC that needs; put it in "monthly".
 - intent "topic": a general question with NO salary figure in it: how to save or reduce tax, what deductions are allowed (save_tax); old or new regime, which is better (which_regime); is income up to some limit tax free, the 87A rebate (tax_free); the tax slabs or rates (slabs); how capital gains are taxed (capital_gains).
 - intent "define": they ask what a tax or finance term means; put the term in "term".
@@ -322,48 +324,73 @@ export function answerFor(intent, { rates, glossary, deductions, capgains }) {
       i.employer_nps_pct ? `corporate NPS at ${i.employer_nps_pct}% of Basic` : null,
     ].filter(Boolean);
     const joined = extras.length > 1 ? `${extras.slice(0, -1).join(', ')} and ${extras[extras.length - 1]}` : extras[0];
-    const head = `${i.follow ? 'Still' : ''} ${i.follow ? 'on' : 'On'} a ${words(i.ctc)} CTC${joined ? ` with ${joined}` : ''}, you take home about **${inr(a.monthly[r])} a month** in the ${r} regime${a.bonus.paid > 0 ? ', before the bonus' : ''}.`.trim();
-    const lines = [head];
+    const intro = `${i.follow ? 'Still on' : 'On'} a ${words(i.ctc)} CTC${joined ? ` with ${joined}` : ''}`;
+    const takeHome = `you take home about **${inr(a.monthly[r])} a month** in the ${r} regime${a.bonus.paid > 0 ? ', before the bonus' : ''}`;
+    const p = taxPicture(a, rates);
+    const f = i.focus || 'inhand';
+    const lines = [];
+    // the first line answers what was asked; the take-home comes first only when that is the question
+    let closing = `${takeHome}.`;
     // corporate NPS named in the question: what it changes, against the same CTC without it
+    let npsLine = null;
     if (i.employer_nps_pct) {
       const b = quickAnswer({ ...q, employerNpsPct: 0 }, rates);
       if (b && !b.error) {
         const saved = b.tax[r] - a.tax[r];
-        if (saved > 0) lines.push(`Corporate NPS at ${i.employer_nps_pct}% of Basic takes ${inr(saved)} a year off the tax in the ${r} regime; the take-home falls because that money goes into NPS instead.`);
+        if (saved > 0) npsLine = `Corporate NPS at ${i.employer_nps_pct}% of Basic takes ${inr(saved)} a year off the tax in the ${r} regime; the take-home falls because that money goes into NPS instead.`;
       }
     }
-    const p = taxPicture(a, rates);
-    const f = i.focus || 'inhand';
+    const pctOf = (x) => `${Math.round(x * 100)}%`;
     if (f === 'inhand') {
+      lines.push(`${intro}, ${takeHome}.`); closing = null;
+      if (npsLine) lines.push(npsLine);
       lines.push(`Income tax is ${inr(a.tax[r])} a year (${inr(a.tax[r] / 12)} a month); your PF is ${inr(a.pay.employeePf / 12)} a month. The ${o} regime would leave ${inr(a.monthly[o])} a month.`);
     } else if (f === 'tax') {
-      lines.push(`Income tax: **${inr(a.tax.new)}** a year in the new regime and ${inr(a.tax.old)} in the old, cess included.`);
+      lines.push(`${intro}, income tax is **${inr(a.tax.new)} a year** in the new regime and ${inr(a.tax.old)} in the old, cess included.`);
+      if (npsLine) lines.push(npsLine);
       if (p.tax > 0) lines.push(`Each extra ₹1 lakh costs ${inr(p.next)} in tax (${p.nextPct.toFixed(2)}%); overall ${p.effectivePct.toFixed(1)}% of the salary goes in tax.`);
     } else if (f === 'regime') {
-      lines.push(a.same ? 'Both regimes cost the same here.' : `The **${r} regime** is cheaper by ${inr(a.saves)} a year.`);
+      lines.push(a.same ? `${intro}, both regimes cost the same.` : `${intro}, the **${r} regime is cheaper by ${inr(a.saves)} a year**.`);
+      if (npsLine) lines.push(npsLine);
       if (r === 'new' && a.needed) lines.push(`The old regime would win only with more than ${inr(a.needed)} of old-regime deductions (HRA, 80C including your PF, home-loan interest, 80D, NPS).`);
     } else if (f === 'hike') {
       const pct = i.hike_pct || 10;
       const h = quickAnswer({ ...q, ctc: Math.round(i.ctc * (1 + pct / 100)) }, rates);
       const gain = h.inHand[h.better] - a.inHand[r];
-      lines.push(`A ${pct}% hike (to ${words(Math.round(i.ctc * (1 + pct / 100)))}) adds about **${inr(gain / 12)} a month** in hand, ${inr(gain)} a year: ${(100 * gain / a.inHand[r]).toFixed(1)}% more after tax.`);
+      lines.push(`A ${pct}% hike on ${words(i.ctc)} (to ${words(Math.round(i.ctc * (1 + pct / 100)))}) adds about **${inr(gain / 12)} a month** in hand, ${inr(gain)} a year: ${(100 * gain / a.inHand[r]).toFixed(1)}% more after tax.`);
+      closing = `Today ${takeHome}.`;
+    } else if (f === 'surcharge' || f === 'relief') {
+      const T = words(p.threshold || 5000000), tx = words(p.taxable), end = p.reliefEndsAt && words(p.reliefEndsAt.taxable);
+      if (!(p.surchargeGross > 0)) {
+        lines.push(f === 'relief'
+          ? `**No, and you do not need it.** ${intro}, taxable income is ${tx}, under ₹50 lakh, so there is no surcharge for marginal relief to reduce.`
+          : `**No surcharge.** ${intro}, taxable income is ${tx}, under ₹50 lakh.`);
+        if (p.toNext) lines.push(`${inr(p.toNext)} more taxable income and a ${pctOf(rates.surcharge.new_regime[0].rate)} surcharge starts.`);
+      } else if (p.relief > 0) {
+        lines.push(`**Yes, marginal relief applies.** ${intro}, taxable income is ${tx}, just over ${T}, so the ${pctOf(p.surchargeRate)} surcharge of ${inr(p.surchargeGross)} is cut by **${inr(p.relief)}** to ${inr(p.surcharge)}.`);
+        lines.push(`It lasts until taxable income reaches ${end}; until then each extra ₹1 earned costs ₹1.04 in tax, because the relief gives back exactly the extra income and cess is charged on top.`);
+      } else {
+        lines.push(f === 'relief'
+          ? `**No.** ${intro}, taxable income is ${tx}. Marginal relief only covers taxable income from ${T}${end ? ` to ${end}` : ' to a little above it'}, so you pay the full ${pctOf(p.surchargeRate)} surcharge: **${inr(p.surcharge)} a year**.`
+          : `**Yes, a ${pctOf(p.surchargeRate)} surcharge applies: ${inr(p.surcharge)} a year.** ${intro}, taxable income is ${tx}, above ${T}.${end ? ` Marginal relief ended at ${end}, so none of it is cut.` : ''}`);
+      }
+      if (p.tax > 0) lines.push(`Total tax is ${inr(p.tax)} a year, ${p.effectivePct.toFixed(1)}% of the salary; each extra ₹1 lakh costs ${inr(p.next)} (${p.nextPct.toFixed(2)}%).`);
+      if (p.surchargeGross > 0) lines.push('Ask “how can I lower it?” to see what still cuts it at this salary.');
+    } else if (f === 'lower') {
+      const L = p.tax > 0 ? Object.fromEntries(levers(q, a, rates, { carMonthly: 30000, reimbMonthly: 3000 }).map((x) => [x.id, x])) : {};
+      const opts = [];
+      if (L.nps && !L.nps.done && L.nps.saves > 0) opts.push(`**corporate NPS** at ${L.nps.maxPct}% of Basic: **${inr(L.nps.saves)} less tax** a year (${inr(L.nps.extra)} goes to NPS)`);
+      if (L.car && L.car.saves > 0 && i.ctc >= 3000000) opts.push(`**a car leased through your employer** at ₹30,000 a month: ${inr(L.car.saves)} less`);
+      if (L.reimb && L.reimb.saves > 0) opts.push(`**bills reimbursed** (phone, internet, travel; ₹3,000 a month): ${inr(L.reimb.saves)} less`);
+      if (!(p.tax > 0)) lines.push(`${intro}, there is **no tax to lower**: it is nil in the ${r} regime.`);
+      else if (opts.length) lines.push(`${intro}, what still lowers the tax, if your employer offers it: ${opts.join('; ')}.`);
+      else lines.push(`${intro}, little is left to lower: ${L.nps && L.nps.done ? 'corporate NPS is already at the most that counts' : 'the usual options do not apply here'}.`);
+      if (npsLine) lines.push(npsLine);
+      if (r === 'new' && p.tax > 0) lines.push(`${NO_HELP.new.slice(0, 5).join(', ')} and the other old deductions do nothing in the new regime.`);
+      if (p.tax > 0) lines.push(`Tax now is ${inr(p.tax)} a year${p.surcharge > 0 ? `, including a ${inr(p.surcharge)} surcharge` : ''}; each extra ₹1 lakh costs ${inr(p.next)} (${p.nextPct.toFixed(2)}%).`);
     }
-    if (f === 'lower' || f === 'surcharge') {
-      if (p.tax > 0) lines.push(`Tax is ${inr(p.tax)} a year, ${p.effectivePct.toFixed(1)}% of the salary; each extra ₹1 lakh costs ${inr(p.next)} (${p.nextPct.toFixed(2)}%).`);
-      if (p.relief > 0) lines.push(`A ${Math.round(p.surchargeRate * 100)}% surcharge of ${inr(p.surchargeGross)} applies because taxable income (${words(p.taxable)}) is above ${words(p.threshold)}; marginal relief takes ${inr(p.relief)} off it, so ${inr(p.surcharge)} is paid. The relief lasts until taxable income reaches ${words(p.reliefEndsAt.taxable)}; until then each extra ₹1 earned costs ₹1.04 in tax.`);
-      else if (p.surcharge > 0) lines.push(`That includes a ${inr(p.surcharge)} surcharge: ${Math.round(p.surchargeRate * 100)}% on top of the tax, because taxable income (${words(p.taxable)}) is above ${words(p.threshold)}.`);
-      if (!p.surcharge && p.toNext) lines.push(`${inr(p.toNext)} more taxable income and a surcharge starts.`);
-      if (f === 'lower' && p.tax > 0) {
-        const L = Object.fromEntries(levers(q, a, rates, { carMonthly: 30000, reimbMonthly: 3000 }).map((x) => [x.id, x]));
-        const opts = [];
-        if (L.nps && !L.nps.done && L.nps.saves > 0) opts.push(`corporate NPS at ${L.nps.maxPct}% of Basic: ${inr(L.nps.saves)} less tax a year (${inr(L.nps.extra)} goes to NPS)`);
-        if (L.car.saves > 0 && i.ctc >= 3000000) opts.push(`a car leased through your employer at ₹30,000 a month: ${inr(L.car.saves)} less`);
-        if (L.reimb.saves > 0) opts.push(`phone, internet and travel bills reimbursed (₹3,000 a month): ${inr(L.reimb.saves)} less`);
-        if (opts.length) lines.push(`What still lowers it, if your employer offers it: ${opts.join('; ')}.`);
-        if (r === 'new') lines.push(`${NO_HELP.new.slice(0, 5).join(', ')} and the other old deductions do nothing in the new regime.`);
-      } else if (f === 'surcharge' && p.surcharge === 0 && p.relief === 0 && !p.toNext) lines.push('No surcharge applies: taxable income is below ₹50 lakh.');
-    }
-    return { kind: 'salary', text: lines.join('\n'), links: [link(`/?ctc=${i.ctc}`, 'See it line by line'), ...(f === 'lower' || f === 'surcharge' ? [link(`/?ctc=${i.ctc}`, 'Try “Lower my tax” on the card')] : [])].slice(0, 1) };
+    if (closing) lines.push(closing.charAt(0).toUpperCase() + closing.slice(1));
+    return { kind: 'salary', text: lines.join('\n'), links: [link(`/?ctc=${i.ctc}`, 'See it line by line'), ...(f === 'lower' || f === 'surcharge' || f === 'relief' ? [link(`/?ctc=${i.ctc}`, 'Try “Lower my tax” on the card')] : [])].slice(0, 1) };
   }
   if (i.intent === 'ctc_for_inhand') {
     if (!(i.monthly >= 10000)) return { kind: 'ask', text: 'How much do you want in hand each month? For example: “I want ₹1.5 lakh a month in hand, what CTC should I ask for?”', links: [] };
