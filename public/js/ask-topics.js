@@ -1,0 +1,106 @@
+/**
+ * Ask: general questions that come with no salary in them ("how to save tax in the new regime?", "which
+ * regime is better?", "is income up to 12 lakh tax free?", "what are the tax slabs?"). Each answer is built
+ * from the site's own data files and engine, so it changes when they do; nothing here is a typed-in figure
+ * except the car perquisite values, which come from tax-levers.js. Pure: no DOM, no network.
+ *
+ *   topicFor(lowercased question) -> topic id or null
+ *   answerTopic(id, { rates, deductions, capgains }) -> { kind, text, links }
+ */
+import { quickAnswer, ladder } from './quick-engine.js';
+import { CAR_PERQUISITE } from './tax-levers.js';
+
+export const TOPIC_IDS = ['save_tax', 'which_regime', 'tax_free', 'slabs', 'capital_gains'];
+
+const has = (re, s) => re.test(s);
+const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+const lakh = (n) => {
+  if (n >= 10000000) return `₹${+(n / 10000000).toFixed(2)} crore`;
+  return `₹${+(n / 100000).toFixed(2)} lakh`;
+};
+const pct = (r) => `${+(r * 100).toFixed(2)}%`;
+const link = (href, label) => ({ href, label });
+
+/** Which general topic a question is, if any. Only called when the question has no salary figure in it. */
+export function topicFor(s) {
+  if (has(/(save|saving|reduce|lower|cut|minimi[sz]e|bachat|bacha|less|avoid|optimi[sz]e)\w*\b.{0,40}\btax|tax.{0,15}(saving|planning|deductions?|exemptions?)|deductions?.{0,30}(allowed|available|claim)|what (can|should) i (invest|claim)/, s)) return 'save_tax';
+  if (has(/\b(old|new)\b.{0,25}\b(or|vs\.?|versus)\b.{0,25}\b(old|new)\b|which (tax )?regime|regime.{0,15}(better|choose|pick|select|opt)|better.{0,15}regime|switch.{0,20}regime/, s)) return 'which_regime';
+  if (has(/tax.?free|zero tax|no tax|nil tax|not pay (any )?tax|\b87a\b|rebate/, s)) return 'tax_free';
+  if (has(/capital gains?|\bltcg\b|\bstcg\b/, s) && !has(/\b(sell|sold|selling)\b/, s)) return 'capital_gains';
+  if (has(/\bslabs?\b|tax rates?\b|rates? of (income )?tax|income tax rates?/, s)) return 'slabs';
+  return null;
+}
+
+function npsExample(rates, ctc = 2000000) {
+  const a = quickAnswer({ ctc, employerNpsPct: 14 }, rates), b = quickAnswer({ ctc, employerNpsPct: 0 }, rates);
+  return a && b && !a.error && !b.error ? { ctc, saved: b.tax.new - a.tax.new } : null;
+}
+
+export function answerTopic(id, { rates, deductions, capgains } = {}) {
+  const std = rates.standard_deductions.salary, reb = rates.rebate;
+  const calc = link('/?ctc=', 'Open the calculator');
+  const lines = [];
+
+  if (id === 'save_tax') {
+    const nps = npsExample(rates);
+    const d = Object.fromEntries((deductions?.deductions || []).map((x) => [x.id, x]));
+    lines.push('**In the new regime only a few things lower the tax, but they are worth knowing:**');
+    lines.push(`• **Corporate NPS (80CCD(2))**: your employer pays up to 14% of Basic into NPS out of your CTC.${nps ? ` On a ${lakh(nps.ctc)} CTC that is **${inr(nps.saved)} less tax a year**.` : ''} Ask HR to restructure.`);
+    lines.push(`• **Standard deduction of ${inr(std.new_regime)}**: automatic for salary.`);
+    lines.push('• **Bills reimbursed instead of paid as salary**: official phone and internet, travel on duty, uniform (only what you actually spend).');
+    lines.push(`• **A car leased through your employer** out of your CTC: the lease leaves your taxable salary and only a fixed ${inr(CAR_PERQUISITE.small)} a month (${inr(CAR_PERQUISITE.large)} for a bigger engine) is added back.`);
+    lines.push(`• **No tax at all up to ${lakh(reb.new_regime.total_income_threshold)} of taxable income** (${lakh(reb.new_regime.total_income_threshold + std.new_regime)} of salary).`);
+    const none = ['80C (PPF, ELSS, life insurance, home-loan principal)', '80D health insurance', 'your own NPS (80CCD(1B))', 'HRA', 'LTA', 'home-loan interest on the house you live in'];
+    lines.push(`**What does nothing in the new regime:** ${none.join(', ')}.`);
+    const c80 = d['80C']?.limit_old, c1b = d['80CCD1B']?.limit_old, hl = d.home_loan_interest_sop?.limit_old;
+    if (c80 && c1b && hl) lines.push(`Those count only in the **old regime**: 80C up to ${inr(c80)}, own NPS ${inr(c1b)} more, home-loan interest up to ${inr(hl)}, 80D health insurance, HRA and LTA. The old regime is worth it only if they add up to a lot (see "which regime is better?").`);
+    lines.push('Tell me your CTC (for example "my CTC is 20 lakh") and I will price each of these for you.');
+    return { kind: 'topic', topic: id, text: lines.join('\n'), links: [calc] };
+  }
+
+  if (id === 'which_regime') {
+    const rows = ladder(rates, [1000000, 1500000, 2000000, 3000000]);
+    lines.push('**The new regime is the default, and for most salaried people it now costs less.** The old regime wins only if your deductions (HRA, 80C, 80D, home-loan interest, your own NPS) are larger than:');
+    for (const r of rows) if (r.oldNeeds) lines.push(`• ${lakh(r.ctc)} CTC: more than **${lakh(r.oldNeeds)}** of deductions`);
+    lines.push('Worked out for FY 2026-27 with Basic at 50% of CTC; above about ₹30 lakh the line stays near the last figure.');
+    const sw = rates.regime_switching?.rules?.no_business_income;
+    if (sw) lines.push(`With no business income you can choose again **every year** when you file the return; the deadline to choose the old regime is the return's due date (31 July for most salaried people).`);
+    lines.push('Tell me your CTC, and your rent or home loan if you have one, and I will compare the two for you.');
+    return { kind: 'topic', topic: id, text: lines.join('\n'), links: [calc] };
+  }
+
+  if (id === 'tax_free') {
+    const t = reb.new_regime.total_income_threshold;
+    lines.push(`**Yes, in the new regime: no tax if your taxable income is up to ${lakh(t)}.** The 87A rebate (up to ${inr(reb.new_regime.max_rebate)}) cancels it.`);
+    lines.push(`For a salary that means up to **${lakh(t + std.new_regime)}**, after the ${inr(std.new_regime)} standard deduction.`);
+    if (reb.marginal_relief_new_regime) lines.push(`Just above ${lakh(t)}, marginal relief applies: the tax cannot be more than the income above ${lakh(t)}.`);
+    lines.push('Two catches: it is for residents only, and it does not cover tax at special rates, such as on share gains (20% short term, 12.5% long term).');
+    lines.push(`In the old regime the rebate stops at ${lakh(reb.old_regime.total_income_threshold)} of taxable income.`);
+    lines.push('Tell me your CTC and I will show your exact tax.');
+    return { kind: 'topic', topic: id, text: lines.join('\n'), links: [calc] };
+  }
+
+  if (id === 'slabs') {
+    const band = (b) => `${b.to == null ? `above ${lakh(b.from - 1)}` : b.from <= 1 ? `up to ${lakh(b.to)}` : `${lakh(b.from - 1)} to ${lakh(b.to)}`}: **${b.rate ? pct(b.rate) : 'nil'}**`;
+    lines.push('**New regime (FY 2026-27), same for every age:**');
+    lines.push(rates.slabs.new_regime.bands.map(band).join(' · '));
+    lines.push('**Old regime, below 60:**');
+    lines.push(rates.slabs.old_regime.below_60.map(band).join(' · '));
+    const sc = rates.surcharge.new_regime.map((s) => `${pct(s.rate)} above ${lakh(s.income_above)}`).join(', ');
+    lines.push(`Then a ${pct(rates.cess.rate)} cess on the tax, and a surcharge on high incomes (new regime: ${sc}).`);
+    lines.push(`Salary also gets a standard deduction of ${inr(std.new_regime)} (new) or ${inr(std.old_regime)} (old), and in the new regime there is no tax up to ${lakh(reb.new_regime.total_income_threshold)} of taxable income.`);
+    return { kind: 'topic', topic: id, text: lines.join('\n'), links: [calc] };
+  }
+
+  if (id === 'capital_gains') {
+    const a = capgains?.assets || {};
+    const yrs = (m) => (m % 12 ? `${m} months` : `${m / 12} year${m === 12 ? '' : 's'}`);
+    if (a.equity) lines.push(`• **Shares and equity funds**: long term after ${yrs(a.equity.long_term_after_months)}. Short term ${pct(a.equity.stcg_rate)}; long term ${pct(a.equity.ltcg_rate)} on gains above ${inr(a.equity.ltcg_exemption)} a year.`);
+    if (a.property) lines.push(`• **Land or building**: long term after ${yrs(a.property.long_term_after_months)}, ${pct(a.property.ltcg_rate)} without indexation (for one bought before 23 July 2024 you may instead pay 20% with indexation). Short term: at your slab rate.`);
+    if (a.other) lines.push(`• **Gold and other assets**: long term after ${yrs(a.other.long_term_after_months)}, ${pct(a.other.ltcg_rate)}; short term at your slab rate.`);
+    lines.unshift('**Capital gains tax (FY 2026-27):**');
+    lines.push(`Cess of ${pct(rates.cess.rate)} on top. Tell me what you sold, when you bought it and for how much, or use the calculator.`);
+    return { kind: 'topic', topic: id, text: lines.join('\n'), links: [link('/calculators/capital-gains', 'Capital gains calculator')] };
+  }
+  return null;
+}

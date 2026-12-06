@@ -56,6 +56,9 @@ export function initAsk() {
       body = res.ok && r.answer ? renderAnswer(r.answer) : el('p', { class: 'muted' }, r.error || 'Could not answer that just now. Try again in a moment.');
       const i = r.intent;
       if (res.ok && i && i.intent === 'salary' && i.ctc) context = { ctc: i.ctc, bonus: i.bonus, bonus_on_top: i.bonus_on_top, employer_nps_pct: i.employer_nps_pct, rent_monthly: i.rent_monthly };
+      // a general answer ("how to save tax?") asks for a CTC: the topic goes with the next question
+      if (res.ok && i && i.intent === 'topic') context = { ...(context || {}), topic: i.topic };
+      else if (res.ok && i && i.intent === 'salary' && context) delete context.topic;
     } catch {
       body = el('p', { class: 'muted' }, 'Could not reach the server. Check your connection and try again.');
     }
