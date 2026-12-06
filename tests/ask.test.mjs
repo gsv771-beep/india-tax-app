@@ -39,8 +39,25 @@ for (const { q, expect } of QUESTIONS) {
 }
 {
   const a = ask('51 lakh salary marginal relief');
-  ok('51L: gross surcharge, relief and what is paid, once each', a.text.includes('₹1,08,750') && a.text.includes('₹91,250') && a.text.includes('₹17,500 is paid'), a.text);
+  ok('51L: opens with the answer: yes, relief applies', /^\*\*Yes, marginal relief applies\.\*\*/.test(a.text), a.text);
+  ok('51L: gross surcharge, relief and what is paid, once each', a.text.includes('₹1,08,750') && a.text.includes('₹91,250') && a.text.includes('to ₹17,500'), a.text);
   ok('51L: no "includes a ₹17,500 surcharge" double count', !/includes a ₹17,500/.test(a.text));
+}
+{
+  const ans = (q) => answerFor(readQuestion(q, glossary), { rates, glossary }).text;
+  let t = ans('53 lakh CTC would I get marginal relief');
+  ok('relief at 53L: "No.", taxable ₹52.25 lakh, band to ₹51.61 lakh, full ₹1,14,750', /^\*\*No\.\*\*/.test(t) && t.includes('₹52.25 lakh') && t.includes('to ₹51.61 lakh') && t.includes('₹1,14,750'), t.split('\n')[0]);
+  t = ans('Does surcharge apply on 53 lakh?');
+  ok('surcharge at 53L: "Yes", ₹1,14,750, relief ended at the same ₹51.61 lakh', /^\*\*Yes, a 10% surcharge applies: ₹1,14,750 a year\.\*\*/.test(t) && t.includes('ended at ₹51.61 lakh'), t.split('\n')[0]);
+  t = ans('Does surcharge apply on 40 lakh?');
+  ok('surcharge at 40L: "No surcharge."', /^\*\*No surcharge\.\*\*/.test(t));
+  t = ans('would I get marginal relief on 30 lakh');
+  ok('relief at 30L: no surcharge, so no relief needed', /^\*\*No, and you do not need it\.\*\*/.test(t), t.split('\n')[0]);
+  ok('tax question opens with the tax', /^On a ₹40 lakh CTC, income tax is \*\*₹7,87,800 a year\*\*/.test(ans('tax on 40 lakh')));
+  ok('regime question opens with the regime', /^On a ₹22 lakh CTC, the \*\*new regime is cheaper/.test(ans('Old or new regime for 22 lakh?')));
+  ok('hike question opens with the hike', /^A 15% hike on ₹18 lakh/.test(ans('I make 18 lakh, what does a 15% hike mean in hand?')));
+  ok('"any options left" opens with the options', /^On a ₹53 lakh CTC, what still lowers the tax/.test(ans('Bonus pushed my salary to ₹53L — hit by the 10% surcharge under the New Regime. Any options left?')));
+  ok('take-home is said once, at the end, when not the question', (ans('tax on 40 lakh').match(/take home/g) || []).length === 1 && /You take home about/.test(ans('tax on 40 lakh').split('\n').pop()));
 }
 {
   const a = ask('I want 2 lakh per month in hand, what CTC should I ask for?');

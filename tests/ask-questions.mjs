@@ -23,7 +23,7 @@ export const QUESTIONS = [
   { q: 'How can I reduce tax on 45 lakh salary in new regime?', expect: { intent: 'salary', ctc: 4500000, focus: 'lower' } },
   { q: 'I earn 60L, how do I save tax?', expect: { intent: 'salary', ctc: 6000000, focus: 'lower' } },
   { q: 'Does surcharge apply on 52 lakh?', expect: { intent: 'salary', ctc: 5200000, focus: 'surcharge' } },
-  { q: '51 lakh salary marginal relief', expect: { intent: 'salary', ctc: 5100000, focus: 'surcharge' } },
+  { q: '51 lakh salary marginal relief', expect: { intent: 'salary', ctc: 5100000, focus: 'relief' } },
   { q: 'my ctc is 28 lakh and employer offers 14% nps, how much tax do I save?', expect: { intent: 'salary', ctc: 2800000, employer_nps_pct: 14 } },
   // bonus
   { q: '20 lakh CTC plus 3 lakh bonus on top, in hand?', expect: { intent: 'salary', ctc: 2000000, bonus: 300000, bonus_on_top: true } },

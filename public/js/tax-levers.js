@@ -48,8 +48,17 @@ export function taxPicture(a, rates) {
   let reliefEndsAt = null;
   if (relief > 0) {
     let lo = 0, hi = 2000000;
-    while (hi - lo > 500) { const mid = (lo + hi) / 2; const t = compareRegimes(withGross(inp, mid), rates)[regime]; if ((t.tax.surchargeRelief || 0) > 0) lo = mid; else hi = mid; }
+    while (hi - lo > 2) { const mid = (lo + hi) / 2; const t = compareRegimes(withGross(inp, mid), rates)[regime]; if ((t.tax.surchargeRelief || 0) > 0) lo = mid; else hi = mid; }
     reliefEndsAt = { taxable: Math.round((taxable + hi) / 1000) * 1000, gross: Math.round((gross + hi) / 1000) * 1000 };
+  } else if ((r.tax.surcharge || 0) > 0 && threshold > 0) {
+    // already past it: the band runs from the threshold to where relief falls to nothing, found by halving
+    // between just above the threshold (relief there) and here (none)
+    let lo = -(taxable - threshold) + 1000, hi = 0;
+    const at = (d) => compareRegimes(withGross(inp, d), rates)[regime].tax.surchargeRelief || 0;
+    if (lo < 0 && at(lo) > 0) {
+      while (hi - lo > 2) { const mid = (lo + hi) / 2; if (at(mid) > 0) lo = mid; else hi = mid; }
+      reliefEndsAt = { taxable: Math.round((taxable + hi) / 1000) * 1000, gross: Math.round((gross + hi) / 1000) * 1000, passed: true };
+    }
   }
   return {
     regime, gross, taxable, tax,
