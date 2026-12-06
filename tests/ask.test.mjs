@@ -66,6 +66,10 @@ ok('tool: links to the tool', ask('EMI on 50 lakh home loan for 20 years').links
   ok('model: a monthly salary times 12 is accepted', monthly.ctc === 1800000 && !monthly.via);
   ok('model: thinking is stripped, prose around the JSON ignored', fromModel('<think>hmm {"x":1}</think>Sure: {"intent":"tool","tool":"sip"} done', 'sip of 10k', glossary).tool === 'sip');
   ok('model: an unknown tool is "other"', fromModel('{"intent":"tool","tool":"crypto"}', 'bitcoin', glossary).intent === 'other');
+  ok('model: says "other" where the rules see a tool, the rules win', fromModel('{"intent":"other"}', 'stamp duty on a flat in Pune', glossary).tool === 'home');
+  ok('model: a yearly package read as ₹1.2 crore a month in hand goes to the rules', fromModel('{"intent":"ctc_for_inhand","monthly":12000000}', '1.2 crore package in hand per month', glossary).intent === 'salary');
+  ok('model: "any options left" keeps the lower-the-tax answer', fromModel('{"intent":"salary","ctc":5300000,"focus":"surcharge"}', 'Bonus pushed my salary to ₹53L, hit by the surcharge. Any options left?', glossary).focus === 'lower');
+  ok('model: "87A" names the rebate', fromModel('{"intent":"define","term":"87A"}', 'rebate under 87A?', glossary).term === 'Rebate under Section 87A / 156');
   ok('model: not JSON is null', fromModel('I cannot help', 'x', glossary) === null);
 }
 
