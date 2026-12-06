@@ -187,6 +187,10 @@ function loadRest() {
     // and, once the page is usable, check whether a whole stale copy (page and scripts together) is being served
     setTimeout(() => { checkLiveBuild().catch(() => {}); }, 1200);
     route();
+    // Ask: off unless turned on in this browser with ?ask=1, while its accuracy is checked.
+    let askAsked = false;
+    try { askAsked = new URLSearchParams(location.search).has('ask') || localStorage.getItem('taxcompass.ask.v1') === '1'; } catch { /* storage blocked */ }
+    if (askAsked) import('./ask.js').then((m) => { if (m.askEnabled()) m.initAsk(); }).catch(() => {});
     // Fixture loader and other dev-only controls: never on taxcompass.org.
     if (!isProduction()) import('./devtools.js').then((m) => m.initDevtools()).catch(() => {});
   })().catch((err) => { showLoadError(err); throw err; });

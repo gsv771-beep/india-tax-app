@@ -11,3 +11,8 @@ compatibility_flags = ["nodejs_compat"]
 binding = "DB"
 database_name = "taxcompass"
 database_id = "52d8788c-57e5-42b8-8f62-e8b92e2697eb"
+
+# Workers AI, for /api/ask: the model only reads the question; the answer's figures come from the tax engine.
+# Free up to 10,000 neurons a day; without the binding, or past ASK_DAILY_CAP, the rules reader answers.
+[ai]
+binding = "AI"

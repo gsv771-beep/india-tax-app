@@ -55,7 +55,7 @@ export function taxPicture(a, rates) {
     regime, gross, taxable, tax,
     effectivePct: gross > 0 ? (100 * tax) / gross : 0,
     next, nextPct: (100 * next) / STEP,
-    surcharge: Math.max(0, (r.tax.surcharge || 0) - relief), surchargeRate: r.tax.scRate || 0, relief, reliefEndsAt, threshold,
+    surcharge: Math.max(0, (r.tax.surcharge || 0) - relief), surchargeGross: r.tax.surcharge || 0, surchargeRate: r.tax.scRate || 0, relief, reliefEndsAt, threshold,
     // close to a surcharge line from below: how much more taxable income before it applies
     nextThreshold: upcoming ? upcoming.income_above : null,
     toNext: upcoming && upcoming.income_above - taxable <= 300000 ? upcoming.income_above - taxable : null,

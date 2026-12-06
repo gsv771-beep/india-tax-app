@@ -1,0 +1,287 @@
+/**
+ * "Ask": a question in plain words, an answer with exact figures. Pure (no DOM, no network): shared by
+ * the /api/ask function, its tests and the model evaluation.
+ *
+ * The language model only reads the question. It returns what is being asked (the intent) and the
+ * figures in it, as JSON. Every number in the answer is then worked out here by the site's own engine
+ * (quick-engine.js, tax-levers.js), never by the model, and the words around the numbers are fixed
+ * templates. When the model is unavailable, unsure or disagrees with the figures written in the
+ * question, a rules-based reader (readQuestion) takes over, so a wrong number cannot reach the answer.
+ *
+ *   readQuestion(q)                      -> intent from rules alone
+ *   extractionMessages(q)                -> the messages sent to the model
+ *   fromModel(text, q)                   -> the model's JSON, checked against the question; null if unusable
+ *   answerFor(intent, { rates, glossary }) -> { text, links, kind }
+ */
+import { quickAnswer, ctcForInHand } from './quick-engine.js';
+import { taxPicture, levers, NO_HELP } from './tax-levers.js';
+import { formatIndian } from './tax-engine.js';
+
+const inr = (n) => '₹' + formatIndian(Math.round(n || 0));
+const words = (n) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)} crore` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(2)} lakh` : inr(n));
+
+export const TOOLS = {
+  emi: ['/calculators/emi', 'the EMI calculator', 'a loan’s EMI, total interest, and what a prepayment saves'],
+  sip: ['/calculators/sip', 'the SIP calculator', 'what a monthly SIP could grow into'],
+  home: ['/calculators/home', 'Should I buy this home?', 'stamp duty, registration and builder charges by city, then the loan'],
+  car: ['/calculators/car', 'Which car is cheaper to own?', 'petrol, diesel, hybrid or electric over the years you keep it'],
+  retirement: ['/calculators/retirement', 'the retirement planner', 'whether your savings last, and what closes the gap'],
+  'capital-gains': ['/calculators/capital-gains', 'the capital gains calculator', 'the tax when you sell shares, funds or property'],
+  budget: ['/calculators/budget', 'the savings calculator', 'your take-home against your expenses'],
+  'idle-money': ['/calculators/idle-money', 'Put your idle money to work', 'what money in a savings account would earn elsewhere, after tax'],
+  nps: ['/nps', 'the NPS page', 'how NPS works, and the corpus and pension at 60'],
+  offer: ['/calculators/offer', 'Compare offers', 'two job offers side by side'],
+  debt: ['/calculators/debt', 'Which loan to clear first', 'cards and loans: the order to clear them'],
+  goal: ['/calculators/goal', 'the goal planner', 'the SIP that reaches a goal on time'],
+};
+const FOCUS = ['inhand', 'tax', 'regime', 'lower', 'surcharge', 'hike'];
+
+// ---------------------------------------------------------------- reading figures written in the question
+
+/** Every rupee amount in the text: ₹53L, 53 lakh, 25 LPA, 1.2 cr, 25,00,000, 1.5L a month, 50k. */
+export function amountsIn(text) {
+  const out = [];
+  const re = /(?:₹|rs\.?|inr)?\s*(\d+(?:,\d+)*(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|lpa|lac|l|k|thousand)?(?![\d%])/gi;
+  let m;
+  while ((m = re.exec(text))) {
+    const raw = m[1], unit = (m[2] || '').toLowerCase();
+    let v = parseFloat(raw.replace(/,/g, ''));
+    if (!Number.isFinite(v)) continue;
+    if (/^cr/.test(unit)) v *= 1e7;
+    else if (/^(lakh|lac|lpa|l)/.test(unit)) v *= 1e5;
+    else if (unit === 'k' || unit === 'thousand') v *= 1e3;
+    else if (!/,/.test(raw) && v < 10000) continue;   // a bare small number is a year, an age or a count, not money
+    // after the figure, within a few words: does it say a month?
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 30).toLowerCase();
+    const before = text.slice(Math.max(0, m.index - 28), m.index).toLowerCase();
+    const monthly = /^\s*(?:(?:in.?hand|take.?home|net|salary)\s*)?(?:a|per|\/|every)?\s*(?:month|mon\b|pm\b|p\.m\.)|^\s*(?:(?:in.?hand|take.?home)\s*)?monthly/.test(after)
+      || /(monthly (?:salary|pay|income|take.?home|in.?hand)|(?:salary|pay|income) per month|per month (?:salary|pay|income))(?: is| of|:)?\s*$/.test(before);
+    out.push({ value: Math.round(v), monthly, lpa: unit === 'lpa' });
+  }
+  return out;
+}
+/** Percentages in the text, with the word before each: 14% NPS, a 10% hike. */
+export function percentsIn(text) {
+  return [...text.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].map((m) => ({ value: +m[1], near: text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 20).toLowerCase() }));
+}
+
+// ---------------------------------------------------------------- the rules-based reader
+
+const has = (re, s) => re.test(s);
+export function readQuestion(question, glossary) {
+  const q = String(question || '').trim();
+  const s = q.toLowerCase();
+  const amounts = amountsIn(q), pcts = percentsIn(q);
+  const yearly = amounts.filter((a) => !a.monthly && a.value >= 100000);
+  const monthly = amounts.filter((a) => a.monthly);
+  const out = { intent: 'other' };
+  const salaryWords = /salary|ctc|\blpa\b|package|in.?hand|take.?home|\bearn|income|bonus|hike|increment|offer of|paid|credited|regime|surcharge/.test(s);
+  const tool = has(/capital gain|ltcg|stcg|sell(ing)? (my )?(shares|stocks|mutual|property|house|flat)/, s) ? 'capital-gains'
+    : has(/\bemi\b|loan emi|prepay/, s) ? 'emi'
+    : has(/\bsip\b/, s) ? 'sip'
+    : has(/\bcar\b|petrol|diesel|electric|\bev\b|hybrid/, s) ? 'car'
+    : has(/buy (a |an |this )?(home|house|flat)|stamp duty|down payment/, s) ? 'home'
+    : has(/retire|retirement|pension corpus/, s) ? 'retirement'
+    : has(/idle|savings account|sweep|liquid fund|arbitrage/, s) ? 'idle-money'
+    : has(/expense|budget|spend/, s) ? 'budget'
+    : has(/\bnps\b/, s) ? 'nps'
+    : has(/two offers|compare offers|job offers/, s) ? 'offer'
+    : has(/credit card|which loan|debt/, s) ? 'debt'
+    : has(/goal|child'?s? education|wedding/, s) ? 'goal' : null;
+  // a tool's question with an amount in it (EMI on 50 lakh) is still the tool's, unless it is about pay
+  if (tool && !salaryWords) return { intent: 'tool', tool };
+
+  // the CTC to ask for, for a take-home
+  if (monthly.length && has(/(want|need|get|expect|target|ask for|should i ask|negotiat).{0,40}(in.?hand|take.?home|salary|month)|ctc.{0,20}(for|to get)|how much ctc/, s)) {
+    return { intent: 'ctc_for_inhand', monthly: monthly[0].value };
+  }
+  // a salary question: an annual figure, or a monthly salary
+  const ctcLike = yearly.length ? yearly : [];
+  const bonusWord = /(bonus|variable|incentive)/;
+  if (ctcLike.length || (monthly.length && has(/salary|ctc|in.?hand|take.?home|tax/, s))) {
+    const r = { intent: 'salary' };
+    // the bonus: an amount said next to the word bonus, when there are two amounts
+    if (ctcLike.length >= 2 && has(bonusWord, s)) {
+      const sorted = [...ctcLike].sort((a, b) => b.value - a.value);
+      r.ctc = sorted[0].value; r.bonus = sorted[1].value;
+      r.bonus_on_top = has(/on top|above|over and above|extra|additional/, s);
+    } else r.ctc = ctcLike.length ? Math.max(...ctcLike.map((a) => a.value)) : monthly[0].value * 12;
+    const nps = pcts.find((p) => /nps|80ccd/.test(p.near)); if (nps) r.employer_nps_pct = nps.value;
+    const hike = pcts.find((p) => /hike|increment|raise|appraisal/.test(p.near)); if (hike) r.hike_pct = hike.value;
+    const rent = monthly.find(() => has(/rent/, s)); if (rent) r.rent_monthly = rent.value;
+    // how to lower it comes first: its answer carries the surcharge and the relief too
+    r.focus = has(/lower|reduce|save|saving|cut|minimi[sz]e|options? left|any options|bring down|avoid/, s) ? 'lower'
+      : has(/surcharge|marginal relief/, s) ? 'surcharge'
+      : r.hike_pct || has(/hike|increment|raise|appraisal/, s) ? 'hike'
+      : has(/old or new|new or old|old vs\.? new|new vs\.? old|which regime|regime is better|better regime|which is better|should i (choose|pick|opt)/, s) ? 'regime'
+      : has(/in.?hand|take.?home|per month|monthly|salary in hand|credited/, s) ? 'inhand'
+      : has(/tax/, s) ? 'tax' : 'inhand';
+    return r;
+  }
+  // a term to explain: only when it is asked as one
+  const term = findTerm(s, glossary);
+  if (term && has(/what is|what's|what are|whats|what does|meaning|\bmean\b|define|explain|tell me about|how does|^\W*\S+(?:\s+\S+){0,2}\W*$/, s)) return { intent: 'define', term };
+  if (tool) return { intent: 'tool', tool };
+  return out;
+}
+
+/** The glossary term the question names, by its name or a short form of it (80CCD(2), HRA, surcharge). */
+export function findTerm(s, glossary) {
+  const terms = (glossary && glossary.terms) || [];
+  const norm = (x) => x.toLowerCase().replace(/section\s+/g, '').replace(/\s+/g, ' ').trim();
+  let best = null;
+  for (const t of terms) {
+    const full = norm(t.term), short = full.replace(/\s*\(.*?\)\s*/g, ' ').trim();
+    const abbr = (t.term.match(/\(([^)]+)\)/) || [])[1];
+    for (const k of [full, short, abbr && abbr.toLowerCase()].filter(Boolean)) {
+      if (k.length < 2) continue;
+      const re = new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`);
+      if (re.test(s) && (!best || k.length > best.len)) best = { term: t.term, len: k.length };
+    }
+  }
+  return best ? best.term : null;
+}
+
+// ---------------------------------------------------------------- the model
+
+export const MODEL_SCHEMA = `{"intent":"salary"|"ctc_for_inhand"|"define"|"tool"|"other",
+ "ctc":number|null, "monthly":number|null, "bonus":number|null, "bonus_on_top":boolean,
+ "employer_nps_pct":number|null, "rent_monthly":number|null, "hike_pct":number|null,
+ "focus":"inhand"|"tax"|"regime"|"lower"|"surcharge"|"hike"|null, "term":string|null,
+ "tool":"emi"|"sip"|"home"|"car"|"retirement"|"capital-gains"|"budget"|"idle-money"|"nps"|"offer"|"debt"|"goal"|null}`;
+
+export function extractionMessages(question) {
+  return [
+    { role: 'system', content: `You read questions sent to an Indian salary and income-tax website and return JSON only, no other text. You never answer the question and never calculate tax.
+Return exactly this shape:
+${MODEL_SCHEMA}
+Rules:
+- All money in whole rupees. 1 lakh = 100000, 1 crore = 10000000. "25 LPA", "25L", "25 lakh" all mean 2500000 a year.
+- intent "salary": the question gives a salary or CTC (yearly, or monthly times 12 into ctc) and asks about in-hand pay, tax, the regime, surcharge, a hike, or how to lower the tax. Put a bonus or variable pay in "bonus", and bonus_on_top true only if it is paid over and above the CTC.
+- focus: "inhand" (take-home, monthly salary), "tax" (how much tax), "regime" (old or new), "lower" (how to save or reduce tax, options left), "surcharge" (surcharge, marginal relief, crossing 50 lakh), "hike" (a raise).
+- intent "ctc_for_inhand": they say the monthly take-home they want and ask what CTC that needs; put it in "monthly".
+- intent "define": they ask what a tax or finance term means; put the term in "term".
+- intent "tool": loans/EMI, SIP, buying a home, a car, retirement, capital gains on selling, budgeting, idle money in a savings account, NPS, comparing job offers, clearing debt, saving for a goal.
+- Otherwise intent "other". Use null for anything not stated. /no_think` },
+    { role: 'user', content: String(question).slice(0, 400) },
+  ];
+}
+
+/** The request body for a Workers AI model: gpt-oss takes the Responses API shape, the rest take chat messages. */
+export function modelInput(model, messages) {
+  if (/gpt-oss/.test(model)) return { instructions: messages[0].content, input: messages[1].content, reasoning: { effort: 'low' }, temperature: 0, max_output_tokens: 600 };
+  return { messages, temperature: 0, max_tokens: 300 };
+}
+
+/** The text a Workers AI model returned, whatever shape the reply comes in. */
+export function replyText(r) {
+  if (!r) return '';
+  if (typeof r === 'string') return r;
+  if (typeof r.response === 'string') return r.response;
+  if (r.response && typeof r.response === 'object') return JSON.stringify(r.response);
+  const c = r.choices && r.choices[0] && r.choices[0].message;
+  if (c && typeof c.content === 'string') return c.content;
+  if (Array.isArray(r.output)) for (const o of r.output) for (const p of o.content || []) if (typeof p.text === 'string' && o.type === 'message') return p.text;
+  if (r.result) return replyText(r.result);
+  return '';
+}
+
+const n = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
+/**
+ * The model's reading, kept only where it agrees with the question: a CTC or take-home must be a
+ * figure actually written in it (or a monthly figure times 12), so a misread lakh or a made-up number
+ * is dropped and the rules' reading is used instead.
+ */
+export function fromModel(text, question, glossary) {
+  const body = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '');
+  const at = body.indexOf('{'), end = body.lastIndexOf('}');
+  if (at < 0 || end < at) return null;
+  let j; try { j = JSON.parse(body.slice(at, end + 1)); } catch { return null; }
+  const intent = ['salary', 'ctc_for_inhand', 'define', 'tool', 'other'].includes(j.intent) ? j.intent : null;
+  if (!intent) return null;
+  const amounts = amountsIn(question);
+  const written = (v) => v != null && amounts.some((a) => Math.abs(a.value - v) <= Math.max(1, a.value * 0.005) || Math.abs(a.value * 12 - v) <= Math.max(1, a.value * 0.06));
+  const out = { intent };
+  if (intent === 'salary') {
+    out.ctc = n(j.ctc);
+    if (!written(out.ctc)) return { ...readQuestion(question, glossary), via: 'rules' };
+    if (n(j.bonus) && written(n(j.bonus))) { out.bonus = n(j.bonus); out.bonus_on_top = !!j.bonus_on_top; }
+    for (const k of ['employer_nps_pct', 'hike_pct']) if (n(j[k]) != null && n(j[k]) > 0 && n(j[k]) <= 100 && percentsIn(question).some((p) => p.value === n(j[k]))) out[k] = n(j[k]);
+    if (n(j.rent_monthly) && written(n(j.rent_monthly))) out.rent_monthly = n(j.rent_monthly);
+    out.focus = FOCUS.includes(j.focus) ? j.focus : 'inhand';
+  } else if (intent === 'ctc_for_inhand') {
+    out.monthly = n(j.monthly);
+    if (!written(out.monthly)) return { ...readQuestion(question, glossary), via: 'rules' };
+  } else if (intent === 'define') {
+    out.term = findTerm(String(j.term || '').toLowerCase(), glossary) || findTerm(question.toLowerCase(), glossary);
+    if (!out.term) return { intent: 'other' };
+  } else if (intent === 'tool') {
+    out.tool = TOOLS[j.tool] ? j.tool : null;
+    if (!out.tool) return { intent: 'other' };
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the answer, from the engine
+
+const link = (href, label) => ({ href, label });
+export function answerFor(intent, { rates, glossary }) {
+  const i = intent || { intent: 'other' };
+  if (i.intent === 'salary') {
+    if (!(i.ctc >= 100000)) return { kind: 'ask', text: 'What is your annual CTC? For example: “18 lakh CTC, how much in hand?”', links: [] };
+    const q = { ctc: i.ctc, variable: i.bonus || 0, onTop: !!i.bonus_on_top, employerNpsPct: i.employer_nps_pct || 0, rentMonthly: i.rent_monthly || 0 };
+    const a = quickAnswer(q, rates);
+    if (!a || a.error) return { kind: 'error', text: a && a.error ? a.error : 'I could not work that out. Try the calculator.', links: [link(`/?ctc=${i.ctc}`, 'Open the calculator')] };
+    const r = a.better, o = r === 'new' ? 'old' : 'new';
+    const head = `On a ${words(i.ctc)} CTC${i.bonus ? ` with a ${words(i.bonus)} bonus ${i.bonus_on_top ? 'on top' : 'inside it'}` : ''}, you take home about **${inr(a.monthly[r])} a month** in the ${r} regime${a.bonus.paid > 0 ? ', before the bonus' : ''}.`;
+    const lines = [head];
+    const p = taxPicture(a, rates);
+    const f = i.focus || 'inhand';
+    if (f === 'inhand') {
+      lines.push(`Income tax is ${inr(a.tax[r])} a year (${inr(a.tax[r] / 12)} a month); your PF is ${inr(a.pay.employeePf / 12)} a month. The ${o} regime would leave ${inr(a.monthly[o])} a month.`);
+    } else if (f === 'tax') {
+      lines.push(`Income tax: **${inr(a.tax.new)}** a year in the new regime and ${inr(a.tax.old)} in the old, cess included.`);
+      if (p.tax > 0) lines.push(`Each extra ₹1 lakh costs ${inr(p.next)} in tax (${p.nextPct.toFixed(2)}%); overall ${p.effectivePct.toFixed(1)}% of the salary goes in tax.`);
+    } else if (f === 'regime') {
+      lines.push(a.same ? 'Both regimes cost the same here.' : `The **${r} regime** is cheaper by ${inr(a.saves)} a year.`);
+      if (r === 'new' && a.needed) lines.push(`The old regime would win only with more than ${inr(a.needed)} of old-regime deductions (HRA, 80C including your PF, home-loan interest, 80D, NPS).`);
+    } else if (f === 'hike') {
+      const pct = i.hike_pct || 10;
+      const h = quickAnswer({ ...q, ctc: Math.round(i.ctc * (1 + pct / 100)) }, rates);
+      const gain = h.inHand[h.better] - a.inHand[r];
+      lines.push(`A ${pct}% hike (to ${words(Math.round(i.ctc * (1 + pct / 100)))}) adds about **${inr(gain / 12)} a month** in hand, ${inr(gain)} a year: ${(100 * gain / a.inHand[r]).toFixed(1)}% more after tax.`);
+    }
+    if (f === 'lower' || f === 'surcharge') {
+      if (p.tax > 0) lines.push(`Tax is ${inr(p.tax)} a year, ${p.effectivePct.toFixed(1)}% of the salary; each extra ₹1 lakh costs ${inr(p.next)} (${p.nextPct.toFixed(2)}%).`);
+      if (p.relief > 0) lines.push(`A ${Math.round(p.surchargeRate * 100)}% surcharge of ${inr(p.surchargeGross)} applies because taxable income (${words(p.taxable)}) is above ${words(p.threshold)}; marginal relief takes ${inr(p.relief)} off it, so ${inr(p.surcharge)} is paid. The relief lasts until taxable income reaches ${words(p.reliefEndsAt.taxable)}; until then each extra ₹1 earned costs ₹1.04 in tax.`);
+      else if (p.surcharge > 0) lines.push(`That includes a ${inr(p.surcharge)} surcharge: ${Math.round(p.surchargeRate * 100)}% on top of the tax, because taxable income (${words(p.taxable)}) is above ${words(p.threshold)}.`);
+      if (!p.surcharge && p.toNext) lines.push(`${inr(p.toNext)} more taxable income and a surcharge starts.`);
+      if (f === 'lower' && p.tax > 0) {
+        const L = Object.fromEntries(levers(q, a, rates, { carMonthly: 30000, reimbMonthly: 3000 }).map((x) => [x.id, x]));
+        const opts = [];
+        if (L.nps && !L.nps.done && L.nps.saves > 0) opts.push(`corporate NPS at ${L.nps.maxPct}% of Basic: ${inr(L.nps.saves)} less tax a year (${inr(L.nps.extra)} goes to NPS)`);
+        if (L.car.saves > 0 && i.ctc >= 3000000) opts.push(`a car leased through your employer at ₹30,000 a month: ${inr(L.car.saves)} less`);
+        if (L.reimb.saves > 0) opts.push(`phone, internet and travel bills reimbursed (₹3,000 a month): ${inr(L.reimb.saves)} less`);
+        if (opts.length) lines.push(`What still lowers it, if your employer offers it: ${opts.join('; ')}.`);
+        if (r === 'new') lines.push(`${NO_HELP.new.slice(0, 5).join(', ')} and the other old deductions do nothing in the new regime.`);
+      } else if (f === 'surcharge' && p.surcharge === 0 && p.relief === 0 && !p.toNext) lines.push('No surcharge applies: taxable income is below ₹50 lakh.');
+    }
+    return { kind: 'salary', text: lines.join('\n'), links: [link(`/?ctc=${i.ctc}`, 'See it line by line'), ...(f === 'lower' || f === 'surcharge' ? [link(`/?ctc=${i.ctc}`, 'Try “Lower my tax” on the card')] : [])].slice(0, 1) };
+  }
+  if (i.intent === 'ctc_for_inhand') {
+    if (!(i.monthly >= 10000)) return { kind: 'ask', text: 'How much do you want in hand each month? For example: “I want ₹1.5 lakh a month in hand, what CTC should I ask for?”', links: [] };
+    const need = ctcForInHand(i.monthly, {}, rates);
+    if (!need) return { kind: 'error', text: 'No CTC up to ₹100 crore reaches that take-home.', links: [] };
+    const b = need.best, o = b === 'new' ? 'old' : 'new';
+    return { kind: 'reverse', text: [`For **${inr(i.monthly)} a month** in hand, ask for a CTC of about **${words(need[b].ctc)}** (${inr(need[b].ctc)}) in the ${b} regime.`, need[o] && need[o].ctc !== need[b].ctc ? `In the ${o} regime you would need ${words(need[o].ctc)}.` : null, 'That assumes Basic at 50% of the CTC, employer PF on top, no bonus.'].filter(Boolean).join('\n'), links: [link(`/?want=${i.monthly}`, 'Adjust it on the card')] };
+  }
+  if (i.intent === 'define') {
+    const t = ((glossary && glossary.terms) || []).find((x) => x.term === i.term);
+    if (t) return { kind: 'define', text: `**${t.term}**: ${t.def}`, links: [] };
+  }
+  if (i.intent === 'tool' && TOOLS[i.tool]) {
+    const [href, label, what] = TOOLS[i.tool];
+    return { kind: 'tool', text: `That is a question for ${label}: ${what}.`, links: [link(href, `Open ${label}`)] };
+  }
+  return { kind: 'other', text: 'I answer questions about salary and income tax: in-hand pay from a CTC, the tax in the old and new regimes, surcharge, what still lowers the tax, a hike, the CTC to ask for, and what a tax term means. Try: “25 LPA, how much in hand?”', links: [link('/calculators', 'Or pick a tool')] };
+}
