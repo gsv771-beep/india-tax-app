@@ -1293,15 +1293,65 @@ body:has(#tax:not([hidden])) .profile-panel:not(.open) { display: none; }
 .lever-none { margin-top: 10px; }
 @media (max-width: 560px) { .lever-top { flex-direction: column; gap: 2px; } }
 
-/* Ask: one question box under the landing card (js/ask.js) */
-.ask { margin-top: 16px; }
-.ask-h { font-size: 1rem; margin: 0 0 10px; }
-.ask-form { display: flex; gap: 8px; }
-.ask-q { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: inherit; }
-.ask-q:focus { outline: 2px solid var(--accent-3); outline-offset: 1px; }
-.ask-out:not(:empty) { margin-top: 12px; }
-.ask-out p { margin: 0 0 8px; line-height: 1.5; }
-.ask-links { display: flex; flex-wrap: wrap; gap: 14px; }
-.ask-links a { color: var(--accent-2); font-weight: 600; text-decoration: none; }
-.ask-note { margin: 10px 0 0; }
-.ask-beta { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-2); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 7px; vertical-align: 2px; }
+/* Ask: the chat the landing page opens on (#ask-hero in index.html, js/ask.js), and the switch between it
+   and the calculator. data-mode on <html> is set by the head script before anything draws. */
+html[data-mode="chat"][data-tab="tax"] #profile-panel,
+html[data-mode="chat"] #tax > :not(#ask-hero):not(script) { display: none !important; }
+html[data-mode="calc"] #ask-hero { display: none; }
+
+.ask-hero { max-width: 720px; margin: 0 auto; padding: clamp(28px, 9vh, 88px) 0 32px; display: flex; flex-direction: column; gap: 14px; }
+.ask-intro { text-align: center; margin-bottom: 10px; }
+.ask-eyebrow { margin: 0 0 12px; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-3); }
+.ask-title { text-wrap: balance; margin: 0; font-size: clamp(1.9rem, 5.2vw, 2.9rem); line-height: 1.1; letter-spacing: -.025em; font-weight: 700; }
+.ask-sub { text-wrap: balance; margin: 12px auto 0; max-width: 40em; color: var(--muted); font-size: 1.02rem; }
+
+.ask-bar { position: relative; display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; box-shadow: var(--shadow-lg); padding: 6px 6px 6px 22px; transition: border-color .15s, box-shadow .15s; }
+.ask-bar:focus-within { border-color: var(--accent-3); box-shadow: var(--shadow-lg), 0 0 0 4px var(--accent-soft); }
+#ask-hero .ask-q { flex: 1; min-width: 0; width: auto; border: 0; outline: 0; box-shadow: none; border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.05rem; padding: 12px 8px 12px 0; margin: 0; }
+#ask-hero .ask-q:focus { box-shadow: none; outline: 0; }
+.ask-q::placeholder { color: var(--muted); }
+.ask-send { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--accent); color: #fff; transition: transform .12s, opacity .12s; }
+.ask-send:hover { transform: translateY(-1px); }
+.ask-send:disabled { opacity: .45; cursor: default; transform: none; }
+
+.ask-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ask-chip { font: inherit; font-size: .88rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+.ask-chip:hover { border-color: var(--accent-3); background: var(--accent-soft); }
+
+.ask-switch { font: inherit; background: none; border: 0; padding: 4px; cursor: pointer; color: var(--muted); font-size: .92rem; }
+.ask-switch span { color: var(--accent-2); font-weight: 600; }
+.ask-switch:hover span { text-decoration: underline; }
+.ask-alt { text-align: center; margin: 6px 0 0; }
+.ask-fine { text-wrap: balance; text-align: center; margin: 0; font-size: .78rem; color: var(--muted); }
+#tax > .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; }
+.ask-switch-back { color: var(--accent-2); font-weight: 600; font-size: .9rem; }
+
+/* once a question is asked: the intro and the examples give way to the conversation */
+.ask-hero.has-thread { padding-top: 20px; }
+.ask-hero.has-thread .ask-intro, .ask-hero.has-thread .ask-chips { display: none; }
+.ask-hero.is-waiting .ask-send { opacity: .45; }
+.ask-thread { display: flex; flex-direction: column; gap: 14px; }
+.ask-thread:empty { display: none; }
+.ask-msg { max-width: 100%; line-height: 1.55; animation: ask-in .18s ease-out; scroll-margin-top: calc(var(--header-h, 84px) + var(--staging-h, 0px) + 16px); }
+.ask-me { align-self: flex-end; max-width: 85%; background: var(--accent); color: #fff; padding: 10px 16px; border-radius: 20px 20px 6px 20px; }
+.ask-bot { align-self: stretch; background: var(--surface); border: 1px solid var(--line); border-radius: 6px 20px 20px 20px; padding: 16px 18px; box-shadow: var(--shadow); }
+.ask-bot p { margin: 0 0 8px; }
+.ask-bot p:last-of-type { margin-bottom: 0; }
+.ask-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ask-link { font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--accent-2); background: var(--accent-soft); border-radius: 999px; padding: 6px 14px; }
+.ask-link:hover { text-decoration: underline; }
+.ask-typing { display: flex; gap: 5px; align-self: flex-start; padding: 16px 18px; }
+.ask-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: ask-dot 1s infinite ease-in-out; }
+.ask-typing span:nth-child(2) { animation-delay: .15s; }
+.ask-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes ask-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@keyframes ask-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .ask-msg, .ask-typing span { animation: none; } }
+@media (max-width: 560px) {
+  .ask-hero { padding-top: 28px; gap: 12px; }
+  #ask-hero .ask-q { font-size: 16px; }   /* 16px or iOS zooms the page on focus */
+  .ask-msg { scroll-margin-top: calc(var(--header-h, 100px) + var(--staging-h, 0px) + 16px); }
+  .ask-chips { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .ask-chips::-webkit-scrollbar { display: none; }
+  .ask-chip { flex: none; }
+}

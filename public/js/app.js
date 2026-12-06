@@ -89,6 +89,9 @@ function route() {
   if (LAZY[tab] && !started.has(tab)) { started.add(tab); LAZY[tab](appData).catch((e) => console.error(e)); }
   if (tab === 'calculators') mods.calculators.showCalc(sub);
   if (tab === 'salary') import('./salary-pages.js').then((m) => m.showSalaryPage(sub, appData)).catch((e) => console.error(e));
+  // which screen: the tab, for style.css; an address that asks for a calculation opens the calculator
+  document.documentElement.setAttribute('data-tab', tab);
+  if (tab === 'tax' && (/[?&](ctc|want)=/.test(location.search) || location.hash)) document.documentElement.setAttribute('data-mode', 'calc');
   window.dispatchEvent(new CustomEvent('routechange', { detail: { tab, sub } }));
 }
 
@@ -187,8 +190,6 @@ function loadRest() {
     // and, once the page is usable, check whether a whole stale copy (page and scripts together) is being served
     setTimeout(() => { checkLiveBuild().catch(() => {}); }, 1200);
     route();
-    // Ask: under the landing card, loaded with the rest of the site (never before the card); ?ask=0 hides it.
-    import('./ask.js').then((m) => { if (m.askEnabled()) m.initAsk(); }).catch(() => {});
     // Fixture loader and other dev-only controls: never on taxcompass.org.
     if (!isProduction()) import('./devtools.js').then((m) => m.initDevtools()).catch(() => {});
   })().catch((err) => { showLoadError(err); throw err; });
@@ -215,6 +216,8 @@ async function boot() {
     // 1. the landing card: usable as soon as the rates are in
     const off = onProfileChange((p, source) => { if (!appData) earlyChange = source; else off(); });
     initQuick(rates);
+    // the chat the landing page opens on: small, and wanted at once, so not left for the idle moment
+    import('./ask.js').then((m) => m.initAsk()).catch(() => {});
     initCounter();
     restWanted = true;
     // 2. the rest: now if this is not the plain landing page (another page, a fold named in the address,
