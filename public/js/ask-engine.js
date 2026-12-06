@@ -126,6 +126,48 @@ export function readQuestion(question, glossary) {
 }
 
 /** The glossary term the question names, by its name or a short form of it (80CCD(2), HRA, surcharge). */
+// ---------------------------------------------------------------- follow-ups
+/** The salary a conversation is about, as the browser sends it back: figures only, each in a sane range. */
+export function cleanContext(c) {
+  if (!c || typeof c !== 'object') return null;
+  const num = (v, lo, hi) => (Number.isFinite(+v) && +v >= lo && +v <= hi ? Math.round(+v) : null);
+  const ctc = num(c.ctc, 100000, 500000000);
+  if (ctc == null) return null;
+  const out = { ctc };
+  const bonus = num(c.bonus, 1, ctc); if (bonus) { out.bonus = bonus; out.bonus_on_top = c.bonus_on_top === true; }
+  const nps = num(c.employer_nps_pct, 1, 30); if (nps) out.employer_nps_pct = nps;
+  const rent = num(c.rent_monthly, 1, 2000000); if (rent) out.rent_monthly = rent;
+  return out;
+}
+
+const FOLLOW = /regime|\bold\b|\bnew\b|hike|increment|raise|appraisal|\bnps\b|80ccd|\brent\b|\bhra\b|\btax|in.?hand|take.?home|month|lower|reduce|save|saving|\bcut\b|surcharge|relief|bonus|\bthat\b|\bit\b|what about|what if|and if|\bthen\b|instead/;
+
+/**
+ * A question with no salary of its own, asked after one that had ("what about the old regime?", "and with a
+ * 20% hike?"), is about that salary. A question with its own figure, a term, or a calculator's topic is not.
+ */
+export function followUp(reading, question, context) {
+  const ctx = cleanContext(context);
+  if (!ctx || !reading) return reading;
+  if (reading.intent === 'salary' && reading.ctc) return reading;
+  if (['define', 'ctc_for_inhand'].includes(reading.intent)) return reading;
+  if (reading.intent === 'tool' && reading.tool !== 'nps') return reading;
+  const s = String(question || '').toLowerCase();
+  if (!FOLLOW.test(s)) return reading;
+  const r = { intent: 'salary', ...ctx, follow: true };
+  const pcts = percentsIn(question);
+  const nps = pcts.find((p) => /nps|80ccd/.test(p.near)); if (nps && nps.value <= 30) r.employer_nps_pct = nps.value;
+  const hike = pcts.find((p) => /hike|increment|raise|appraisal/.test(p.near)); if (hike) r.hike_pct = hike.value;
+  const rent = amountsIn(question).find((a) => /rent/.test(s) && a.value < 2000000); if (rent) r.rent_monthly = rent.value;
+  r.focus = has(/lower|reduce|save|saving|\bcut\b|minimi[sz]e|options? left|bring down|avoid|\bnps\b|80ccd/, s) ? 'lower'
+    : has(/surcharge|marginal relief/, s) ? 'surcharge'
+    : r.hike_pct || has(/hike|increment|raise|appraisal/, s) ? 'hike'
+    : has(/regime|\bold\b|\bnew\b|\brent\b|\bhra\b/, s) ? 'regime'
+    : has(/\btax/, s) && !has(/in.?hand|take.?home|month/, s) ? 'tax'
+    : 'inhand';
+  return r;
+}
+
 const termKeys = new WeakMap();
 /** Every way a glossary term can be named: its full name, without the bracket, the bracket (an
  *  abbreviation), each half of "A / B", a section number ("87a", "80ccd(2)"), and its last word ("cess").
@@ -254,8 +296,23 @@ export function answerFor(intent, { rates, glossary }) {
     const a = quickAnswer(q, rates);
     if (!a || a.error) return { kind: 'error', text: a && a.error ? a.error : 'I could not work that out. Try the calculator.', links: [link(`/?ctc=${i.ctc}`, 'Open the calculator')] };
     const r = a.better, o = r === 'new' ? 'old' : 'new';
-    const head = `On a ${words(i.ctc)} CTC${i.bonus ? ` with a ${words(i.bonus)} bonus ${i.bonus_on_top ? 'on top' : 'inside it'}` : ''}, you take home about **${inr(a.monthly[r])} a month** in the ${r} regime${a.bonus.paid > 0 ? ', before the bonus' : ''}.`;
+    // what this answer assumes beyond the CTC, said in its first line (a follow-up changes one of these)
+    const extras = [
+      i.bonus ? `a ${words(i.bonus)} bonus ${i.bonus_on_top ? 'on top' : 'inside it'}` : null,
+      i.rent_monthly ? `${inr(i.rent_monthly)} a month rent` : null,
+      i.employer_nps_pct ? `corporate NPS at ${i.employer_nps_pct}% of Basic` : null,
+    ].filter(Boolean);
+    const joined = extras.length > 1 ? `${extras.slice(0, -1).join(', ')} and ${extras[extras.length - 1]}` : extras[0];
+    const head = `${i.follow ? 'Still' : ''} ${i.follow ? 'on' : 'On'} a ${words(i.ctc)} CTC${joined ? ` with ${joined}` : ''}, you take home about **${inr(a.monthly[r])} a month** in the ${r} regime${a.bonus.paid > 0 ? ', before the bonus' : ''}.`.trim();
     const lines = [head];
+    // corporate NPS named in the question: what it changes, against the same CTC without it
+    if (i.employer_nps_pct) {
+      const b = quickAnswer({ ...q, employerNpsPct: 0 }, rates);
+      if (b && !b.error) {
+        const saved = b.tax[r] - a.tax[r];
+        if (saved > 0) lines.push(`Corporate NPS at ${i.employer_nps_pct}% of Basic takes ${inr(saved)} a year off the tax in the ${r} regime; the take-home falls because that money goes into NPS instead.`);
+      }
+    }
     const p = taxPicture(a, rates);
     const f = i.focus || 'inhand';
     if (f === 'inhand') {

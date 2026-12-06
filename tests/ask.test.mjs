@@ -1,9 +1,9 @@
 // The Ask feature: the rules reader on the question set, the answers' figures against the tax engine,
 // the guard on the model's reading, and /api/ask with a stand-in model and database. No network.
 import { readFileSync } from 'node:fs';
-import { readQuestion, answerFor, fromModel, replyText, amountsIn, modelInput, extractionMessages } from '../public/js/ask-engine.js';
+import { readQuestion, answerFor, fromModel, replyText, amountsIn, modelInput, extractionMessages, followUp, cleanContext } from '../public/js/ask-engine.js';
 import { QUESTIONS, mismatches } from './ask-questions.mjs';
-import { onRequestPost as askPost } from '../functions/api/ask.js';
+import { onRequestPost as askPost, _resetLimits } from '../functions/api/ask.js';
 import { istDay } from '../functions/_lib.js';
 
 let failures = 0;
@@ -90,13 +90,17 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   const days = new Map();
   const DB = {
     prepare: (sql) => ({ _a: [], bind(...a) { this._a = a; return this; },
-      async run() { if (/counter_days/.test(sql)) { const k = `${this._a[0]}|${this._a[1]}`; days.set(k, (days.get(k) || 0) + 1); } return {}; },
-      async first() { const v = days.get(`${this._a[0]}|${this._a[1]}`); return v == null ? null : { value: v }; } }),
+      async run() {
+        if (/INSERT INTO counter_days/.test(sql)) { const k = `${this._a[0]}|${this._a[1]}`; days.set(k, (days.get(k) || 0) + 1); }
+        if (/INSERT INTO ask_hours/.test(sql)) { const k = `hour|${this._a[0]}`; days.set(k, (days.get(k) || 0) + 1); }
+        return {};
+      },
+      async first() { const k = /ask_hours/.test(sql) ? `hour|${this._a[0]}` : `${this._a[0]}|${this._a[1]}`; const v = days.get(k); return v == null ? null : { value: v }; } }),
     async batch() { return []; },
   };
   let calls = 0;
   const AI = (reply) => ({ run: async (model, input) => { calls++; if (!(input.messages || input.input) || input.temperature !== 0) throw new Error('bad input'); return typeof reply === 'function' ? reply() : reply; } });
-  const post = (q, env) => askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify({ q }) }), env });
+  const post = (q, env, { context, ip } = {}) => askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', headers: ip ? { 'cf-connecting-ip': ip } : {}, body: JSON.stringify({ q, context }) }), env });
 
   let r = await post('x', { ASSETS });
   ok('api: too short is 400', r.status === 400);
@@ -122,6 +126,68 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   calls = 0;
   r = await (await post('25 LPA, how much in hand?', { ASSETS, ASK_DAILY_CAP: '0', AI: AI({ response: '{"intent":"salary","ctc":2500000}' }) })).json();
   ok('api: a cap of 0 turns the model off, the rules still answer', calls === 0 && r.via === 'rules' && r.answer.text.length > 20);
+}
+
+// follow-ups: a question with no salary of its own, after one that had
+{
+  const ctx = { ctc: 2500000 };
+  const f = (q, c = ctx) => followUp(readQuestion(q, glossary), q, c);
+  let r = f('what about the old regime?');
+  ok('follow-up: "what about the old regime?" is about the ₹25L, regime', r.intent === 'salary' && r.ctc === 2500000 && r.focus === 'regime');
+  r = f('and with a 20% hike?');
+  ok('follow-up: a hike', r.ctc === 2500000 && r.hike_pct === 20 && r.focus === 'hike');
+  r = f('what if employer gives 14% NPS?');
+  ok('follow-up: corporate NPS', r.employer_nps_pct === 14 && r.focus === 'lower');
+  r = f('and if I pay 30k rent?');
+  ok('follow-up: rent', r.rent_monthly === 30000 && r.focus === 'regime');
+  ok('follow-up: "how much tax is that?"', f('how much tax is that?').focus === 'tax');
+  ok('follow-up: a new figure starts a new topic', f('what about 30 lakh?').ctc === 3000000 && !f('what about 30 lakh?').follow);
+  ok('follow-up: a definition stays a definition', f('what is HRA?').intent === 'define');
+  ok('follow-up: a calculator question stays one', f('EMI on 50 lakh home loan').intent === 'tool');
+  ok('follow-up: "hello" stays other', f('hello').intent === 'other');
+  ok('follow-up: no context, no change', f('what about the old regime?', null).intent === 'other');
+  ok('context: a figure out of range is dropped', cleanContext({ ctc: 1e13 }) === null && cleanContext({ ctc: 'abc' }) === null && cleanContext({ ctc: 2500000, employer_nps_pct: 90 }).employer_nps_pct === undefined);
+  const a = answerFor(f('what if employer gives 14% NPS?'), { rates, glossary });
+  ok('follow-up answer: says it is the same salary and what NPS saves', /^Still on a ₹25 lakh CTC with corporate NPS at 14% of Basic/.test(a.text) && /takes ₹[\d,]+ a year off the tax/.test(a.text), a.text.slice(0, 160));
+  ok('follow-up answer: rent named', /with ₹30,000 a month rent/.test(answerFor(f('and if I pay 30k rent?'), { rates, glossary }).text));
+}
+
+// /api/ask: context and limits
+{
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary };
+  const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
+  const send = (q, env, o = {}) => askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', headers: o.ip ? { 'cf-connecting-ip': o.ip } : {}, body: JSON.stringify({ q, context: o.context }) }), env });
+  _resetLimits();
+  let r = await (await send('what about the old regime?', { ASSETS }, { context: { ctc: 2500000 } })).json();
+  ok('api: the context answers a follow-up', r.intent.intent === 'salary' && r.intent.ctc === 2500000 && /^Still on a ₹25 lakh CTC/.test(r.answer.text));
+  r = await (await send('what about the old regime?', { ASSETS }, { context: { ctc: 'DROP TABLE' } })).json();
+  ok('api: a bad context is ignored', r.intent.intent === 'other');
+  // the AI reads "old regime" as a term to define; mid-conversation the rules overrule that
+  r = await (await send('what about the old regime?', { ASSETS, AI: { run: async () => ({ response: '{"intent":"define","term":"old regime"}' }) } }, { context: { ctc: 2500000 } })).json();
+  ok('api: mid-conversation, the AI cannot turn a follow-up into a definition', r.intent.intent === 'salary' && r.intent.ctc === 2500000);
+
+  _resetLimits();
+  let n429 = 0, okCount = 0;
+  for (let k = 0; k < 42; k++) { const res = await send('25 LPA, how much in hand?', { ASSETS }, { ip: '203.0.113.7' }); if (res.status === 429) n429++; else okCount++; }
+  ok('limit: 40 questions in 10 minutes from one visitor, then 429', okCount === 40 && n429 === 2, `${okCount} ok, ${n429} refused`);
+  ok('limit: another visitor is not affected', (await send('25 LPA, how much in hand?', { ASSETS }, { ip: '198.51.100.9' })).status === 200);
+
+  _resetLimits();
+  let aiCalls = 0;
+  const AIc = { run: async () => { aiCalls++; return { response: '{"intent":"salary","ctc":2500000,"focus":"inhand"}' }; } };
+  const vias = [];
+  for (let k = 0; k < 17; k++) vias.push((await (await send('25 LPA, how much in hand?', { ASSETS, AI: AIc }, { ip: '203.0.113.8' })).json()).via);
+  ok('limit: 15 AI readings per visitor in 10 minutes, then the rules (still answered)', aiCalls === 15 && vias.filter((v) => v === 'model').length === 15 && vias.slice(15).every((v) => v === 'rules'), `${aiCalls} AI calls`);
+
+  _resetLimits();
+  const hours = new Map();
+  const DBh = { prepare: (sql) => ({ _a: [], bind(...a) { this._a = a; return this; },
+    async run() { if (/INSERT INTO ask_hours/.test(sql)) hours.set(this._a[0], (hours.get(this._a[0]) || 0) + 1); return {}; },
+    async first() { return /ask_hours/.test(sql) ? (hours.has(this._a[0]) ? { value: hours.get(this._a[0]) } : null) : null; } }), async batch() { return []; } };
+  aiCalls = 0;
+  for (let k = 0; k < 5; k++) await send('25 LPA, how much in hand?', { ASSETS, AI: AIc, DB: DBh, ASK_HOURLY_CAP: '3' }, { ip: `192.0.2.${k}` });
+  ok('limit: the hour\'s AI cap holds across visitors', aiCalls === 3, `${aiCalls} AI calls`);
+  _resetLimits();
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');

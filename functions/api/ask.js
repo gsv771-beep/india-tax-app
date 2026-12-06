@@ -1,21 +1,31 @@
 /**
- * POST /api/ask { q } -> { answer: { text, links }, intent, via, model }
+ * POST /api/ask { q, context? } -> { answer: { text, links }, intent, via, model }
  *
  * The model only reads the question: which kind it is and the figures in it, as JSON. Every number in the
  * answer comes from the site's own tax engine (js/ask-engine.js), so a model can misread a question but
  * cannot invent a tax figure. Its reading is kept only where the figures appear in the question; otherwise,
- * or when Workers AI is unavailable, slow or over the day's cap, the rules reader answers instead.
+ * or when Workers AI is unavailable, slow or over a cap, the rules reader answers instead.
  *
- * Nothing about the question is stored: one count a day ('asks'), no text, no identifiers.
- * Bindings: AI (Workers AI, optional), DB (D1, optional: the daily cap), ASSETS (the static files).
- * Vars: ASK_MODEL (default below), ASK_DAILY_CAP (model calls a day, default 1000, well inside the free 10,000 neurons; past it the rules answer).
+ * context: the salary the conversation is about ({ ctc, bonus, bonus_on_top, employer_nps_pct, rent_monthly }),
+ * sent back by the browser, so "what about the old regime?" is answered for it. Figures only; not stored.
+ *
+ * Limits, so one visitor cannot spend the day's AI on their own:
+ *   per visitor   40 questions and 15 AI readings in 10 minutes; past the first a 429, past the second the
+ *                 rules read the question. Kept in this isolate's memory only, keyed by a hash of the
+ *                 connection address, and never written anywhere.
+ *   per hour      ASK_HOURLY_CAP AI readings (default 200), so a burst cannot take the whole day's
+ *   per day       ASK_DAILY_CAP AI readings (default 1000, inside the free 10,000 neurons); 0 turns the AI off
+ *
+ * Nothing about the question is stored: counts only (asks a day, AI readings an hour), no text, no identifiers.
+ * Bindings: AI (Workers AI, optional), DB (D1, optional: the caps), ASSETS (the static files).
  */
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
-import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor } from '../../public/js/ask-engine.js';
+import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext } from '../../public/js/ask-engine.js';
 
 // chosen on tools/ask-eval.mjs, Dec 2026: as accurate as any on Workers AI, 6 neurons a question (~1,600 a day free)
 export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const TIMEOUT_MS = 8000;
+const WINDOW_MS = 10 * 60 * 1000, MAX_ASKS = 40, MAX_AI = 15;
 
 let cache = null;   // rates and glossary, once per isolate
 async function data(env, url) {
@@ -26,13 +36,41 @@ async function data(env, url) {
   return cache;
 }
 
-/** Today's count so far; null when there is no database (then there is no cap to apply). */
-async function asksToday(db) {
+// ---------------------------------------------------------------- per-visitor limits, in memory only
+const seen = new Map();   // hash -> { asks: [times], ai: [times] }
+export function _resetLimits() { seen.clear(); }
+async function visitorKey(request) {
+  const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-real-ip') || '';
+  if (!ip) return null;
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`taxcompass-ask:${ip}`)));
+  return Array.from(d.slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+function visitor(key, now) {
+  if (!key) return null;
+  if (seen.size > 5000) seen.clear();   // bounded: a flood empties it rather than growing it
+  const v = seen.get(key) || { asks: [], ai: [] };
+  v.asks = v.asks.filter((t) => now - t < WINDOW_MS);
+  v.ai = v.ai.filter((t) => now - t < WINDOW_MS);
+  seen.set(key, v);
+  return v;
+}
+
+// ---------------------------------------------------------------- the day's and the hour's AI readings
+const capOf = (v, d) => (v != null && v !== '' && Number.isFinite(+v) ? Math.max(0, Math.round(+v)) : d);
+const hourOf = (now) => new Date(now).toISOString().slice(0, 13);   // UTC, e.g. 2026-12-06T18
+async function usedSoFar(db, now) {
   try {
     await ensureSchema(db);
-    const row = await db.prepare('SELECT value FROM counter_days WHERE day = ? AND name = ?').bind(istDay(), 'asks').first();
-    return row ? row.value : 0;
+    await db.prepare('CREATE TABLE IF NOT EXISTS ask_hours (hour TEXT PRIMARY KEY, value INTEGER NOT NULL DEFAULT 0)').run();
+    const day = await db.prepare('SELECT value FROM counter_days WHERE day = ? AND name = ?').bind(istDay(now), 'asks').first();
+    const hour = await db.prepare('SELECT value FROM ask_hours WHERE hour = ?').bind(hourOf(now)).first();
+    return { day: day ? day.value : 0, hour: hour ? hour.value : 0 };
   } catch { return null; }
+}
+async function countReading(db, now) {
+  await bump(db, 'asks');
+  await db.prepare('INSERT INTO ask_hours (hour, value) VALUES (?, 1) ON CONFLICT(hour) DO UPDATE SET value = value + 1').bind(hourOf(now)).run();
+  await db.prepare('DELETE FROM ask_hours WHERE hour < ?').bind(hourOf(now - 2 * 86400000)).run();
 }
 
 async function runModel(env, model, q) {
@@ -48,21 +86,33 @@ export async function onRequestPost({ request, env }) {
   if (q.length > 400) return json({ error: 'Keep it under 400 characters.' }, 400);
   if (!env.ASSETS) return json({ error: 'Not available.' }, 503);
 
+  const now = Date.now();
+  const me = visitor(await visitorKey(request), now);
+  if (me && me.asks.length >= MAX_ASKS) return json({ error: 'That is a lot of questions in a few minutes. Try again in a little while.' }, 429);
+  if (me) me.asks.push(now);
+
   const { rates, glossary } = await data(env, request.url);
+  const context = cleanContext(body.context);
   const model = env.ASK_MODEL || DEFAULT_MODEL;
-  const capVar = env.ASK_DAILY_CAP;
-  const cap = capVar != null && capVar !== '' && Number.isFinite(+capVar) ? Math.max(0, Math.round(+capVar)) : 1000;   // 0 turns the model off
+  const dayCap = capOf(env.ASK_DAILY_CAP, 1000), hourCap = capOf(env.ASK_HOURLY_CAP, 200);
 
   let intent = null, via = 'rules';
-  const used = env.DB ? await asksToday(env.DB) : null;
-  if (env.AI && cap > 0 && (used == null || used < cap)) {
+  const used = env.DB ? await usedSoFar(env.DB, now) : null;
+  const aiAllowed = env.AI && dayCap > 0 && hourCap > 0
+    && (!me || me.ai.length < MAX_AI)
+    && (!used || (used.day < dayCap && used.hour < hourCap));
+  if (aiAllowed) {
+    if (me) me.ai.push(now);
     try {
       const got = fromModel(await runModel(env, model, q), q, glossary);
       if (got) { via = got.via || 'model'; delete got.via; intent = got; }
     } catch { /* slow or down: the rules answer */ }
-    if (env.DB) { try { await bump(env.DB, 'asks'); } catch { /* the count is not worth failing for */ } }
+    if (env.DB) { try { await countReading(env.DB, now); } catch { /* the count is not worth failing for */ } }
   }
   if (!intent) intent = readQuestion(q, glossary);
+  // mid-conversation, a definition is only a definition when asked as one ("what is…"); the rules decide that
+  if (context && intent.intent === 'define') { const ruled = readQuestion(q, glossary); if (ruled.intent !== 'define') intent = ruled; }
+  intent = followUp(intent, q, context);
 
   const answer = answerFor(intent, { rates, glossary });
   return json({ answer, intent, via, model: via === 'model' ? model : null });
