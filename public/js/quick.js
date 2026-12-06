@@ -14,6 +14,7 @@ import { setHandoff } from './handoff.js';
 import { countEvent } from './feedback.js';
 import { fromSalaryStore, toTaxInputs, ctcOf, ctcHeadline, payoutOf, isEmptyProfile, clearSalary, CITIES, METRO_CITIES } from '../engine/profile.js';
 import { quickAnswer, ctcForInHand, QUICK_DEFAULTS, LIMIT_80C } from './quick-engine.js';
+import { taxPicture, levers, NO_HELP, CAR_PERQUISITE } from './tax-levers.js';
 
 const DETAIL = 'taxcompass.detail-open.v1';
 const live = new Map();   // one listener per mount point, replaced when a page re-renders its copy
@@ -285,13 +286,87 @@ export function mountQuick(slot, opts) {
   ]);
   const deeperBox = el('div', { class: 'quick-panel quick-deeper', hidden: true }, [deeperBody]);
 
+  // ---- what the next rupee costs, and what still lowers the tax (tax-levers.js) ----
+  const LEVERS = 'taxcompass.levers.v1';
+  let lv = { carMonthly: 30000, carLarge: false, reimbMonthly: 3000 };
+  try { lv = { ...lv, ...(JSON.parse(localStorage.getItem(LEVERS) || 'null') || {}) }; } catch {}
+  const keepLv = () => { try { localStorage.setItem(LEVERS, JSON.stringify(lv)); } catch {} };
+  const ratesBox = el('div', { class: 'quick-rates' });
+  const lowerBox = el('div', { class: 'quick-panel quick-lower', hidden: true });
+  const lvSlider = (key, max, step, label) => {
+    const r = el('input', { type: 'range', class: 'tc-range', min: 0, max, step, value: Math.min(max, lv[key]), 'aria-label': label });
+    const fill = () => r.style.setProperty('--fill', `${(100 * r.value) / max}%`);
+    r.addEventListener('input', () => { lv[key] = +r.value; fill(); keepLv(); paintLower(lastAnswer); });
+    fill();
+    return r;
+  };
+  const carIn = lvSlider('carMonthly', 100000, 2500, 'Car lease a month, rupees');
+  const reimbIn = lvSlider('reimbMonthly', 20000, 500, 'Official bills paid back a month, rupees');
+  const carBig = el('input', { type: 'checkbox' }); carBig.checked = !!lv.carLarge;
+  carBig.addEventListener('change', () => { lv.carLarge = carBig.checked; keepLv(); paintLower(lastAnswer); });
+  const lvOut = { nps: el('div', { class: 'lever-body' }), car: el('div', { class: 'lever-body' }), reimb: el('div', { class: 'lever-body' }) };
+  const lvSaves = { nps: el('b', { class: 'lever-saves' }), car: el('b', { class: 'lever-saves' }), reimb: el('b', { class: 'lever-saves' }) };
+  const lvTitle = { nps: el('span', {}), car: el('span', {}, 'A car leased through your employer'), reimb: el('span', {}, 'Official bills paid back, not paid as salary') };
+  const lvLabel = { car: el('div', { class: 'lever-set' }), reimb: el('div', { class: 'lever-set' }) };
+  const noHelp = el('p', { class: 'muted small lever-none' });
+  const lowerHead = el('p', { class: 'quick-q lever-head' });
+  setChildren(lowerBox, [
+    lowerHead,
+    el('div', { class: 'lever' }, [el('div', { class: 'lever-top' }, [lvTitle.nps, lvSaves.nps]), lvOut.nps]),
+    el('div', { class: 'lever' }, [el('div', { class: 'lever-top' }, [lvTitle.car, lvSaves.car]), lvLabel.car, carIn, el('label', { class: 'check lever-check' }, [carBig, el('span', {}, 'Engine above 1.6 litres')]), lvOut.car]),
+    el('div', { class: 'lever' }, [el('div', { class: 'lever-top' }, [lvTitle.reimb, lvSaves.reimb]), lvLabel.reimb, reimbIn, lvOut.reimb]),
+    noHelp,
+    el('p', { class: 'muted small' }, 'Each figure is your tax worked out twice, as things are and with the change. It says what a change would do, not which to make; your payroll team can say which your employer offers.'),
+  ]);
+  let lastAnswer = null;
+  const saveText = (v) => (v > 0 ? `${inr(v)} less tax a year` : 'No change');
+  function paintLower(a) {
+    if (!a || lowerBox.hidden) return;
+    const L = Object.fromEntries(levers(q, a, rates, lv).map((x) => [x.id, x]));
+    const isNew = a.better === 'new';
+    lowerHead.textContent = `What still lowers your tax in the ${a.better} regime`;
+    const n = L.nps;
+    lvTitle.nps.textContent = n && n.done ? `Corporate NPS: you are at ${+n.nowPct.toFixed(1)}% of Basic` : `Corporate NPS at ${n ? n.maxPct : 14}% of Basic`;
+    lvSaves.nps.textContent = n && !n.done ? saveText(n.saves) : '';
+    setChildren(lvOut.nps, n ? [
+      el('p', {}, n.done ? `That is the most that counts in the ${a.better} regime (${n.maxPct}% of Basic).` : `${inr(n.extra)} a year goes into your NPS account instead of your salary, out of the same CTC. Your cash in hand falls by ${inr(n.cashLess)}, not by the whole ${inr(n.extra)}.`),
+      n.overCap > 0 ? el('p', { class: 'lever-warn' }, `Employer PF and NPS together come to ${inr(n.capTotal)}: the ${inr(n.overCap)} above ₹7.5 lakh a year is taxed as salary, and that is counted above.`) : null,
+      el('p', { class: 'muted small' }, `Your employer has to offer it. The money stays in NPS until 60; then 60% can be taken out tax-free and 40% buys a pension.`),
+    ] : []);
+    lvLabel.car.textContent = `Lease ${inr(lv.carMonthly)} a month`;
+    lvSaves.car.textContent = saveText(L.car.saves);
+    setChildren(lvOut.car, [
+      el('p', {}, L.car.saves > 0 ? `${inr(L.car.lease)} a year of lease leaves your taxable salary; ${inr(L.car.perq)} (${inr(L.car.perq / 12)} a month) is taxed in its place as a perquisite.` : `The lease has to be more than ${inr(L.car.perq / 12)} a month, the amount taxed as a perquisite, to save anything.`),
+      el('p', { class: 'muted small' }, `Only if your employer runs a car-lease scheme, paying the lease and running costs out of your CTC. Perquisite value from the Income-tax Rules, 2026, for ${CAR_PERQUISITE.fy}. The car goes back, or is bought out, at the end of the lease.`),
+    ]);
+    lvLabel.reimb.textContent = `${inr(lv.reimbMonthly)} a month`;
+    lvSaves.reimb.textContent = saveText(L.reimb.saves);
+    setChildren(lvOut.reimb, [
+      el('p', { class: 'muted small' }, 'Phone, internet and travel for work, paid back against bills: not salary in either regime. A fixed allowance paid without bills is taxed like the rest of your pay.'),
+    ]);
+    noHelp.textContent = isNew ? `Does nothing in the new regime: ${NO_HELP.new.join(', ')}. Those count only in the old regime.` : 'In the old regime, 80C, health insurance, your own NPS, rent and home-loan interest also lower the tax: they are under “Rent, 80C, loans”.';
+  }
+  function paintRates(a) {
+    lastAnswer = a;
+    const p = taxPicture(a, rates);
+    if (!(p.tax > 0)) { setChildren(ratesBox, []); return; }
+    const lakh = (v) => inrShort(v);
+    setChildren(ratesBox, [
+      el('p', { class: 'quick-rate-line' }, [`Each extra ₹1 lakh of salary: `, el('b', {}, `${inr(p.next)} tax`), ` (${+p.nextPct.toFixed(2)}%). Overall ${+p.effectivePct.toFixed(1)}% of your salary goes in tax.`]),
+      p.surcharge > 0 ? el('p', { class: 'quick-rate-note' }, `That includes a ${inr(p.surcharge)} surcharge: ${Math.round(p.surchargeRate * 100)}% on top of the tax, because taxable income (${lakh(p.taxable)}) is above ${lakh(p.threshold)}.`) : null,
+      p.relief > 0 ? el('p', { class: 'quick-rate-note warn' }, `Marginal relief is taking ${inr(p.relief)} off it. It runs out at ${lakh(p.reliefEndsAt.taxable)} of taxable income; until then each extra ₹1 of income costs ₹1.04 in tax: the relief gives back exactly the extra income, and cess is charged on top.`) : null,
+      p.toNext ? el('p', { class: 'quick-rate-note' }, `${inr(p.toNext)} more taxable income and a ${p.nextThreshold >= 10000000 ? '15%' : '10%'} surcharge starts on all of the tax, softened at first by marginal relief.`) : null,
+    ]);
+    paintLower(a);
+  }
+
   // ---- one row under the answer: what can be adjusted, each chip saying what it holds ----
   const chip = (key) => el('button', { type: 'button', class: 'quick-chip', 'data-panel': key, 'aria-expanded': key === 'bonus' ? null : 'false' });
-  const chips = { bonus: chip('bonus'), pf: chip('pf'), hike: chip('hike'), deeper: chip('deeper') };
-  const tune = el('div', { class: 'quick-tune', hidden: true, role: 'group', 'aria-label': 'Adjust the answer' }, [el('span', { class: 'quick-tune-k' }, 'Adjust'), chips.bonus, chips.pf, chips.hike, chips.deeper]);
+  const chips = { bonus: chip('bonus'), pf: chip('pf'), hike: chip('hike'), deeper: chip('deeper'), lower: chip('lower') };
+  const tune = el('div', { class: 'quick-tune', hidden: true, role: 'group', 'aria-label': 'Adjust the answer' }, [el('span', { class: 'quick-tune-k' }, 'Adjust'), chips.bonus, chips.pf, chips.hike, chips.deeper, chips.lower]);
   chips.bonus.addEventListener('click', () => { panel = null; asking = true; paint(); (kindBtns.find((b) => b.dataset.kind === bonusKind) || kindBtns[0]).focus(); });
-  const FIRST = { pf: () => pfInput, hike: () => hikeInput, deeper: () => fields[0].input };
-  for (const key of ['pf', 'hike', 'deeper']) chips[key].addEventListener('click', () => {
+  const FIRST = { pf: () => pfInput, hike: () => hikeInput, deeper: () => fields[0].input, lower: () => lowerBox.querySelector('input, button') || lowerBox };
+  for (const key of ['pf', 'hike', 'deeper', 'lower']) chips[key].addEventListener('click', () => {
     panel = panel === key ? null : key;
     if (panel === 'deeper') countEvent('deeper');
     paint();
@@ -308,7 +383,8 @@ export function mountQuick(slot, opts) {
     chips.hike.classList.toggle('set', hike > 0);
     chips.deeper.classList.toggle('set', n > 0);
     chips.bonus.classList.toggle('set', a.bonus.paid > 0);
-    for (const key of ['pf', 'hike', 'deeper']) chips[key].setAttribute('aria-expanded', String(panel === key));
+    chips.lower.textContent = 'Lower my tax';
+    for (const key of ['pf', 'hike', 'deeper', 'lower']) chips[key].setAttribute('aria-expanded', String(panel === key));
   }
 
   const refreshFields = (a) => {
@@ -337,7 +413,9 @@ export function mountQuick(slot, opts) {
       adjTotal(q.inhand) !== 0 ? leftLine(a) : null,
       payBar(a, a.better),
       el('div', { class: 'quick-sides' }, [row('new'), row('old')]),
+      ratesBox,
     ]);
+    paintRates(a);
   }
   // the headline figure counts from the last one to the new one, so a change is seen to move it
   function hero(text) {
@@ -491,6 +569,10 @@ export function mountQuick(slot, opts) {
     tune.hidden = !ok;
     chips.hike.hidden = wanting;
     deeperBox.hidden = !ok || panel !== 'deeper';
+    if (wanting && panel === 'lower') panel = null;
+    chips.lower.hidden = wanting || !(a && !a.error && a.tax[a.better] > 0);
+    if (chips.lower.hidden && panel === 'lower') panel = null;
+    lowerBox.hidden = !ok || panel !== 'lower';
     deeperBody.hidden = false;
     breakdown.hidden = !ok;
     hikeBox.hidden = !ok || panel !== 'hike';
@@ -544,6 +626,7 @@ export function mountQuick(slot, opts) {
       bonusStep,
       answer,
       tune,
+      lowerBox,
       pfBox,
       hikeBox,
       deeperBox,

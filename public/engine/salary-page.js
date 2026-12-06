@@ -7,6 +7,7 @@
 import { quickAnswer } from '../js/quick-engine.js';
 import { formatIndian } from '../js/tax-engine.js';
 import { SALARY_CTCS, salarySlug, ctcWords } from '../js/routes.js';
+import { taxPicture, levers, NO_HELP, CAR_PERQUISITE } from '../js/tax-levers.js';
 
 const inr = (n) => '₹' + formatIndian(Math.round(n || 0));
 const pct = (x) => `${(100 * x).toFixed(1)}%`;
@@ -31,6 +32,22 @@ export function salaryPageModel(ctc, rates) {
     { q: `How much income tax is paid on a ${w} salary?`, a: noTax ? `None in either regime at this income.` : `${inr(t.new.total)} a year in the new regime (${inr(t.new.total / 12)} a month, ${pct(t.new.total / ctc)} of the CTC), and ${inr(t.old.total)} in the old regime with no deductions beyond PF. Both include the 4% health and education cess.` },
     { q: `Is the old or the new tax regime better for ${w}?`, a: noTax ? `Neither costs anything at this income, so the choice does not matter.` : a.better === 'new' ? `The new regime, by ${inr(a.saves)} a year, for most people. The old regime wins only when its deductions (the HRA exemption, 80C including your PF, home-loan interest, health insurance and your own NPS) add up to more than ${inr(a.needed)}.` : `The old regime, by ${inr(a.saves)} a year.` },
   ];
+  // the questions people ask once the tax is real: the next rupee, the surcharge, and what still lowers it
+  if (!noTax) {
+    const tp = taxPicture(a, rates);
+    const lak = (v) => ctcWords(Math.round(v / 1000) * 1000);
+    faq.push({ q: `How much tax is paid on the next ₹1 lakh at ${w}?`, a: `${inr(tp.next)} in the ${a.better} regime: ${(tp.nextPct).toFixed(2)}% of each extra rupee, cess${tp.surchargeRate ? ' and surcharge' : ''} included${tp.nextThreshold && tp.taxable + 100000 > tp.nextThreshold ? `, higher than the slab rate because it crosses the ${inr(tp.nextThreshold)} line where the surcharge starts` : ''}. Overall, ${tp.effectivePct.toFixed(1)}% of the salary goes in tax (${inr(tp.tax)} a year).` });
+    if (tp.surcharge > 0 || tp.relief > 0) {
+      faq.push({ q: `Does the surcharge apply on a ${w} salary?`, a: `Yes. Taxable income is ${inr(tp.taxable)}, above ${inr(tp.threshold)}, so a ${Math.round(tp.surchargeRate * 100)}% surcharge is added to the tax: ${inr(tp.surcharge)} a year here.${tp.relief > 0 ? ` Marginal relief takes ${inr(tp.relief)} off it, because the tax may not rise by more than the income above ${inr(tp.threshold)}. The relief runs out at ${inr(tp.reliefEndsAt.taxable)} of taxable income; until then each extra ₹1 earned costs ₹1.04 in tax.` : ' There is no marginal relief at this income: it ends a little above the line.'}` });
+    } else if (tp.toNext) {
+      faq.push({ q: `How close is a ${w} salary to the surcharge?`, a: `${inr(tp.toNext)} more taxable income and a ${tp.nextThreshold >= 10000000 ? '15%' : '10%'} surcharge is added to all of the tax, softened at first by marginal relief. Taxable income here is ${inr(tp.taxable)}.` });
+    }
+    if (a.better === 'new' && ctc >= 1500000) {
+      const L = Object.fromEntries(levers({ ctc }, a, rates, { carMonthly: 30000, reimbMonthly: 3000 }).map((x) => [x.id, x]));
+      const car = ctc >= 3000000 ? ` A car leased through the employer at ₹30,000 a month cuts it by ${inr(L.car.saves)}: only ${inr(CAR_PERQUISITE.small)} a month is taxed in place of the lease.` : '';
+      faq.push({ q: `What still lowers the tax at ${w} in the new regime?`, a: `${car ? 'Three' : 'Two'} things, if your employer offers them. Corporate NPS at 14% of Basic (${inr(L.nps.extra)} a year here) cuts the tax by ${inr(L.nps.saves)}.${car} Phone, internet and travel bills paid back rather than paid as salary are not taxed either. ${NO_HELP.new.slice(0, 4).join(', ')} and the rest of the old deductions do nothing in the new regime.` });
+    }
+  }
   if (t.new.total === 0 && t.new.rebate > 0) {
     const r = rates.rebate, sec = r.section || {};
     faq.push({ q: `Why is there no tax at ${w} in the new regime?`, a: `Taxable income works out to ${inr(t.new.totalIncome)} after the ${inr(p.grossSalary - t.new.totalIncome)} standard deduction. Up to ${inr(r.new_regime.total_income_threshold)} of taxable income, the rebate (section ${sec.act_2025 || '156'} of the Income-tax Act 2025, formerly ${sec.act_1961 || '87A'}) cancels the tax in the new regime.` });

@@ -1272,3 +1272,23 @@ body:has(#tax:not([hidden])) .profile-panel:not(.open) { display: none; }
 .expense-amt { min-width: 0; }
 .expense-amt input[type=number] { width: 100%; }
 .expense-amt input[type=range].drag { margin: 8px 0 2px; }
+
+/* what the next rupee costs, under the regime cards, and the 'Lower my tax' panel */
+.quick-rates:empty { display: none; }
+.quick-rates { margin-top: 14px; display: grid; gap: 6px; }
+.quick-rate-line { margin: 0; font-size: .95rem; }
+.quick-rate-line b { font-variant-numeric: tabular-nums; }
+.quick-rate-note { margin: 0; font-size: .88rem; color: var(--muted); }
+.quick-rate-note.warn { color: var(--warn); }
+.quick-lower .lever-head { margin-bottom: 4px; }
+.quick-lower .lever { padding: 14px 0; border-top: 1px solid var(--line); }
+.quick-lower .lever:first-of-type { border-top: 0; padding-top: 6px; }
+.lever-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 700; }
+.lever-saves { color: var(--chart-green); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lever-body p { margin: 6px 0 0; font-size: .9rem; }
+.lever-set { margin-top: 8px; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.quick-lower .tc-range { margin-top: 10px; background: linear-gradient(to right, var(--accent-2) var(--fill, 0%), var(--line-strong) var(--fill, 0%)); }
+.quick-lower label.lever-check { display: flex; flex-direction: row; gap: 8px; align-items: center; margin-top: 10px; font-weight: 400; font-size: .9rem; }
+.lever-warn { color: var(--warn); }
+.lever-none { margin-top: 10px; }
+@media (max-width: 560px) { .lever-top { flex-direction: column; gap: 2px; } }
