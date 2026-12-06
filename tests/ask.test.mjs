@@ -1,8 +1,10 @@
 // The Ask feature: the rules reader on the question set, the answers' figures against the tax engine,
 // the guard on the model's reading, and /api/ask with a stand-in model and database. No network.
 import { readFileSync } from 'node:fs';
-import { readQuestion, answerFor, fromModel, replyText, amountsIn, modelInput, extractionMessages, followUp, cleanContext } from '../public/js/ask-engine.js';
+import { readQuestion, answerFor, fromModel, replyText, amountsIn, modelInput, extractionMessages, followUp, cleanContext, EXAMPLES } from '../public/js/ask-engine.js';
 import { QUESTIONS, mismatches } from './ask-questions.mjs';
+import { BANK, split } from './ask-bank.mjs';
+import { FRESH } from './ask-fresh.mjs';
 import { onRequestPost as askPost, _resetLimits } from '../functions/api/ask.js';
 import { istDay } from '../functions/_lib.js';
 
@@ -246,6 +248,26 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('topic then CTC: an explicit question keeps its own focus', f('20 lakh, how much in hand?', { topic: 'save_tax' }).focus === 'inhand');
   ok('mid-conversation: "how to save tax?" is answered for the salary', f('how to save tax?', { ctc: 2500000 }).focus === 'lower' && f('how to save tax?', { ctc: 2500000 }).ctc === 2500000);
   ok('mid-conversation: "what are the slabs?" stays general', f('what are the slabs?', { ctc: 2500000 }).intent === 'topic');
+}
+
+// the model's worked examples: only from the bank's train split, never from its test split or the fresh set
+{
+  const bank = new Map(BANK.map((b) => [b.q, b]));
+  const fresh = new Set(FRESH.map((f) => f.q));
+  const bad = EXAMPLES.filter(([q]) => !bank.has(q) || split(q) !== 'train' || fresh.has(q));
+  ok(`examples: all ${EXAMPLES.length} from the train split`, !bad.length, bad.map(([q]) => q).join(' | '));
+  ok('examples: each one is what the bank expects', EXAMPLES.every(([q, r]) => !mismatches(r, bank.get(q).expect).length));
+  const msgs = extractionMessages('25 LPA in hand?');
+  ok('examples: sent as turns before the question', msgs.length === 2 + 2 * EXAMPLES.length && msgs[msgs.length - 1].content === '25 LPA in hand?');
+  const g = modelInput('@cf/openai/gpt-oss-20b', msgs);
+  ok('examples: gpt-oss gets them in its instructions', /Examples:/.test(g.instructions) && g.input === '25 LPA in hand?');
+}
+// the rules on the bank and the fresh set: a floor, so a change that breaks readings fails here
+{
+  const score = (set) => set.filter((b) => !mismatches(readQuestion(b.q, glossary), b.expect).length).length;
+  const bt = BANK.filter((b) => split(b.q) === 'test');
+  ok(`bank, rules only: at least 95% of the test split (${score(bt)}/${bt.length})`, score(bt) >= Math.ceil(bt.length * 0.95));
+  ok(`fresh set, rules only: at least 37/40 (${score(FRESH)}/${FRESH.length})`, score(FRESH) >= 37);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
