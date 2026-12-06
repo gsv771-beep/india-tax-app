@@ -16,7 +16,7 @@
 import { quickAnswer, ctcForInHand } from './quick-engine.js';
 import { taxPicture, levers, NO_HELP } from './tax-levers.js';
 import { formatIndian } from './tax-engine.js';
-import { topicFor, answerTopic, deductionsAsked, TOPIC_IDS } from './ask-topics.js';
+import { topicFor, answerTopic, deductionsAsked, ruleFor, TOPIC_IDS } from './ask-topics.js';
 
 const inr = (n) => '₹' + formatIndian(Math.round(n || 0));
 const words = (n) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)} crore` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(2)} lakh` : inr(n));
@@ -142,7 +142,7 @@ export function readQuestion(question, glossary) {
   }
   // a general question with no salary in it: how to save tax, which regime, what is tax free, the slabs
   const topic = topicFor(s);
-  if (topic) return topic === 'deduction_in_regime' ? { intent: 'topic', topic, deductions: deductionsAsked(s) } : { intent: 'topic', topic };
+  if (topic) return topic === 'deduction_in_regime' ? { intent: 'topic', topic, deductions: deductionsAsked(s) } : topic === 'rule' ? { intent: 'topic', topic, rule: ruleFor(s) } : { intent: 'topic', topic };
   // a term to explain: only when it is asked as one
   const term = findTerm(s, glossary);
   if (term && has(/what is|what's|what are|whats|what does|meaning|\bmean\b|define|explain|tell me about|how does|^\W*\S+(?:\s+\S+){0,2}\W*$/, s)) return { intent: 'define', term };
@@ -339,6 +339,7 @@ export function fromModel(text, question, glossary) {
   let j; try { j = JSON.parse(body.slice(at, end + 1)); } catch { return null; }
   const intent = ['salary', 'ctc_for_inhand', 'define', 'tool', 'topic', 'other'].includes(j.intent) ? j.intent : null;
   if (!intent) return null;
+  if (readQuestion(question, glossary).topic === 'rule') return { ...readQuestion(question, glossary), via: 'rules' };
   const amounts = amountsIn(question);
   const rules = () => ({ ...readQuestion(question, glossary), via: 'rules' });
   const ruled = readQuestion(question, glossary);
@@ -346,7 +347,7 @@ export function fromModel(text, question, glossary) {
   if ((intent === 'other' || (intent === 'tool' && !TOOLS[j.tool])) && ruled.intent !== 'other') return rules();
   // a general topic, unless the question has a salary in it (then the salary answer says more)
   if (intent === 'topic') {
-    if (!TOPIC_IDS.includes(j.topic) || ruled.intent === 'salary') return rules();
+    if (!TOPIC_IDS.includes(j.topic) || j.topic === 'rule' || ruled.intent === 'salary' || ruled.topic === 'rule') return rules();
     if (j.topic === 'deduction_in_regime') { const ded = deductionsAsked(question.toLowerCase()); return ded.length ? { intent, topic: j.topic, deductions: ded } : rules(); }
     return { intent, topic: j.topic };
   }
@@ -379,7 +380,7 @@ export function fromModel(text, question, glossary) {
 // ---------------------------------------------------------------- the answer, from the engine
 
 const link = (href, label) => ({ href, label });
-export function answerFor(intent, { rates, glossary, deductions, capgains }) {
+export function answerFor(intent, { rates, glossary, deductions, capgains, rules }) {
   const i = intent || { intent: 'other' };
   if (i.intent === 'salary') {
     if (!(i.ctc >= 100000)) return { kind: 'ask', text: 'What is your annual CTC? For example: “18 lakh CTC, how much in hand?”', links: [] };
@@ -470,7 +471,7 @@ export function answerFor(intent, { rates, glossary, deductions, capgains }) {
     return { kind: 'reverse', text: [`For **${inr(i.monthly)} a month** in hand, ask for a CTC of about **${words(need[b].ctc)}** (${inr(need[b].ctc)}) in the ${b} regime.`, need[o] && need[o].ctc !== need[b].ctc ? `In the ${o} regime you would need ${words(need[o].ctc)}.` : null, 'That assumes Basic at 50% of the CTC, employer PF on top, no bonus.'].filter(Boolean).join('\n'), links: [link(`/?want=${i.monthly}`, 'Adjust it on the card')] };
   }
   if (i.intent === 'topic') {
-    const t = answerTopic(i.topic, { rates, deductions, capgains, asked: i.deductions || [] });
+    const t = answerTopic(i.topic, { rates, deductions, capgains, rules, rule: i.rule, asked: i.deductions || [] });
     if (t) return t;
   }
   if (i.intent === 'define') {

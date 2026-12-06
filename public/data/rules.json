@@ -1,0 +1,36 @@
+{
+  "_meta": {
+    "file": "rules.json",
+    "purpose": "Answers to 'what is the rule' questions (law, regulation, case law) for Ask. Each rule cites sources that were read at the official source; nothing is added from memory or from secondary summaries.",
+    "standard": "Every source: the court or regulator, the citation, the date, the paragraph, a verbatim quote, the official URL, and the date it was read there. A Supreme Court judgment binds every court in India; a tribunal or High Court order does not bind beyond its own reach, and is labelled as such.",
+    "disclaimer": "General information about the law, not legal advice. For a dispute, speak to a lawyer.",
+    "official_hosts": ["api.sci.gov.in", "indiankanoon.org", "incometaxindia.gov.in", "rbi.org.in", "irdai.gov.in", "cbic.gov.in"]
+  },
+  "rules": [
+    {
+      "id": "adverse_possession_tenant",
+      "question": "Does a tenant become the owner after staying for many years?",
+      "answer": [
+        "**No. Staying for years does not make a tenant the owner.** Ownership by long possession (adverse possession) needs possession that is hostile to the owner, held for 12 years. A tenant holds the house with the owner's permission, which is the opposite of hostile, so the years never count, however many there are.",
+        "The Supreme Court said so plainly in 2024: tenants' possession “was permissive as against the then landlords. There was no question of them claiming any adverse possession.”",
+        "What protects the owner is the paper trail of the tenancy: the rent agreement and rent receipts or bank transfers. The real risk is not losing the house but a slow eviction case, so an owner who wants the house back should end the tenancy in writing and, if the tenant stays on, file for eviction under the state's rent law."
+      ],
+      "sources": [
+        {
+          "kind": "judgment",
+          "court": "Supreme Court of India",
+          "binding": "binds every court in India",
+          "title": "Brij Narayan Shukla (D) thr. LRs v. Sudesh Kumar alias Suresh Kumar (D) thr. LRs & Ors",
+          "case_no": "Civil Appeal No. 7502 of 2012",
+          "citation": "2024 INSC 9",
+          "date": "2024-01-03",
+          "bench": "Vikram Nath and Rajesh Bindal, JJ.",
+          "paras": "9.4, 9.5",
+          "quote": "The defendant respondents were tenants and therefore their possession was permissive as against the then landlords. There was no question of them claiming any adverse possession from 1944.",
+          "url": "https://api.sci.gov.in/supremecourt/2012/27825/27825_2012_8_1502_49160_Judgement_03-Jan-2024.pdf",
+          "read_at_source_on": "2026-12-06"
+        }
+      ]
+    }
+  ]
+}

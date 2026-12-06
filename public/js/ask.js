@@ -10,19 +10,24 @@ import { el, setChildren } from './util.js';
 
 /** One line of the answer: text with **bold** runs, as nodes (never HTML). */
 function line(s) {
-  return s.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? el('strong', {}, part) : part));
+  return s.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? el('strong', {}, part) : part.split(/(?<![*\w])[*_](.+?)[*_](?![*\w])/g).map((p, j) => (j % 2 ? el('em', {}, p) : p))));
 }
 const sameSite = (href) => typeof href === 'string' && href.startsWith('/') && !href.startsWith('//');
+// a source is shown only on an official host (the Supreme Court, Indian Kanoon, the tax department, RBI, IRDAI, CBIC)
+const OFFICIAL = ['api.sci.gov.in', 'indiankanoon.org', 'incometaxindia.gov.in', 'rbi.org.in', 'irdai.gov.in', 'cbic.gov.in'];
+const official = (href) => { try { const u = new URL(href); return u.protocol === 'https:' && OFFICIAL.some((o) => u.hostname === o || u.hostname.endsWith(`.${o}`)); } catch { return false; } };
 
 /** An answer link opens the calculator screen for this visit (the visitor's own choice is not changed). */
 const toCalc = () => document.documentElement.setAttribute('data-mode', 'calc');
 
 export function renderAnswer(answer) {
   const text = String((answer && answer.text) || '');
-  const links = ((answer && answer.links) || []).filter((l) => sameSite(l.href));
+  const links = ((answer && answer.links) || []).filter((l) => sameSite(l.href) || (l.external && official(l.href)));
   return [
     ...text.split('\n').filter(Boolean).map((s) => el('p', {}, line(s))),
-    links.length ? el('div', { class: 'ask-links' }, links.map((l) => el('a', { href: l.href, class: 'ask-link', onclick: toCalc }, [l.label, el('span', { 'aria-hidden': 'true' }, ' →')]))) : null,
+    links.length ? el('div', { class: 'ask-links' }, links.map((l) => sameSite(l.href)
+      ? el('a', { href: l.href, class: 'ask-link', onclick: toCalc }, [l.label, el('span', { 'aria-hidden': 'true' }, ' →')])
+      : el('a', { href: l.href, class: 'ask-link ask-source', target: '_blank', rel: 'noopener noreferrer' }, [l.label, el('span', { 'aria-hidden': 'true' }, ' ↗')]))) : null,
   ];
 }
 

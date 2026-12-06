@@ -31,8 +31,8 @@ let cache = null;   // the data files the answers are built from, once per isola
 async function data(env, url) {
   if (cache) return cache;
   const get = async (p) => (await env.ASSETS.fetch(new URL(p, url))).json();
-  const [rates, glossary, deductions, capgains] = await Promise.all([get('/data/tax_rates.json'), get('/data/glossary.json'), get('/data/deductions.json'), get('/data/capital_gains.json')]);
-  cache = { rates, glossary, deductions, capgains };
+  const [rates, glossary, deductions, capgains, rules] = await Promise.all([get('/data/tax_rates.json'), get('/data/glossary.json'), get('/data/deductions.json'), get('/data/capital_gains.json'), get('/data/rules.json')]);
+  cache = { rates, glossary, deductions, capgains, rules };
   return cache;
 }
 
@@ -91,7 +91,7 @@ export async function onRequestPost({ request, env }) {
   if (me && me.asks.length >= MAX_ASKS) return json({ error: 'That is a lot of questions in a few minutes. Try again in a little while.' }, 429);
   if (me) me.asks.push(now);
 
-  const { rates, glossary, deductions, capgains } = await data(env, request.url);
+  const { rates, glossary, deductions, capgains, rules } = await data(env, request.url);
   const context = cleanContext(body.context);
   const model = env.ASK_MODEL || DEFAULT_MODEL;
   const dayCap = capOf(env.ASK_DAILY_CAP, 1000), hourCap = capOf(env.ASK_HOURLY_CAP, 200);
@@ -114,6 +114,6 @@ export async function onRequestPost({ request, env }) {
   if (context && intent.intent === 'define') { const ruled = readQuestion(q, glossary); if (ruled.intent !== 'define') intent = ruled; }
   intent = followUp(intent, q, context);
 
-  const answer = answerFor(intent, { rates, glossary, deductions, capgains });
+  const answer = answerFor(intent, { rates, glossary, deductions, capgains, rules });
   return json({ answer, intent, via, model: via === 'model' ? model : null });
 }

@@ -10,7 +10,7 @@
 import { quickAnswer, ladder } from './quick-engine.js';
 import { CAR_PERQUISITE } from './tax-levers.js';
 
-export const TOPIC_IDS = ['deduction_in_regime', 'save_tax', 'which_regime', 'tax_free', 'slabs', 'capital_gains'];
+export const TOPIC_IDS = ['rule', 'deduction_in_regime', 'save_tax', 'which_regime', 'tax_free', 'slabs', 'capital_gains'];
 
 const has = (re, s) => re.test(s);
 const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
@@ -21,8 +21,15 @@ const lakh = (n) => {
 const pct = (r) => `${+(r * 100).toFixed(2)}%`;
 const link = (href, label) => ({ href, label });
 
+// questions answered from rules.json (a sourced rule), by the rule's id
+const RULE_WORDS = [
+  [/\btenants?\b.{0,60}\b(owner|ownership|own it|claim)|adverse possession|(own|owner).{0,40}\b(staying|living|occupying)\b.{0,30}\b(years?|long)/, 'adverse_possession_tenant'],
+];
+export function ruleFor(s) { for (const [re, id] of RULE_WORDS) if (re.test(s)) return id; return null; }
+
 /** Which general topic a question is, if any. Only called when the question has no salary figure in it. */
 export function topicFor(s) {
+  if (ruleFor(s)) return 'rule';
   // a named deduction, asked about in tax words (not "explain standard deduction", not "loan rejected, is that allowed?")
   if (deductionsAsked(s).length && has(/regime|\bclaim|\b(tax|deduction)\b.{0,25}(allowed|available)|(allowed|available).{0,25}\b(tax|regime)|save tax|saves? tax|exempt|kitna|\bkitni\b/, s)) return 'deduction_in_regime';
   if (has(/tax.{0,12}bacha|(save|saving|reduce|lower|cut|shave|minimi[sz]e|bachat|bacha|less|avoid|optimi[sz]e)\w*\b.{0,40}\btax|tax.{0,15}(saving|planning|deductions?|exemptions?)|deductions?.{0,30}(allowed|available|claim)|what (can|should) i (invest|claim)/, s)) return 'save_tax';
@@ -78,10 +85,22 @@ function npsExample(rates, ctc = 2000000) {
   return a && b && !a.error && !b.error ? { ctc, saved: b.tax.new - a.tax.new } : null;
 }
 
-export function answerTopic(id, { rates, deductions, capgains, asked = [] } = {}) {
+export function answerTopic(id, { rates, deductions, capgains, rules, rule, asked = [] } = {}) {
   const std = rates.standard_deductions.salary, reb = rates.rebate;
   const calc = link('/?ctc=', 'Open the calculator');
   const lines = [];
+
+  if (id === 'rule') {
+    const r = (rules?.rules || []).find((x) => x.id === rule);
+    if (!r) return null;
+    const hosts = rules._meta?.official_hosts || [];
+    const official = (u) => { try { const h = new URL(u).hostname; return u.startsWith('https://') && hosts.some((o) => h === o || h.endsWith(`.${o}`)); } catch { return false; } };
+    const src = (r.sources || []).filter((x) => official(x.url));
+    for (const l of r.answer) lines.push(l);
+    for (const x of src) lines.push(`**Source:** ${x.court}, *${x.title}*, ${x.citation} (${x.date.split('-').reverse().join('.')}), para ${x.paras}. ${x.binding ? `It ${x.binding}.` : ''}`.trim());
+    lines.push(`_${rules._meta?.disclaimer || 'General information, not legal advice.'}_`);
+    return { kind: 'rule', topic: id, rule: r.id, text: lines.join('\n'), links: src.map((x) => ({ href: x.url, label: `Read the judgment (${x.citation})`, external: true })) };
+  }
 
   if (id === 'deduction_in_regime') {
     const byId = Object.fromEntries((deductions?.deductions || []).map((x) => [x.id, x]));
