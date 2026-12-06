@@ -10,7 +10,7 @@
 import { quickAnswer, ladder } from './quick-engine.js';
 import { CAR_PERQUISITE } from './tax-levers.js';
 
-export const TOPIC_IDS = ['save_tax', 'which_regime', 'tax_free', 'slabs', 'capital_gains'];
+export const TOPIC_IDS = ['deduction_in_regime', 'save_tax', 'which_regime', 'tax_free', 'slabs', 'capital_gains'];
 
 const has = (re, s) => re.test(s);
 const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
@@ -23,12 +23,54 @@ const link = (href, label) => ({ href, label });
 
 /** Which general topic a question is, if any. Only called when the question has no salary figure in it. */
 export function topicFor(s) {
-  if (has(/(save|saving|reduce|lower|cut|minimi[sz]e|bachat|bacha|less|avoid|optimi[sz]e)\w*\b.{0,40}\btax|tax.{0,15}(saving|planning|deductions?|exemptions?)|deductions?.{0,30}(allowed|available|claim)|what (can|should) i (invest|claim)/, s)) return 'save_tax';
+  // a named deduction, asked about in tax words (not "explain standard deduction", not "loan rejected, is that allowed?")
+  if (deductionsAsked(s).length && has(/regime|\bclaim|\b(tax|deduction)\b.{0,25}(allowed|available)|(allowed|available).{0,25}\b(tax|regime)|save tax|saves? tax|exempt|kitna|\bkitni\b/, s)) return 'deduction_in_regime';
+  if (has(/tax.{0,12}bacha|(save|saving|reduce|lower|cut|shave|minimi[sz]e|bachat|bacha|less|avoid|optimi[sz]e)\w*\b.{0,40}\btax|tax.{0,15}(saving|planning|deductions?|exemptions?)|deductions?.{0,30}(allowed|available|claim)|what (can|should) i (invest|claim)/, s)) return 'save_tax';
   if (has(/\b(old|new)\b.{0,25}\b(or|vs\.?|versus)\b.{0,25}\b(old|new)\b|which (tax )?regime|regime.{0,15}(better|choose|pick|select|opt)|better.{0,15}regime|switch.{0,20}regime/, s)) return 'which_regime';
   if (has(/tax.?free|zero tax|no tax|nil tax|not pay (any )?tax|\b87a\b|rebate/, s)) return 'tax_free';
-  if (has(/capital gains?|\bltcg\b|\bstcg\b/, s) && !has(/\b(sell|sold|selling)\b/, s)) return 'capital_gains';
+  if (has(/capital gains?|\bltcg\b|\bstcg\b|(tax|taxed)\b.{0,20}\b(gold|property|land|flat|shares|stocks|mutual funds?)\b/, s) && !has(/\b(sell|sold|selling)\b/, s)) return 'capital_gains';
   if (has(/\bslabs?\b|tax rates?\b|rates? of (income )?tax|income tax rates?/, s)) return 'slabs';
   return null;
+}
+
+// a deduction named in the question, as deductions.json's id; the standard deduction is in tax_rates.json
+const DEDUCTION_WORDS = [
+  [/\bhra\b|house rent allowance/, 'HRA'],
+  [/\b80c\b|\bppf\b|\belss\b|\blic\b|life insurance|tuition|school fees|home.?loan principal/, '80C'],
+  [/\b80d\b|health insurance|mediclaim|medical insurance/, '80D'],
+  [/80ccd\s*\(?1b|own nps|my nps|personal nps|additional nps/, '80CCD1B'],
+  [/80ccd\s*\(?2|employer('?s)? nps|corporate nps/, '80CCD2'],
+  [/let.?out|rented out/, 'home_loan_interest_letout'],
+  [/home.?loan|housing loan/, 'home_loan_interest_sop'],
+  [/\blta\b|leave travel/, 'LTA'],
+  [/education loan|\b80e\b/, '80E'],
+  [/donation|\b80g\b/, '80G'],
+  [/savings (account )?interest|\b80tta\b/, '80TTA'],
+  [/standard deduction/, 'std'],
+];
+export function deductionsAsked(s) {
+  const ids = [];
+  for (const [re, id] of DEDUCTION_WORDS) if (re.test(s) && !ids.includes(id) && !(id === 'home_loan_interest_sop' && ids.includes('home_loan_interest_letout'))) ids.push(id);
+  return ids.slice(0, 2);
+}
+// how each deduction is named to a person, and its old-regime limit said plainly
+const PLAIN = {
+  HRA: 'HRA', '80C': '80C (PPF, ELSS, EPF, life insurance, home-loan principal, school fees)', '80D': '80D (health insurance)',
+  '80CCD1B': 'Your own NPS, 80CCD(1B)', '80CCD2': 'Corporate NPS, 80CCD(2)', home_loan_interest_sop: 'Home-loan interest on the house you live in',
+  LTA: 'LTA', '80E': 'Education-loan interest (80E)', '80G': 'Donations (80G)', '80TTA': 'Savings-account interest (80TTA)',
+};
+function oldLimit(d) {
+  if (d.id === 'HRA') return 'exempt up to the least of the HRA you get, 50% of Basic (40% outside the metros), and rent minus 10% of Basic';
+  if (Array.isArray(d.limit_old_matrix) && d.limit_old_matrix.length) {
+    const ls = d.limit_old_matrix.map((m) => m.limit).filter(Number.isFinite);
+    return `up to ${inr(ls[0])} for yourself and family, up to ${inr(Math.max(...ls))} with parents and seniors`;
+  }
+  if (d.id === 'LTA') return 'actual fares for two journeys in a block of four years';
+  return limitText(d.limit_old);
+}
+function limitText(v) {
+  if (typeof v === 'number') return v > 0 ? `up to ${inr(v)}` : null;
+  return v ? String(v).replace(/\.$/, '') : null;
 }
 
 function npsExample(rates, ctc = 2000000) {
@@ -36,10 +78,29 @@ function npsExample(rates, ctc = 2000000) {
   return a && b && !a.error && !b.error ? { ctc, saved: b.tax.new - a.tax.new } : null;
 }
 
-export function answerTopic(id, { rates, deductions, capgains } = {}) {
+export function answerTopic(id, { rates, deductions, capgains, asked = [] } = {}) {
   const std = rates.standard_deductions.salary, reb = rates.rebate;
   const calc = link('/?ctc=', 'Open the calculator');
   const lines = [];
+
+  if (id === 'deduction_in_regime') {
+    const byId = Object.fromEntries((deductions?.deductions || []).map((x) => [x.id, x]));
+    for (const k of asked.length ? asked : ['HRA']) {
+      if (k === 'std') { lines.push(`**${inr(std.new_regime)} in the new regime, ${inr(std.old_regime)} in the old.** The standard deduction on salary counts in both, with no proof needed.`); continue; }
+      const d = byId[k];
+      if (!d) continue;
+      const lim = oldLimit(d), name = PLAIN[k] || d.name;
+      if (k === 'home_loan_interest_letout') {
+        lines.push(`**Yes, but it rarely helps a salary in the new regime.** Interest on a let-out house's loan is deductible in both regimes, with no cap, but in the new regime it can only bring that house's rental income down to nil: the loss cannot be set off against your salary, and it cannot be carried forward. In the old regime up to ₹2,00,000 of the loss comes off your other income each year.`);
+      } else if (d.new_regime) {
+        lines.push(`**Yes, in both regimes.** ${name}: ${limitText(d.limit_new) || lim || 'allowed'}.`);
+      } else {
+        lines.push(`**No, not in the new regime.** ${name} counts only in the old regime${lim ? `: ${lim}` : ''}.`);
+      }
+    }
+    lines.push('In the new regime only a few things still lower the tax: corporate NPS, the standard deduction, bills reimbursed, an employer-leased car. Ask “how to save tax in the new regime?” for those, or tell me your CTC and what you claim to compare the two regimes.');
+    return { kind: 'topic', topic: id, text: lines.join('\n'), links: [calc] };
+  }
 
   if (id === 'save_tax') {
     const nps = npsExample(rates);
