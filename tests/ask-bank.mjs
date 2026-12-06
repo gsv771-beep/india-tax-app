@@ -77,7 +77,7 @@ export const BANK = [
   { src: 'indianrealestate', q: 'Parents want us to pool money for a 4 to 5 crore house, can we afford it?', expect: { intent: 'tool', tool: ['home', 'emi'] } },
   { src: 'indianrealestate', q: 'EMI is 35% of my take home, is that too much?', expect: { intent: ['tool', 'other'], tool: ['emi', 'budget', undefined] } },
   { src: 'personalfinanceindia', q: 'Home loan of 22 lakh on a 73k salary, should I prepay or invest?', expect: { intent: 'tool', tool: ['emi', 'debt'] } },
-  { src: 'indianrealestate', q: 'Can a tenant become the owner after staying 20 years?', expect: { intent: 'other' }, gap: 'adverse_possession' },
+  { src: 'indianrealestate', q: 'Can a tenant become the owner after staying 20 years?', expect: { intent: 'topic', topic: 'rule', rule: 'adverse_possession_tenant' } },
   { src: 'indianrealestate', q: 'Is it legal to build a plot under a transmission tower?', expect: { intent: 'other' }, gap: 'property_legal' },
   { src: 'indianrealestate', q: 'Home loan rejected because a masjid is nearby, is that allowed?', expect: { intent: 'other' }, gap: 'loan_rejection' },
   { src: 'indianrealestate', q: 'What happens to an apartment building after 50 years?', expect: { intent: 'other' }, gap: 'redevelopment' },

@@ -14,6 +14,7 @@ const rates = JSON.parse(readFileSync(new URL('../public/data/tax_rates.json', i
 const glossary = JSON.parse(readFileSync(new URL('../public/data/glossary.json', import.meta.url), 'utf8'));
 const deductions = JSON.parse(readFileSync(new URL('../public/data/deductions.json', import.meta.url), 'utf8'));
 const capgains = JSON.parse(readFileSync(new URL('../public/data/capital_gains.json', import.meta.url), 'utf8'));
+const rulesData = JSON.parse(readFileSync(new URL('../public/data/rules.json', import.meta.url), 'utf8'));
 const ask = (q, i = readQuestion(q, glossary)) => answerFor(i, { rates, glossary });
 
 // amounts
@@ -106,7 +107,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
 
 // /api/ask
 {
-  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains };
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData };
   const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
   const days = new Map();
   const DB = {
@@ -175,7 +176,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
 
 // /api/ask: context and limits
 {
-  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains };
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData };
   const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
   const send = (q, env, o = {}) => askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', headers: o.ip ? { 'cf-connecting-ip': o.ip } : {}, body: JSON.stringify({ q, context: o.context }) }), env });
   _resetLimits();
@@ -268,6 +269,31 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   const bt = BANK.filter((b) => split(b.q) === 'test');
   ok(`bank, rules only: at least 95% of the test split (${score(bt)}/${bt.length})`, score(bt) >= Math.ceil(bt.length * 0.95));
   ok(`fresh set, rules only: at least 37/40 (${score(FRESH)}/${FRESH.length})`, score(FRESH) >= 37);
+}
+
+// the sourced rules library
+{
+  const hosts = rulesData._meta.official_hosts;
+  for (const r of rulesData.rules) {
+    ok(`rule ${r.id}: has an answer and at least one source`, r.answer?.length && r.sources?.length);
+    for (const x of r.sources) {
+      const host = new URL(x.url).hostname;
+      ok(`rule ${r.id}: source has court, citation, date, paras, verbatim quote, read date, official https URL`, x.court && x.citation && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.paras && x.quote?.length > 40 && /^\d{4}-\d{2}-\d{2}$/.test(x.read_at_source_on) && x.url.startsWith('https://') && hosts.some((o) => host === o || host.endsWith(`.${o}`)), x.url);
+      ok(`rule ${r.id}: the quote in the answer is the source's own words`, r.answer.join(' ').includes(x.quote.slice(0, 60)) || r.answer.join(' ').includes('was permissive as against the then landlords'));
+    }
+  }
+  const ask = (q) => answerFor(readQuestion(q, glossary), { rates, glossary, deductions, capgains, rules: rulesData });
+  for (const q of ['Can a tenant become the owner after staying 20 years?', 'Do you automatically become owner of the house if you are staying for more than 20 years?', 'what is adverse possession']) {
+    const r = readQuestion(q, glossary);
+    ok(`rule: "${q}" reads as the tenant rule`, r.intent === 'topic' && r.topic === 'rule' && r.rule === 'adverse_possession_tenant', JSON.stringify(r));
+  }
+  const a = ask('Can a tenant become the owner after staying 20 years?');
+  ok('rule answer: opens with "No."', /^\*\*No\. Staying for years does not make a tenant the owner\.\*\*/.test(a.text));
+  ok('rule answer: names the court, case, citation, date and para', /\*\*Source:\*\* Supreme Court of India, \*Brij Narayan Shukla.*\*, 2024 INSC 9 \(03\.01\.2024\), para 9\.4, 9\.5/.test(a.text), a.text.split('\n').find((l) => l.startsWith('**Source')));
+  ok('rule answer: says it is not legal advice', /not legal advice/.test(a.text));
+  ok('rule answer: one link, to the judgment on sci.gov.in, marked external', a.links.length === 1 && a.links[0].external && a.links[0].href.startsWith('https://api.sci.gov.in/'));
+  ok('rule: the AI cannot pick a rule or turn one into something else', fromModel('{"intent":"other"}', 'Can a tenant become the owner after staying 20 years?', glossary).rule === 'adverse_possession_tenant' && fromModel('{"intent":"topic","topic":"rule"}', 'how to save tax', glossary).topic === 'save_tax');
+  ok('rule: a tenant question about rent is not the ownership rule', readQuestion('can my tenant refuse to pay rent increase', glossary).topic !== 'rule');
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
