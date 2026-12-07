@@ -35,8 +35,8 @@ export const FRESH = [
   { q: '1 crore term cover premium 18k, is it fine?', expect: { intent: 'other' } },
   // was 'other' when written (no gold rule yet); the sourced gold rule answers it now
   { q: 'Can I keep 1 kg gold at home legally?', expect: { intent: 'topic', topic: 'rule', rule: 'gold_at_home' } },
-  { q: 'Which stock will double next year?', expect: { intent: 'other' } },
-  { q: 'Is crypto taxed at 30%?', expect: { intent: 'other' } },
+  { q: 'Which stock will double next year?', expect: { intent: 'refuse' } },
+  { q: 'Is crypto taxed at 30%?', expect: { intent: 'trading', what: 'crypto' } },
   { q: 'good morning', expect: { intent: 'other' } },
   { q: '36L', expect: { intent: 'salary', ctc: 3600000 } },
   { q: 'tax kitna lagega 28 lakh pe', expect: { intent: 'salary', ctc: 2800000, focus: 'tax' } },

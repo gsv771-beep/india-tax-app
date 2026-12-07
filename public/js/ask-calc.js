@@ -27,10 +27,11 @@ const ROLES = [
   ['loan', /\bloan\b/],
   ['salary', /salary|in.?hand|take.?home|\bearn\w*|\bctc\b|income|package|paycheck/],
   ['expenses', /expenses?|spend\w*|living costs?/],
+  ['expenses', /generat\w*|withdraw\w*/, 'before'],   // "generate ₹1 lakh a month from ₹1 crore"
   ['sip', /\bsip\b|\binvest\w*/],
   ['down', /down.?payment|own contribution|margin money/],
   ['corpus', /corpus|net.?worth|saved|savings|sitting|lying|parked|\bbank\b|\bfd\b/],
-  ['corpus', /\bhave\b|\bwith\b|\bgot\b/, 'before', 10],   // weak: "with a 60 lakh home loan" is a loan
+  ['corpus', /\bhave\b|\bwith\b|\bgot\b|\bfrom\b/, 'before', 10],   // weak: "with a 60 lakh home loan" is a loan
   ['price', /(?:flat|house|home|apartment|property|villa|plot|land|bhk|\bcar|suv|bike)\b(?!\s*loan)|on.?road|price|\bcosts?\b|\bbuy\w*/],
 ];
 
@@ -169,7 +170,7 @@ export function computeTool(tool, fig, { rates, loanPolicy, car, idle } = {}) {
   if (tool === 'sip' && (fig.sip || fig.amount) && fig.years) {
     const p = fig.sip || fig.amount, n = fig.years * 12, i = (fig.ratePct || 12) / 1200;
     const fv = p * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
-    lines.push(`**About ${words(fv)}** from ${inr(p)} a month for ${fig.years} years at ${fig.ratePct || 12}% a year: you put in ${words(p * n)}, the rest is growth.`);
+    lines.push(`**About ${words(fv)}** from ${inr(p)} a month for ${fig.years} years at ${fig.ratePct || 12}% a year: you put in ${words(p * n)}, the rest is growth. That counts each instalment at the start of its month.`);
     lines.push('The return is an assumption, not a promise; equity returns swing a lot from year to year, and gains are taxed when you sell.');
     return { kind: 'calc', text: lines.join('\n'), links: [link('/calculators/sip', 'Open the SIP calculator')] };
   }

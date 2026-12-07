@@ -18,6 +18,7 @@ import { taxPicture, levers, NO_HELP } from './tax-levers.js';
 import { formatIndian } from './tax-engine.js';
 import { topicFor, answerTopic, deductionsAsked, ruleFor, TOPIC_IDS } from './ask-topics.js';
 import { figuresIn, computeTool, gratuityFigures, gratuityLines } from './ask-calc.js';
+import { readKind, answerKind, KINDS } from './ask-kinds.js';
 
 const inr = (n) => '₹' + formatIndian(Math.round(n || 0));
 const words = (n) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)} crore` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(2)} lakh` : inr(n));
@@ -57,8 +58,8 @@ export function amountsIn(text) {
     // after the figure, within a few words: does it say a month?
     const after = text.slice(m.index + m[0].length, m.index + m[0].length + 30).toLowerCase();
     const before = text.slice(Math.max(0, m.index - 28), m.index).toLowerCase();
-    const monthly = /^\s*(?:(?:in.?hand|take.?home|net|salary)\s*)?(?:a|per|\/|every)?\s*(?:month|mon\b|pm\b|p\.m\.)|^\s*(?:(?:in.?hand|take.?home)\s*)?monthly/.test(after)
-      || /(monthly (?:salary|pay|income|take.?home|in.?hand)|(?:salary|pay|income) per month|per month (?:salary|pay|income))(?: is| of|:)?\s*$/.test(before);
+    const monthly = unit !== 'lpa' && (/^\s*(?:(?:in.?hand|take.?home|net|salary)\s*)?(?:a|per|\/|every)?\s*(?:month|mon\b|pm\b|p\.m\.)|^\s*(?:(?:in.?hand|take.?home)\s*)?monthly/.test(after)
+      || /(monthly (?:salary|pay|income|take.?home|in.?hand)|(?:salary|pay|income) per month|per month (?:salary|pay|income))(?: is| of|:)?\s*$/.test(before));
     out.push({ value: Math.round(v), monthly, lpa: unit === 'lpa' });
   }
   return out;
@@ -71,6 +72,8 @@ export function percentsIn(text) {
 // ---------------------------------------------------------------- the rules-based reader
 
 const has = (re, s) => re.test(s);
+// the four cities the site counts as metros for HRA, and the four more the FY 2026-27 list would add
+const cityIn = (s) => (s.match(/\b(bengaluru|bangalore|hyderabad|pune|ahmedabad|delhi|mumbai|kolkata|chennai)\b/) || [])[1] || null;
 export function readQuestion(question, glossary) {
   const q = String(question || '').trim();
   const s = q.toLowerCase();
@@ -81,19 +84,27 @@ export function readQuestion(question, glossary) {
   // a question a sourced rule answers (cash limits, gold, gifts, NRI rent, LRS...) is that rule, figures or not
   const rule = ruleFor(s);
   if (rule) return rule === 'gratuity' ? { intent: 'topic', topic: 'rule', rule, figures: gratuityFigures(q) } : { intent: 'topic', topic: 'rule', rule };
+  // what the figure is (a gain, a taxable income, business receipts) or a question to refuse or send back
+  const kind = readKind(q);
+  if (kind) return kind;
+  // a let-out house's loss against salary, and an employer-leased car: answered as the deductions they are
+  if (has(/let.?out|rented out|rental property/, s) && has(/loss|set.?off|setoff/, s)) return { intent: 'topic', topic: 'deduction_in_regime', deductions: ['home_loan_interest_letout'] };
+  if (has(/car lease|leased? car|car.{0,25}\blease/, s)) return { intent: 'topic', topic: 'save_tax' };
   const salaryWords = /salary|ctc|\blpa\b|package|in.?hand|take.?home|\bearn|income|bonus|hike|increment|offer of|paid|credited|regime|surcharge/.test(s);
+  // a deduction asked about with its amount ("₹3 lakh in PPF, can I claim it all?") is the deduction, not a salary
+  if (!/salary|ctc|\blpa\b|package|in.?hand|take.?home/.test(s) && amountsIn(q).length && deductionsAsked(s).length && has(/claim|deduct|exempt|allowed|eligible|limit|of basic|how much (can|is|will|do)|calculat\w* (my )?(hra|exemption|deduction)/, s) && !has(/\bemi\b|loan of|loan for|car loan|personal loan/, s)) return { intent: 'topic', topic: 'deduction_in_regime', deductions: deductionsAsked(s), city: cityIn(s) };
   const tool = has(/capital gain|ltcg|stcg|sell(ing)? (my )?(shares|stocks|mutual|property|house|flat)/, s) ? 'capital-gains'
     : has(/\bemi\b|loan emi|prepay/, s) ? 'emi'
     : has(/\bsip\b/, s) ? 'sip'
-    : has(/\bcar\b|petrol|diesel|electric|\bev\b|hybrid/, s) ? 'car'
+    : has(/\bcar\b|petrol|diesel|electric (car|vehicle|scooter|bike|two.?wheeler)|\bev\b|hybrid/, s) ? 'car'
     : has(/buy (a |an |this )?(home|house|flat)|stamp duty|down payment|buy or rent|rent or buy|rent vs\.? buy|buy vs\.? rent/, s) ? 'home'
-    : has(/retire|retirement|pension corpus/, s) ? 'retirement'
+    : has(/retire|retirement|pension corpus|generate .{0,30}(monthly|a month|per month)|monthly income (from|of)|live off/, s) ? 'retirement'
     : has(/idle|savings account|sweep|liquid fund|arbitrage/, s) ? 'idle-money'
     : has(/expense|budget|spend/, s) && !has(/\bfunds?\b|expense ratio/, s) ? 'budget'
     : has(/\bnps\b/, s) ? 'nps'
     : has(/two offers|compare offers|job offers/, s) ? 'offer'
     : has(/credit card|which loan|debt/, s) ? 'debt'
-    : has(/goal|child'?s? education|wedding/, s) ? 'goal' : null;
+    : has(/goal|child'?s? education|wedding|accumulate|build (a )?corpus|to reach/, s) ? 'goal' : null;
   // a tool's question with an amount in it (EMI on 50 lakh) is still the tool's, unless it is about pay
   // employer NPS asked about without figures is the term; a capital-gains word inside a topic question ("is 87A
   // rebate available on STCG?") is that topic
@@ -117,10 +128,15 @@ export function readQuestion(question, glossary) {
     return { intent: 'ctc_for_inhand', monthly: monthly[0].value };
   }
   // a salary question: an annual figure, or a monthly salary
-  const ctcLike = yearly.length ? yearly : [];
+  // a figure with neither salary words nor tax words is not assumed to be a CTC
+  const taxWords = has(/\btax|regime|slab|surcharge|relief|rebate|in.?hand|take.?home|\bpf\b|\btds\b|87a/, s);
+  const bareFigure = s.replace(/(?:₹|rs\.?|inr)?\s*\d[\d,.]*\s*(crores?|cr|lakhs?|lacs?|lpa|lac|l|k)?\b/g, ' ').replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).filter(Boolean).length <= 3;
+  const ctcLike = yearly.length && (salaryWords || taxWords || bareFigure) ? yearly : [];
   const bonusWord = /(bonus|variable|incentive)/;
   if (ctcLike.length || (monthly.length && has(/salary|ctc|in.?hand|take.?home|tax|gross|\bnet\b/, s))) {
     const r = { intent: 'salary' };
+    if (has(/\bgross\b/, s)) r.basis = 'gross';
+    else if (!ctcLike.length && monthly.length) { r.basis = 'monthly'; r.said = monthly[0].value; }
     // the bonus: an amount said next to the word bonus, when there are two amounts
     if (ctcLike.length >= 2 && has(bonusWord, s)) {
       const sorted = [...ctcLike].sort((a, b) => b.value - a.value);
@@ -139,18 +155,19 @@ export function readQuestion(question, glossary) {
       : r.hike_pct || has(/hike|increment|raise|appraisal/, s) ? 'hike'
       : has(/old or new|new or old|old vs\.? new|new vs\.? old|which regime|regime is better|regime better|better regime|which is better|should i (choose|pick|opt)|\bya\b.{0,10}\b(old|new)\b|\b(old|new)\b.{0,10}\bya\b|or new\?|purana|naya/, s) ? 'regime'
       : has(/left (every|each|a) month|after tax|in.?hand|take.?home|\bnet\b/, s) ? 'inhand'
-      : has(/how much tax|tax (do|will|would) i|kitna tax|tax kitna|\btax\b.{0,12}(pay|cut|deducted)|(effective|marginal) (tax )?rate|tax liability/, s) ? 'tax'
+      : has(/how much tax|what('s| is) (my|the) (income )?tax\b|tax (do|will|would) i|kitna tax|tax kitna|\btax\b.{0,12}(pay|cut|deducted)|(effective|marginal) (tax )?rate|tax liability/, s) ? 'tax'
       : has(/per month|monthly|salary in hand|credited/, s) ? 'inhand'
       : has(/tax/, s) ? 'tax' : 'inhand';
     return r;
   }
   // a general question with no salary in it: how to save tax, which regime, what is tax free, the slabs
   const topic = topicFor(s);
-  if (topic) return topic === 'deduction_in_regime' ? { intent: 'topic', topic, deductions: deductionsAsked(s) } : topic === 'rule' ? { intent: 'topic', topic, rule: ruleFor(s) } : { intent: 'topic', topic };
+  if (topic) return topic === 'deduction_in_regime' ? { intent: 'topic', topic, deductions: deductionsAsked(s), city: cityIn(s) } : topic === 'rule' ? { intent: 'topic', topic, rule: ruleFor(s) } : { intent: 'topic', topic };
   // a term to explain: only when it is asked as one
   const term = findTerm(s, glossary);
   if (term && has(/what is|what's|what are|whats|what does|meaning|\bmean\b|define|explain|tell me about|how does|^\W*\S+(?:\s+\S+){0,2}\W*$/, s)) return { intent: 'define', term };
   if (tool) return { intent: 'tool', tool, figures: figuresIn(q) };
+  if (yearly.length && !salaryWords && !taxWords) return { intent: 'clarify', why: 'what', value: yearly[0].value };
   return out;
 }
 
@@ -198,6 +215,7 @@ const FOLLOW = /regime|\bold\b|\bnew\b|hike|increment|raise|appraisal|\bnps\b|80
 export function followUp(reading, question, context) {
   const ctx = cleanContext(context);
   if (!ctx || !reading) return reading;
+  if (KINDS.includes(reading.intent)) return reading;
   // "20 lakh" right after "how to save tax?" is asking for that, priced: the topic sets the focus
   if (reading.intent === 'salary' && reading.ctc) {
     const asked = { save_tax: 'lower', which_regime: 'regime', tax_free: 'tax', slabs: 'tax' }[ctx.topic];
@@ -344,6 +362,8 @@ export function fromModel(text, question, glossary) {
   const intent = ['salary', 'ctc_for_inhand', 'define', 'tool', 'topic', 'other'].includes(j.intent) ? j.intent : null;
   if (!intent) return null;
   if (readQuestion(question, glossary).topic === 'rule') return { ...readQuestion(question, glossary), via: 'rules' };
+  // a gain, a taxable income, business receipts, a refusal or a question back is the rules' to decide
+  if (KINDS.includes(readQuestion(question, glossary).intent)) return { ...readQuestion(question, glossary), via: 'rules' };
   const amounts = amountsIn(question);
   const rules = () => ({ ...readQuestion(question, glossary), via: 'rules' });
   const ruled = readQuestion(question, glossary);
@@ -386,6 +406,7 @@ export function fromModel(text, question, glossary) {
 const link = (href, label) => ({ href, label });
 export function answerFor(intent, { rates, glossary, deductions, capgains, rules, loanPolicy, car, idle }) {
   const i = intent || { intent: 'other' };
+  if (KINDS.includes(i.intent)) { const k = answerKind(i, { rates }); if (k) return k; }
   if (i.intent === 'salary') {
     if (!(i.ctc >= 100000)) return { kind: 'ask', text: 'What is your annual CTC? For example: “18 lakh CTC, how much in hand?”', links: [] };
     const q = { ctc: i.ctc, variable: i.bonus || 0, onTop: !!i.bonus_on_top, employerNpsPct: i.employer_nps_pct || 0, rentMonthly: i.rent_monthly || 0 };
@@ -399,7 +420,10 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
       i.employer_nps_pct ? `corporate NPS at ${i.employer_nps_pct}% of Basic` : null,
     ].filter(Boolean);
     const joined = extras.length > 1 ? `${extras.slice(0, -1).join(', ')} and ${extras[extras.length - 1]}` : extras[0];
-    const intro = `${i.follow ? 'Still on' : 'On'} a ${words(i.ctc)} CTC${joined ? ` with ${joined}` : ''}`;
+    const said = i.basis === 'gross' ? `a ${words(i.ctc)} gross salary` : i.basis === 'monthly' && i.said ? `${words(i.said)} a month (${words(i.ctc)} a year)` : `a ${words(i.ctc)} CTC`;
+    const intro = `${i.follow ? 'Still on' : 'On'} ${said}${joined ? ` with ${joined}` : ''}`;
+    // the old regime here counts only what the question gave: PF as 80C, and HRA when a rent was said
+    const oldCounts = `the old regime counting only your PF as 80C${i.rent_monthly ? ' and HRA on the rent' : ''}`;
     const takeHome = `you take home about **${inr(a.monthly[r])} a month** in the ${r} regime${a.bonus.paid > 0 ? ', before the bonus' : ''}`;
     const p = taxPicture(a, rates);
     const f = i.focus || 'inhand';
@@ -419,9 +443,9 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
     if (f === 'inhand') {
       lines.push(`${intro}, ${takeHome}.`); closing = null;
       if (npsLine) lines.push(npsLine);
-      lines.push(`Income tax is ${inr(a.tax[r])} a year (${inr(a.tax[r] / 12)} a month); your PF is ${inr(a.pay.employeePf / 12)} a month. The ${o} regime would leave ${inr(a.monthly[o])} a month.`);
+      lines.push(`Income tax is ${inr(a.tax[r])} a year (${inr(a.tax[r] / 12)} a month); your PF is ${inr(a.pay.employeePf / 12)} a month. The ${o} regime would leave ${inr(a.monthly[o])} a month${o === 'old' ? ` (${oldCounts})` : ''}.`);
     } else if (f === 'tax') {
-      lines.push(`${intro}, income tax is **${inr(a.tax.new)} a year** in the new regime and ${inr(a.tax.old)} in the old, cess included.`);
+      lines.push(`${intro}, income tax is **${inr(a.tax.new)} a year** in the new regime and ${inr(a.tax.old)} in the old (${oldCounts}), cess included.`);
       if (npsLine) lines.push(npsLine);
       if (p.tax > 0) lines.push(`Each extra ₹1 lakh costs ${inr(p.next)} in tax (${p.nextPct.toFixed(2)}%); overall ${p.effectivePct.toFixed(1)}% of the salary goes in tax.`);
     } else if (f === 'regime') {
@@ -477,6 +501,11 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
   if (i.intent === 'topic') {
     const worked = i.rule === 'gratuity' && i.figures ? gratuityLines(i.figures) : null;
     const t = answerTopic(i.topic, { rates, deductions, capgains, rules, rule: i.rule, asked: i.deductions || [], worked });
+    // HRA in one of the four cities the FY 2026-27 metro list would add: what the site counts today
+    if (t && i.topic === 'deduction_in_regime' && /bengaluru|bangalore|hyderabad|pune|ahmedabad/.test(i.city || '') && (i.deductions && i.deductions.length ? i.deductions : ['HRA']).includes('HRA')) {
+      const name = i.city === 'bangalore' ? 'Bengaluru' : i.city[0].toUpperCase() + i.city.slice(1);
+      t.text += `\nFor ${name}, the site counts **40% of Basic** for now: the list that adds Bengaluru, Hyderabad, Pune and Ahmedabad to the 50% metros from FY 2026-27 is switched off until the notified Rules confirm it.`;
+    }
     if (t) return t;
   }
   if (i.intent === 'define') {
