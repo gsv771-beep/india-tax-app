@@ -393,7 +393,56 @@ export const EXAMPLES = [
   ["best mutual fund 2026", {"intent": "other"}],
 ];
 
-export function extractionMessages(question) {
+// ---------------------------------------------------------------- the examples the AI is shown, per question
+const MODEL_INTENTS = ['salary', 'ctc_for_inhand', 'define', 'tool', 'topic', 'other'];
+const LABEL_KEYS = ['ctc', 'monthly', 'bonus', 'bonus_on_top', 'employer_nps_pct', 'rent_monthly', 'hike_pct', 'focus', 'term', 'tool', 'topic'];
+/** A rules reading as the AI should give it (MODEL_SCHEMA fields only), or null for kinds the AI is not asked. */
+export function modelLabel(r) {
+  if (!r || !MODEL_INTENTS.includes(r.intent) || r.topic === 'rule') return null;
+  const out = { intent: r.intent };
+  for (const k of LABEL_KEYS) if (r[k] != null && r[k] !== false) out[k] = r[k];
+  return out;
+}
+const STOP = new Set(['the', 'a', 'an', 'is', 'i', 'my', 'me', 'to', 'of', 'and', 'for', 'in', 'on', 'it', 'what', 'how', 'do', 'does', 'can', 'will', 'should', 'be', 'this', 'that', 'with', 'at', 'or', 'are', 'am', 'if', 'so', 'much', 'hai', 'ka', 'ki', 'ke', 'me', 'mein', 'h']);
+/** A question's words for matching: figures become their kind ("<amt>", "<pct>"), small words drop. */
+function tokens(q) {
+  return String(q).toLowerCase().replace(/80\s*ccd\s*\(?(1b|1|2)\)?/g, '80ccd($1)')
+    .replace(/(?:₹|rs\.?)?\s*\d[\d,.]*\s*(?:lpa)\b/g, ' <lpa> ')
+    .replace(/(?:₹|rs\.?)?\s*\d[\d,.]*\s*(?:crores?|cr|lakhs?|lacs?|lac|l|k|thousand)\b/g, ' <amt> ')
+    .replace(/\d[\d,.]*\s*%/g, ' <pct> ').replace(/\d[\d,.]*/g, ' <n> ')
+    .split(/[^a-z0-9<>()]+/).filter((w) => w && !STOP.has(w));
+}
+const pools = new WeakMap();
+/**
+ * The k examples most like the question (word overlap, rare words counting more), from the pool in
+ * data/ask-examples.json; the fixed EXAMPLES when no pool is given. Pure and deterministic.
+ */
+export function pickExamples(question, pool, k = 8) {
+  const list = pool && Array.isArray(pool.examples) && pool.examples.length ? pool.examples : null;
+  if (!list) return EXAMPLES;
+  let idx = pools.get(pool);
+  if (!idx) {
+    const docs = list.map(([q]) => new Set(tokens(q)));
+    const df = new Map(); for (const d of docs) for (const w of d) df.set(w, (df.get(w) || 0) + 1);
+    idx = { docs, idf: (w) => Math.log((docs.length + 1) / ((df.get(w) || 0) + 0.5)) };
+    pools.set(pool, idx);
+  }
+  const want = new Set(tokens(question));
+  const scored = list.map((ex, i) => { let sc = 0; for (const w of want) if (idx.docs[i].has(w)) sc += idx.idf(w); return { ex, sc, i }; });
+  scored.sort((a, b) => b.sc - a.sc || a.i - b.i);
+  // the closest few that share a word, then the best of each kind of reading not yet shown, so the AI always
+  // sees every kind it may answer with, and a question with no look-alike still gets a balanced set
+  const picked = scored.filter((x) => x.sc > 0).slice(0, Math.max(1, k - MODEL_INTENTS.length + 1));
+  for (const kind of MODEL_INTENTS) {
+    if (picked.length >= k) break;
+    if (picked.some((x) => x.ex[1].intent === kind)) continue;
+    const best = scored.find((x) => x.ex[1].intent === kind); if (best) picked.push(best);
+  }
+  for (const x of scored) { if (picked.length >= k) break; if (!picked.includes(x)) picked.push(x); }
+  return picked.slice(0, k).map((x) => x.ex);
+}
+
+export function extractionMessages(question, examples = EXAMPLES) {
   return [
     { role: 'system', content: `You read questions sent to an Indian salary and income-tax website and return JSON only, no other text. You never answer the question and never calculate tax.
 Return exactly this shape:
@@ -407,7 +456,7 @@ Rules:
 - intent "define": they ask what a tax or finance term means; put the term in "term".
 - intent "tool": loans/EMI, SIP, buying a home, a car, retirement, capital gains on selling, budgeting, idle money in a savings account, NPS, comparing job offers, clearing debt, saving for a goal.
 - Otherwise intent "other". Use null for anything not stated. /no_think` },
-    ...EXAMPLES.flatMap(([q, r]) => [{ role: 'user', content: q }, { role: 'assistant', content: JSON.stringify(r) }]),
+    ...examples.flatMap(([q, r]) => [{ role: 'user', content: q }, { role: 'assistant', content: JSON.stringify(r) }]),
     { role: 'user', content: String(question).slice(0, 400) },
   ];
 }
