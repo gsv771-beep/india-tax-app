@@ -457,5 +457,32 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('follow-up: a refusal is not turned into a salary follow-up', followUp(readQuestion('how to hide my bonus from tax', glossary), 'how to hide my bonus from tax', { ctc: 2500000 }).intent === 'refuse');
 }
 
+
+// a conversation on gratuity: the Basic and the years carry from one question to the next
+{
+  const all = { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney };
+  let ctx = null;
+  const turn = (q) => {
+    let i = followUp(readQuestion(q, glossary), q, ctx);
+    const a = answerFor(i, all);
+    if (i.intent === 'topic') { ctx = { ...(ctx || {}), topic: i.topic }; if (i.rule) { ctx.rule = i.rule; if (i.rule === 'gratuity') ctx.gratuity = { ...(i.figures || {}) }; } }
+    else if (i.intent === 'salary') ctx = { ctc: i.ctc };
+    return a.text;
+  };
+  ok('gratuity chat: years alone give the multiplier', /^\*\*For 8 years of service, gratuity is your last monthly Basic \+ DA × 4\.62\*\*/.test(turn('8 years of service last I need to calculate gratuity')));
+  const t2 = turn('135000 basic and 8 years of service');
+  ok('gratuity chat: "135000 basic and 8 years" is the gratuity, without the word', /^\*\*Gratuity: ₹6,23,077\.\*\*/.test(t2) && /Sources as in the first answer/.test(t2) && !/\*\*Source:\*\*/.test(t2), t2.split('\n')[0]);
+  ok('gratuity chat: "and for 12 years?" keeps the Basic', /^\*\*Gratuity: ₹9,34,615\.\*\*/.test(turn('and for 12 years?')));
+  ok('gratuity chat: a new Basic keeps the years', /^\*\*Gratuity: ₹10,38,462\.\*\*/.test(turn('what if basic was 1.5 lakh')));
+  ok('gratuity chat: a salary question moves on', /^On a ₹25 lakh CTC/.test(turn('25 LPA, how much in hand?')));
+  ok('gratuity chat: and the gratuity is not carried into it', !/Gratuity/.test(turn('what about the old regime?')));
+  ctx = null;
+  turn('calculate gratuity');
+  ok('gratuity chat: a Basic alone gives the yearly amount', /each year of service adds ₹46,154/.test(turn('basic 80k')));
+  ok('gratuity chat: then the years give the figure, part year counted', /^\*\*Gratuity: ₹5,07,692\.\*\*.*× 11 years/.test(turn('10 years 7 months')));
+  ok('context: the rule and its figures survive cleaning', JSON.stringify(cleanContext({ rule: 'gratuity', gratuity: { basic: 135000, years: 8 }, topic: 'rule' })) === JSON.stringify({ topic: 'rule', rule: 'gratuity', gratuity: { basic: 135000, years: 8 } }));
+  ok('context: a junk rule is dropped', cleanContext({ rule: '<script>' }) === null);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

@@ -219,7 +219,17 @@ export function gratuityFigures(text) {
 
 /** The answer's opening lines for the figures, or null when the Basic or the years are missing. */
 export function gratuityLines(fig) {
-  if (!fig || !fig.basic || fig.years == null) return null;
+  if (!fig) return null;
+  if (fig.years != null && !fig.basic && fig.years >= 5) {
+    const counted = fig.years + ((fig.months || 0) > 6 ? 1 : 0), x = (15 * counted) / 26;
+    return [`**For ${counted} years of service, gratuity is your last monthly Basic + DA × ${x.toFixed(2)}** (÷ 26 × 15 × ${counted}). On ₹1,00,000 a month that is ${inr(100000 * x)}.`,
+      `Tell me your last monthly Basic + DA, for example “Basic 1.2 lakh”, and I will work out the exact figure and the tax on it. It is tax-free up to ₹20 lakh, in both regimes, if your employer is covered by the Payment of Gratuity Act.`];
+  }
+  if (fig.basic && fig.years == null) {
+    return [`**On ${inr(fig.basic)} Basic + DA a month, each year of service adds ${inr((fig.basic / 26) * 15)} of gratuity**, once you have 5 years.`,
+      'Tell me your years of service, for example “8 years”, and I will work out the figure.'];
+  }
+  if (!fig.basic || fig.years == null) return null;
   const months = fig.months || 0;
   const counted = fig.years + (months > 6 ? 1 : 0);
   const perYear = (fig.basic / 26) * 15;
