@@ -14,7 +14,10 @@ export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ error: 'No database bound.' }, 503);
   await ensureSchema(env.DB);
   const { results } = await env.DB.prepare('SELECT id, ts, name, rating, message, page, public_ok, approved FROM feedback ORDER BY ts DESC LIMIT 500').all();
-  return json({ items: results || [] });
+  // Ask answers reported as not right (kept 90 days by /api/ask-feedback); none until the first report
+  let ask = [];
+  try { ask = (await env.DB.prepare('SELECT id, ts, q, reading, note FROM ask_feedback ORDER BY ts DESC LIMIT 500').all()).results || []; } catch { ask = []; }
+  return json({ items: results || [], ask });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -48,7 +51,17 @@ async function load() {
   const r = await fetch('/api/feedback-admin', { headers: hdr() }); const d = await r.json().catch(() => ({}));
   if (!r.ok) { $('#err').textContent = d.error || ('Error ' + r.status); return; }
   const list = $('#list'); list.innerHTML = '';
-  if (!d.items.length) { list.innerHTML = '<p class="muted">No feedback yet.</p>'; return; }
+  // Ask answers reported as not right: one block to copy and paste for fixing
+  const ask = d.ask || [];
+  const box = document.createElement('div'); box.className = 'card';
+  box.innerHTML = '<strong>Ask: answers reported as not right (' + ask.length + ', last 90 days)</strong>'
+    + (ask.length ? '<p class="muted">Copy this block and paste it to whoever fixes Ask.</p><textarea id="askdump" rows="10" style="width:100%;font:13px/1.4 ui-monospace,monospace" readonly></textarea> <button id="askcopy" class="secondary">Copy</button>' : '<p class="muted">None yet.</p>');
+  list.append(box);
+  if (ask.length) {
+    $('#askdump').value = ask.map((a) => a.ts.slice(0, 10) + ' | ' + a.q + ' | read as ' + (a.reading || '-') + (a.note ? ' | note: ' + a.note : '')).join('\n');
+    $('#askcopy').addEventListener('click', () => { $('#askdump').select(); navigator.clipboard && navigator.clipboard.writeText($('#askdump').value); });
+  }
+  if (!d.items.length) { list.insertAdjacentHTML('beforeend', '<p class="muted">No site feedback yet.</p>'); return; }
   for (const it of d.items) {
     const div = document.createElement('div'); div.className = 'card item ' + (it.approved ? 'on' : 'off');
     div.innerHTML = '<div><strong>' + esc(it.name) + '</strong> <span class="stars">' + (it.rating ? '★'.repeat(it.rating) + '☆'.repeat(5 - it.rating) : '') + '</span><div class="muted">' + esc(it.ts.slice(0, 10)) + ' · ' + esc(it.page || '') + '</div><div class="msg">' + esc(it.message) + '</div><span class="tag ' + (it.public_ok ? '' : 'no') + '">' + (it.public_ok ? 'agreed to be shown' : 'did not tick "show on site"') + '</span><span class="tag">' + (it.approved ? 'showing' : 'hidden') + '</span></div>'
