@@ -18,6 +18,12 @@
  *
  * Nothing about the question is stored: counts only (asks a day, AI readings an hour), no text, no identifiers.
  * Bindings: AI (Workers AI, optional), DB (D1, optional: the caps), ASSETS (the static files).
+ *
+ * Which AI reads the question, in order, each only if set up and each falling through to the next on any error:
+ *   GROQ_API_KEY (secret)  Groq's OpenAI-compatible API; GROQ_MODEL picks the model (default openai/gpt-oss-20b);
+ *                          GROQ_BASE_URL overrides the endpoint (e.g. through an AI Gateway with logging off)
+ *   AI (binding)           Workers AI, ASK_MODEL (default below)
+ *   neither, or both fail  the rules reader
  */
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext } from '../../public/js/ask-engine.js';
@@ -80,6 +86,29 @@ async function runModel(env, model, q) {
   return replyText(await Promise.race([call, timeout]));
 }
 
+export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
+/** Groq's OpenAI-compatible chat completions: the same messages, the reply's text. Throws on any failure. */
+async function runGroq(env, model, q) {
+  const base = String(env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const body = { model, messages: extractionMessages(q), temperature: 0, max_tokens: 600 };
+    if (/gpt-oss/.test(model)) body.reasoning_effort = 'low';
+    const res = await fetch(`${base}/chat/completions`, { method: 'POST', signal: ctl.signal,
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${env.GROQ_API_KEY}` }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(`groq ${res.status}`);
+    return replyText(await res.json());
+  } finally { clearTimeout(timer); }
+}
+/** The readers set up for this deployment, in the order they are tried. */
+function readers(env) {
+  const out = [];
+  if (env.GROQ_API_KEY) { const m = env.GROQ_MODEL || DEFAULT_GROQ_MODEL; out.push({ label: `groq:${m}`, run: (q) => runGroq(env, m, q) }); }
+  if (env.AI) { const m = env.ASK_MODEL || DEFAULT_MODEL; out.push({ label: m, run: (q) => runModel(env, m, q) }); }
+  return out;
+}
+
 export async function onRequestPost({ request, env }) {
   let body; try { body = await request.json(); } catch { return json({ error: 'Invalid JSON body.' }, 400); }
   const q = String((body && body.q) || '').replace(/\s+/g, ' ').trim();
@@ -95,20 +124,25 @@ export async function onRequestPost({ request, env }) {
   const d = await data(env, request.url);
   const { glossary } = d;
   const context = cleanContext(body.context);
-  const model = env.ASK_MODEL || DEFAULT_MODEL;
+  const tried = readers(env);
+  let model = null;
   const dayCap = capOf(env.ASK_DAILY_CAP, 1000), hourCap = capOf(env.ASK_HOURLY_CAP, 200);
 
   let intent = null, via = 'rules';
   const used = env.DB ? await usedSoFar(env.DB, now) : null;
-  const aiAllowed = env.AI && dayCap > 0 && hourCap > 0
+  const aiAllowed = tried.length && dayCap > 0 && hourCap > 0
     && (!me || me.ai.length < MAX_AI)
     && (!used || (used.day < dayCap && used.hour < hourCap));
   if (aiAllowed) {
     if (me) me.ai.push(now);
-    try {
-      const got = fromModel(await runModel(env, model, q), q, glossary);
-      if (got) { via = got.via || 'model'; delete got.via; intent = got; }
-    } catch { /* slow or down: the rules answer */ }
+    // the first reader that answers; a slow or failed one hands over to the next, and then to the rules
+    for (const r of tried) {
+      try {
+        const got = fromModel(await r.run(q), q, glossary);
+        if (got) { via = got.via || 'model'; delete got.via; intent = got; model = r.label; }
+        break;
+      } catch { /* next reader */ }
+    }
     if (env.DB) { try { await countReading(env.DB, now); } catch { /* the count is not worth failing for */ } }
   }
   if (!intent) intent = readQuestion(q, glossary);
