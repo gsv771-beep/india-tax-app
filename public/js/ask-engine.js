@@ -197,8 +197,12 @@ export function cleanContext(c) {
   const num = (v, lo, hi) => (Number.isFinite(+v) && +v >= lo && +v <= hi ? Math.round(+v) : null);
   const ctc = num(c.ctc, 100000, 500000000);
   const topic = TOPIC_IDS.includes(c.topic) ? c.topic : null;
-  if (ctc == null) return topic ? { topic } : null;
-  const out = { ctc };
+  // the rule a conversation is on (gratuity), with the figures said for it so far
+  const rule = typeof c.rule === 'string' && /^[a-z_]{3,40}$/.test(c.rule) ? c.rule : null;
+  const g = c.gratuity && typeof c.gratuity === 'object' ? { basic: num(c.gratuity.basic, 1000, 10000000), years: num(c.gratuity.years, 0, 60), months: num(c.gratuity.months, 0, 11) } : null;
+  const ruleBits = rule ? { rule, ...(rule === 'gratuity' && g ? { gratuity: Object.fromEntries(Object.entries(g).filter(([, v]) => v != null)) } : {}) } : {};
+  if (ctc == null) return topic || rule ? { ...(topic ? { topic } : {}), ...ruleBits } : null;
+  const out = { ctc, ...ruleBits };
   if (topic) out.topic = topic;
   const bonus = num(c.bonus, 1, ctc); if (bonus) { out.bonus = bonus; out.bonus_on_top = c.bonus_on_top === true; }
   const nps = num(c.employer_nps_pct, 1, 30); if (nps) out.employer_nps_pct = nps;
@@ -215,6 +219,15 @@ const FOLLOW = /regime|\bold\b|\bnew\b|hike|increment|raise|appraisal|\bnps\b|80
 export function followUp(reading, question, context) {
   const ctx = cleanContext(context);
   if (!ctx || !reading) return reading;
+  // on gratuity, a Basic or a length of service said next ("135000 basic and 8 years") is for it, with what was said before
+  if (ctx.rule === 'gratuity' && (['clarify', 'other'].includes(reading.intent) || (reading.intent === 'topic' && reading.rule === 'gratuity'))) {
+    const now = gratuityFigures(question), before = ctx.gratuity || {};
+    if (now.basic != null || now.years != null || reading.rule === 'gratuity') {
+      const figures = { ...before, ...Object.fromEntries(Object.entries(now).filter(([, v]) => v != null)) };
+      if (now.years != null && now.months == null) delete figures.months;
+      return { intent: 'topic', topic: 'rule', rule: 'gratuity', figures, follow: true };
+    }
+  }
   if (KINDS.includes(reading.intent)) return reading;
   // "20 lakh" right after "how to save tax?" is asking for that, priced: the topic sets the focus
   if (reading.intent === 'salary' && reading.ctc) {
@@ -501,6 +514,8 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
   if (i.intent === 'topic') {
     const worked = i.rule === 'gratuity' && i.figures ? gratuityLines(i.figures) : null;
     const t = answerTopic(i.topic, { rates, deductions, capgains, rules, rule: i.rule, asked: i.deductions || [], worked });
+    // a follow-up on the same rule ("and for 12 years?"): the figure, without the sources the first answer gave
+    if (t && i.follow && i.rule) { t.text = t.text.split('\n').filter((l) => !l.startsWith('**Source:**') && !l.startsWith('_')).join('\n') + '\n_Sources as in the first answer above._'; t.links = []; }
     // HRA in one of the four cities the FY 2026-27 metro list would add: what the site counts today
     if (t && i.topic === 'deduction_in_regime' && /bengaluru|bangalore|hyderabad|pune|ahmedabad/.test(i.city || '') && (i.deductions && i.deductions.length ? i.deductions : ['HRA']).includes('HRA')) {
       const name = i.city === 'bangalore' ? 'Bengaluru' : i.city[0].toUpperCase() + i.city.slice(1);

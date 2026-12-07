@@ -63,8 +63,12 @@ export function initAsk() {
       const i = r.intent;
       if (res.ok && i && i.intent === 'salary' && i.ctc) context = { ctc: i.ctc, bonus: i.bonus, bonus_on_top: i.bonus_on_top, employer_nps_pct: i.employer_nps_pct, rent_monthly: i.rent_monthly };
       // a general answer ("how to save tax?") asks for a CTC: the topic goes with the next question
-      if (res.ok && i && i.intent === 'topic') context = { ...(context || {}), topic: i.topic };
-      else if (res.ok && i && i.intent === 'salary' && context) delete context.topic;
+      if (res.ok && i && i.intent === 'topic') {
+        context = { ...(context || {}), topic: i.topic };
+        // a rule's own figures (gratuity: Basic and years) go with the next question, so "and for 10 years?" works
+        if (i.rule) { context.rule = i.rule; if (i.rule === 'gratuity') context.gratuity = { ...(i.figures || {}) }; }
+        else { delete context.rule; delete context.gratuity; }
+      } else if (res.ok && i && i.intent === 'salary' && context) { delete context.topic; delete context.rule; delete context.gratuity; }
     } catch {
       body = el('p', { class: 'muted' }, 'Could not reach the server. Check your connection and try again.');
     }
