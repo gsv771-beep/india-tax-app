@@ -523,5 +523,36 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('context: an empty figure is not a zero', !('expenses' in (cleanContext({ last: { intent: 'business', receipts: 6500000, expenses: null } }).last)));
 }
 
+
+// Groq first, then Workers AI, then the rules: each reader falls through to the next on any failure
+{
+  _resetLimits();
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData, '/data/loan_policy.json': loanPolicy, '/data/car_charges.json': carCharges, '/data/idle_money.json': idleMoney };
+  const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
+  const post = (q, env) => askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify({ q }) }), env });
+  const realFetch = globalThis.fetch;
+  let sent = null;
+  const groq = (status, content) => async (url, init) => { sent = { url, init, body: JSON.parse(init.body) }; return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status }); };
+  try {
+    globalThis.fetch = groq(200, '{"intent":"salary","ctc":2500000,"focus":"inhand"}');
+    let r = await (await post('25 LPA, how much in hand?', { ASSETS, GROQ_API_KEY: 'test-key' })).json();
+    ok('groq: reads the question; the engine answers', r.via === 'model' && r.model === 'groq:openai/gpt-oss-20b' && r.intent.ctc === 2500000 && /₹1,68,983/.test(r.answer.text), JSON.stringify(r).slice(0, 140));
+    ok('groq: the key goes in the header, never the body; low reasoning; same messages', sent.url === 'https://api.groq.com/openai/v1/chat/completions' && sent.init.headers.authorization === 'Bearer test-key' && !JSON.stringify(sent.body).includes('test-key') && sent.body.reasoning_effort === 'low' && sent.body.temperature === 0 && sent.body.messages[0].role === 'system');
+    globalThis.fetch = groq(200, '{"intent":"salary","ctc":250000}');
+    r = await (await post('25 LPA, how much in hand?', { ASSETS, GROQ_API_KEY: 'k' })).json();
+    ok('groq: a misread figure is still caught by the guard', r.via === 'rules' && r.intent.ctc === 2500000);
+    globalThis.fetch = groq(429, 'rate limited');
+    r = await (await post('25 LPA, how much in hand?', { ASSETS, GROQ_API_KEY: 'k', AI: { run: async () => ({ response: '{"intent":"salary","ctc":2500000,"focus":"inhand"}' }) } })).json();
+    ok('groq down: Workers AI reads it instead', r.via === 'model' && r.model === '@cf/google/gemma-4-26b-a4b-it');
+    r = await (await post('25 LPA, how much in hand?', { ASSETS, GROQ_API_KEY: 'k', AI: { run: async () => { throw new Error('4006'); } } })).json();
+    ok('both down: the rules answer', r.via === 'rules' && r.intent.ctc === 2500000 && r.model === null);
+    globalThis.fetch = groq(200, '{"intent":"salary","ctc":2500000}');
+    r = await (await post('25 LPA, how much in hand?', { ASSETS, GROQ_API_KEY: 'k', GROQ_MODEL: 'llama-3.1-8b-instant', GROQ_BASE_URL: 'https://gateway.example/v1/' })).json();
+    ok('groq: model and endpoint can be set; no reasoning field for a non-reasoning model', sent.url === 'https://gateway.example/v1/chat/completions' && sent.body.model === 'llama-3.1-8b-instant' && !('reasoning_effort' in sent.body) && r.model === 'groq:llama-3.1-8b-instant');
+    r = await (await post('25 LPA, how much in hand?', { ASSETS, GROQ_API_KEY: 'k', ASK_DAILY_CAP: '0' })).json();
+    ok('groq: a daily cap of 0 turns every AI off', r.via === 'rules');
+  } finally { globalThis.fetch = realFetch; }
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);
