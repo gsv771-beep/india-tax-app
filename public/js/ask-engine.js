@@ -201,13 +201,83 @@ export function cleanContext(c) {
   const rule = typeof c.rule === 'string' && /^[a-z_]{3,40}$/.test(c.rule) ? c.rule : null;
   const g = c.gratuity && typeof c.gratuity === 'object' ? { basic: num(c.gratuity.basic, 1000, 10000000), years: num(c.gratuity.years, 0, 60), months: num(c.gratuity.months, 0, 11) } : null;
   const ruleBits = rule ? { rule, ...(rule === 'gratuity' && g ? { gratuity: Object.fromEntries(Object.entries(g).filter(([, v]) => v != null)) } : {}) } : {};
-  if (ctc == null) return topic || rule ? { ...(topic ? { topic } : {}), ...ruleBits } : null;
+  const last = cleanLast(c.last);
+  if (ctc == null) return topic || rule || last ? { ...(topic ? { topic } : {}), ...ruleBits, ...(last ? { last } : {}) } : null;
   const out = { ctc, ...ruleBits };
   if (topic) out.topic = topic;
   const bonus = num(c.bonus, 1, ctc); if (bonus) { out.bonus = bonus; out.bonus_on_top = c.bonus_on_top === true; }
   const nps = num(c.employer_nps_pct, 1, 30); if (nps) out.employer_nps_pct = nps;
   const rent = num(c.rent_monthly, 1, 2000000); if (rent) out.rent_monthly = rent;
   return out;
+}
+
+// ---------------------------------------------------------------- the last calculation, for "and at 9%?"
+const LAST_KINDS = ['tool', 'gains', 'taxable', 'business'];
+const FIG_KEYS = ['price', 'loan', 'down', 'rent', 'ratePct', 'years', 'corpus', 'expenses', 'age', 'amount', 'sip'];
+/** The last calculation as the browser sends it back: its kind and its figures, each a number in range. */
+function cleanLast(l) {
+  if (!l || typeof l !== 'object' || !LAST_KINDS.includes(l.intent)) return null;
+  const n = (v, hi = 1e11) => (v != null && v !== '' && Number.isFinite(+v) && +v >= 0 && +v <= hi ? +v : null);
+  const out = { intent: l.intent };
+  if (l.intent === 'tool') {
+    if (!TOOLS[l.tool]) return null;
+    out.tool = l.tool;
+    const f = {}, fs = (l.figures && typeof l.figures === 'object') ? l.figures : {};
+    for (const k of FIG_KEYS) if (n(fs[k]) != null) f[k] = n(fs[k]);
+    f.salary = {};
+    if (fs.salary && typeof fs.salary === 'object') for (const k of ['monthly', 'annual']) if (n(fs.salary[k]) != null) f.salary[k] = n(fs.salary[k]);
+    out.figures = f;
+  } else {
+    for (const k of ['gain', 'salary', 'income', 'receipts', 'expenses', 'cashPct']) if (n(l[k]) != null) out[k] = n(l[k]);
+    if (['long', 'short'].includes(l.term)) out.term = l.term;
+    if (['new', 'old'].includes(l.regime)) out.regime = l.regime;
+    if (['profession', 'business'].includes(l.kind)) out.kind = l.kind;
+    if (['listed', 'unlisted', 'unknown'].includes(l.profession)) out.profession = l.profession;
+  }
+  return out;
+}
+// the figure a bare "60 lakh" changes, for each calculation
+const PRIMARY = { emi: 'loan', home: 'price', car: 'price', retirement: 'corpus', 'idle-money': 'corpus', sip: 'sip', goal: 'amount' };
+
+/** Whether a question continues the last calculation: it changes a figure, and does not start something else. */
+function continuesLast(reading, q, last) {
+  const s = q.toLowerCase(), words = s.split(/\s+/).filter(Boolean).length;
+  // "and …", "what if …": said as a change to what came before
+  const marked = /^(and|what if|what about|if|but|instead|make it|now|then|with)\b/.test(s.trim());
+  const short = words <= 4;
+  if (['topic', 'refuse', 'scope', 'explain', 'ctc_for_inhand'].includes(reading.intent)) return false;
+  if (reading.intent === 'define' && !short) return false;
+  // a different calculator named outright starts over; "what if expenses are 1.2 lakh" after a retirement question does not
+  if (reading.intent === 'tool' && reading.tool !== last.tool && !(marked && ['budget', 'goal', 'idle-money'].includes(reading.tool))) return false;
+  // a salary said as a change to a loan, a flat or a car ("and if salary is 2.5 lakh") is that calculation's
+  if (reading.intent === 'salary' && /salary|ctc|\blpa\b|package|in.?hand|take.?home/.test(s) && !(marked && last.intent === 'tool' && ['home', 'car', 'emi'].includes(last.tool))) return false;
+  if (['gains', 'taxable', 'business'].includes(reading.intent) && reading.intent !== last.intent) return false;
+  const changes = amountsIn(q).length || percentsIn(q).length || /\d+\s*(years?|yrs?|months?)\b/.test(s) || /short.?term|long.?term|\bold\b|\bnew\b|\bcash\b|digital|upi|diesel|petrol/.test(s);
+  return !!changes && (words <= 14 || marked || /what if|what about|and if|instead|make it|change|\bat \d/.test(s));
+}
+/** The last calculation, with what the question changes. */
+function continueLast(last, q) {
+  const s = q.toLowerCase(), amts = amountsIn(q);
+  if (last.intent === 'tool') {
+    const f = figuresIn(q), now = {};
+    for (const k of FIG_KEYS) if (f[k] != null) now[k] = f[k];
+    // a bare figure is the one this calculation turns on ("make it 60 lakh"); for retirement a monthly one is the spending
+    if (now.amount != null && Object.keys(now).filter((k) => !['amount', 'ratePct', 'years', 'age'].includes(k)).length === 0 && PRIMARY[last.tool]) {
+      const key = last.tool === 'retirement' && amts[0] && amts[0].monthly ? 'expenses' : PRIMARY[last.tool];
+      now[key] = now.amount; if (key !== 'amount') delete now.amount;
+    }
+    if (now.loan != null && last.figures.down != null) delete last.figures.down;
+    return { intent: 'tool', tool: last.tool, figures: { ...last.figures, ...now, salary: { ...(last.figures.salary || {}), ...(f.salary || {}) } }, follow: true };
+  }
+  const r = { ...last, follow: true };
+  const term = /short.?term|less than (a|one|1) year/.test(s) ? 'short' : /long.?term|more than (a|one|1) year|over (a|one|1) year/.test(s) ? 'long' : null;
+  if (last.intent === 'gains') { if (amts[0]) r.gain = amts[0].value; if (term) r.term = term; }
+  if (last.intent === 'taxable') { if (amts[0]) r.income = amts[0].value; if (/\bold\b/.test(s)) r.regime = 'old'; else if (/\bnew\b/.test(s)) r.regime = 'new'; }
+  if (last.intent === 'business') {
+    for (const a of amts) { if (/expense|cost/.test(s)) r.expenses = a.value; else r.receipts = a.value; }
+    const cash = s.match(/(\d{1,3})\s*%\s*(in )?cash/); if (cash) r.cashPct = +cash[1]; else if (/(all|fully|entirely) (digital|upi|online)|no cash/.test(s)) r.cashPct = 0;
+  }
+  return r;
 }
 
 const FOLLOW = /regime|\bold\b|\bnew\b|hike|increment|raise|appraisal|\bnps\b|80ccd|\brent\b|\bhra\b|\btax|in.?hand|take.?home|month|lower|reduce|save|saving|\bcut\b|surcharge|relief|bonus|\bthat\b|\bit\b|what about|what if|and if|\bthen\b|instead/;
@@ -228,6 +298,7 @@ export function followUp(reading, question, context) {
       return { intent: 'topic', topic: 'rule', rule: 'gratuity', figures, follow: true };
     }
   }
+  if (ctx.last && continuesLast(reading, String(question || ''), ctx.last)) return continueLast(ctx.last, String(question || ''));
   if (KINDS.includes(reading.intent)) return reading;
   // "20 lakh" right after "how to save tax?" is asking for that, priced: the topic sets the focus
   if (reading.intent === 'salary' && reading.ctc) {
