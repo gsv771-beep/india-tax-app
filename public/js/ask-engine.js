@@ -123,8 +123,8 @@ export function readQuestion(question, glossary) {
   }
   // the CTC to ask for, for a take-home
   // asking for the CTC a take-home needs, in English or Hinglish ("kitna CTC hona chahiye", "ctc kitna mangu")
-  const askCtc = /ctc.{0,20}(for|to get|needed|would be|is that|will be)|how much ctc|what (would be |would |will be )?(my |the )?ctc|ke liye ctc|ctc (needed|required)|kitn[aie] ctc|ctc kitn[aie]|ctc (hona|chahiye|mang|maang|bole|bolu|lu\b|loon)|(which|what|kya) ctc|ctc should i|ctc do i need/;
-  if (!monthly.length && amounts.length && has(/in.?hand|take.?home/, s) && has(askCtc, s) && !has(/\blpa\b|\bctc (is|of)\b/, s)) return { intent: 'ctc_for_inhand', monthly: amounts[0].value };
+  const askCtc = /ctc.{0,20}(for|to get|needed|would be|is that|will be)|how much ctc|what (would be |would |will be )?(my |the )?ctc|ke liye ctc|ctc (needed|required)|kitn[aie] ctc|ctc kitn[aie]|ctc (hona|chahiye|mang|maang|bole|bolu|lu\b|loon)|(which|what|kya) ctc|ctc kya|ctc should i|ctc do i need/;
+  if (!monthly.length && amounts.length && has(/in.?hand|take.?home|haath (me|mein|mai)|hath (me|mein)/, s) && has(askCtc, s) && !has(/\blpa\b|\bctc (is|of)\b/, s)) return { intent: 'ctc_for_inhand', monthly: amounts[0].value };
   if (monthly.length && (has(/(want|need|expect|target|ask for|should i ask|negotiat|to get).{0,40}(in.?hand|take.?home|salary|month)/, s) || has(askCtc, s))) {
     return { intent: 'ctc_for_inhand', monthly: monthly[0].value };
   }
@@ -142,15 +142,17 @@ export function readQuestion(question, glossary) {
     if (ctcLike.length >= 2 && has(bonusWord, s)) {
       const sorted = [...ctcLike].sort((a, b) => b.value - a.value);
       r.ctc = sorted[0].value; r.bonus = sorted[1].value;
-      r.bonus_on_top = has(/on top|above|over and above|extra|additional|joining|sign.?on|\+/, s) && !has(/\bfixed\b/, s);
+      // a joining or sign-on bonus is paid once, on top, whatever else is said; "fixed + variable" is the CTC split in two
+      const once = has(/joining|sign.?on|one.?time/, s);
+      r.bonus_on_top = once || (has(/on top|above|over and above|extra|additional|\+/, s) && !has(/\bfixed\b/, s));
       // "22 LPA fixed + 3 LPA variable": the CTC is the two together, the variable inside it
-      if (has(/\bfixed\b/, s)) r.ctc = sorted[0].value + sorted[1].value;
+      if (has(/\bfixed\b/, s) && !once) r.ctc = sorted[0].value + sorted[1].value;
     } else r.ctc = ctcLike.length ? Math.max(...ctcLike.map((a) => a.value)) : monthly[0].value * 12;
     const nps = pcts.find((p) => /nps|80ccd/.test(p.near)); if (nps) r.employer_nps_pct = nps.value;
     const hike = pcts.find((p) => /hike|increment|raise|appraisal|badh/.test(p.near)); if (hike) r.hike_pct = hike.value;
     const rent = has(/rent/, s) ? (monthly.find((x) => x.value < 2000000) || amounts.find((x) => x.value < 500000 && x.value !== r.ctc)) : null; if (rent) r.rent_monthly = rent.value;
     // how to lower it comes first: its answer carries the surcharge and the relief too
-    r.focus = has(/lower|reduce|save|saving|cut|minimi[sz]e|options? left|any options|bring down|avoid/, s) ? 'lower'
+    r.focus = has(/lower|reduce|save|saving|\bcut\b|minimi[sz]e|options? left|any options|bring down|avoid|bacha|tareek|kam (kar|ho)/, s) ? 'lower'
       : has(/\brelief\b/, s) ? 'relief'
       : has(/surcharge/, s) ? 'surcharge'
       : r.hike_pct || has(/hike|increment|raise|appraisal/, s) ? 'hike'
@@ -165,8 +167,9 @@ export function readQuestion(question, glossary) {
   const topic = topicFor(s);
   if (topic) return topic === 'deduction_in_regime' ? { intent: 'topic', topic, deductions: deductionsAsked(s), city: cityIn(s) } : topic === 'rule' ? { intent: 'topic', topic, rule: ruleFor(s) } : { intent: 'topic', topic };
   // a term to explain: only when it is asked as one
-  const term = findTerm(s, glossary);
-  if (term && has(/what is|what's|what are|whats|what does|meaning|\bmean\b|define|explain|tell me about|how does|^\W*\S+(?:\s+\S+){0,2}\W*$/, s)) return { intent: 'define', term };
+  // "80ccd2", "80 ccd 1b": the section as the glossary names it
+  const term = findTerm(s.replace(/80\s*ccd\s*\(?(1b|1|2)\)?/g, '80ccd($1)'), glossary);
+  if (term && has(/what is|what's|what are|whats|wh?at? is|wats|what does|meaning|\bmean\b|define|explain|tell me about|how does|^\W*\S+(?:\s+\S+){0,2}\W*$/, s)) return { intent: 'define', term };
   if (tool) return { intent: 'tool', tool, figures: figuresIn(q) };
   if (yearly.length && !salaryWords && !taxWords) return { intent: 'clarify', why: 'what', value: yearly[0].value };
   return out;

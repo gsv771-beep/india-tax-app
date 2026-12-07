@@ -28,6 +28,7 @@
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext } from '../../public/js/ask-engine.js';
 import { figuresIn } from '../../public/js/ask-calc.js';
+import { KINDS } from '../../public/js/ask-kinds.js';
 
 // chosen on tools/ask-eval.mjs, Dec 2026: as accurate as any on Workers AI, 6 neurons a question (~1,600 a day free)
 export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
@@ -130,8 +131,12 @@ export async function onRequestPost({ request, env }) {
   const dayCap = capOf(env.ASK_DAILY_CAP, 1000), hourCap = capOf(env.ASK_HOURLY_CAP, 200);
 
   let intent = null, via = 'rules';
+  // where fromModel would keep the rules' reading anyway (a sourced rule, a gain, a taxable income, a refusal, a
+  // follow-up on the last calculation), the AI is not asked: it saves the free quota for questions it can help with
+  const ruled = readQuestion(q, glossary), ruledNext = followUp(ruled, q, context);
+  const rulesDecide = ruled.topic === 'rule' || KINDS.includes(ruled.intent) || !!(ruledNext && ruledNext.follow && ruledNext !== ruled);
   const used = env.DB ? await usedSoFar(env.DB, now) : null;
-  const aiAllowed = tried.length && dayCap > 0 && hourCap > 0
+  const aiAllowed = tried.length && !rulesDecide && dayCap > 0 && hourCap > 0
     && (!me || me.ai.length < MAX_AI)
     && (!used || (used.day < dayCap && used.hour < hourCap));
   if (aiAllowed) {
@@ -154,5 +159,5 @@ export async function onRequestPost({ request, env }) {
   if (intent.intent === 'tool' && !intent.figures) intent.figures = figuresIn(q);
 
   const answer = answerFor(intent, d);
-  return json({ answer, intent, via, model: via === 'model' ? model : null, ai: tried.length ? (aiNote.length ? aiNote : ['ok']) : ['off'] });
+  return json({ answer, intent, via, model: via === 'model' ? model : null, ai: !tried.length ? ['off'] : rulesDecide ? ['not-needed'] : !aiAllowed ? ['capped'] : aiNote.length ? aiNote : ['ok'] });
 }
