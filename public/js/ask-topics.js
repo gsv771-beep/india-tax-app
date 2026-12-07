@@ -23,6 +23,7 @@ const link = (href, label) => ({ href, label });
 
 // questions answered from rules.json (a sourced rule), by the rule's id
 const RULE_WORDS = [
+  [/\bgratuity\b|\bgratuty\b|\bgraduity\b/, 'gratuity'],
   [/\btenants?\b.{0,60}\b(owner|ownership|own it|claim)|adverse possession|(own|owner).{0,40}\b(staying|living|occupying)\b.{0,30}\b(years?|long)/, 'adverse_possession_tenant'],
   [/(\bus\b|u\.s\.|america|american|united states|us stocks?|us shares?).{0,60}\b(estate|inherit\w*|die|dies|death|heirs?)\b|(estate|inheritance) tax.{0,40}(\bus\b|u\.s\.|america|united states|us stocks?)|\b706.?na\b|us estate tax/, 'us_estate_tax'],
   [/\b(nri|non.?resident|oci)\b.{0,60}\b(rent|tenant|landlord)\b|\b(rent|tenant|landlord)\b.{0,60}\b(nri|non.?resident|abroad|outside india)\b/, 'nri_rent'],
@@ -93,7 +94,7 @@ function npsExample(rates, ctc = 2000000) {
   return a && b && !a.error && !b.error ? { ctc, saved: b.tax.new - a.tax.new } : null;
 }
 
-export function answerTopic(id, { rates, deductions, capgains, rules, rule, asked = [] } = {}) {
+export function answerTopic(id, { rates, deductions, capgains, rules, rule, asked = [], worked = null } = {}) {
   const std = rates.standard_deductions.salary, reb = rates.rebate;
   const calc = link('/?ctc=', 'Open the calculator');
   const lines = [];
@@ -104,12 +105,15 @@ export function answerTopic(id, { rates, deductions, capgains, rules, rule, aske
     const hosts = rules._meta?.official_hosts || [];
     const official = (u) => { try { const h = new URL(u).hostname; return u.startsWith('https://') && hosts.some((o) => h === o || h.endsWith(`.${o}`)); } catch { return false; } };
     const src = (r.sources || []).filter((x) => official(x.url));
-    for (const l of r.answer) lines.push(l);
+    // a rule worked out for the figures in the question (gratuity on a Basic) leads with the figure instead
+    for (const l of worked || r.answer) lines.push(l);
     const d = (iso) => iso.split('-').reverse().join('.');
     const item = (t) => t.replace(/Table:? Sl\. ?No\. ?/g, 'Table item ');
     // the Act's sections on one line; a judgment, an order, a regulator's page or a bill each on its own
     const acts = src.filter((x) => x.kind === 'statute');
-    if (acts.length) lines.push(`**Source:** ${acts[0].title.replace(/, as enacted$/, '')}: ${[...new Set(acts.map((x) => item(x.citation)))].join(', ')}.`);
+    const short = (t) => t.replace(/ \(Act \d+ of \d+\)/, '').replace(/, as enacted$/, '');
+    const titles = [...new Set(acts.map((x) => x.title))];
+    if (titles.length) lines.push(`**Source:** ${titles.map((t) => `${short(t)}: ${[...new Set(acts.filter((x) => x.title === t).map((x) => item(x.citation)))].join(', ')}`).join('; ')}.`);
     for (const x of src.filter((y) => y.kind !== 'statute')) {
       lines.push(x.kind === 'judgment' || x.kind === 'tribunal order'
         ? `**Source:** ${x.court}, *${x.title}*, ${x.citation} (${d(x.date)}), para ${x.paras}. It ${x.binding}.`
@@ -117,7 +121,7 @@ export function answerTopic(id, { rates, deductions, capgains, rules, rule, aske
     }
     lines.push(`_${rules._meta?.disclaimer || 'General information, not legal advice.'}_`);
     const label = (x) => x.kind === 'judgment' ? `Read the judgment (${x.citation})` : x.kind === 'tribunal order' ? 'Read the tribunal order'
-      : x.kind === 'statute' ? 'The Act, section by section' : x.kind === 'bill' ? 'The Finance Bill 2026' : x.court === 'US Internal Revenue Service' ? 'The IRS page' : `${x.court.replace('Reserve Bank of India', 'RBI')} FAQ`;
+      : x.kind === 'statute' ? (titles.length > 1 ? short(x.title) : 'The Act, section by section') : x.kind === 'bill' ? 'The Finance Bill 2026' : x.court === 'US Internal Revenue Service' ? 'The IRS page' : `${x.court.replace('Reserve Bank of India', 'RBI')} FAQ`;
     const seen = new Set(), links = [];
     for (const x of src) if (!seen.has(x.url)) { seen.add(x.url); links.push({ href: x.url, label: label(x), external: true }); }
     return { kind: 'rule', topic: id, rule: r.id, text: lines.join('\n'), links: links.slice(0, 4) };

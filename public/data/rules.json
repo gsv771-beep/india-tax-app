@@ -486,6 +486,103 @@
           "read_at_source_on": "2026-12-06"
         }
       ]
+    },
+    {
+      "id": "gratuity",
+      "question": "How is gratuity calculated, and is it taxed?",
+      "answer": [
+        "**15 days' wages for every year of service, once you have 5 years.** Gratuity = last monthly Basic + DA ÷ 26 × 15 × years of service. A part year of more than six months counts as a full year; six months or less does not.",
+        "**It is due when you leave after 5 years of continuous service**: on retirement, resignation, death or disablement. On death or disablement the 5 years are not needed.",
+        "**Tax-free up to ₹20 lakh, in both regimes.** Gratuity paid under the Payment of Gratuity Act is tax-free up to what the Act's formula gives, and the Act caps it at ₹20 lakh. If your employer is not covered by the Act, the tax-free part is the least of: the gratuity paid, ₹20 lakh over your whole working life, and half a month's average salary (last ten months, Basic + DA) for each completed year. Government employees' gratuity is fully tax-free.",
+        "The Code on Social Security, 2020 (s.53) keeps the same 15 days and 5 years, and adds fixed-term employees, paid pro rata without the 5-year wait.",
+        "Tell me your last monthly Basic + DA and your years of service, and I will work out the figure."
+      ],
+      "sources": [
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Payment of Gratuity Act, 1972",
+          "case_no": "",
+          "citation": "s.4(1)",
+          "date": "1972-08-21",
+          "bench": "",
+          "paras": "4(1)",
+          "quote": "Gratuity shall be payable to an employee on the termination of his employment after he has rendered continuous service for not less than five years,- (a) on his superannuation, or (b) on his retirement or resignation, or (c) on his death or disablement due to accident or disease: Provided that the completion of continuous service of five years shall not be necessary where the termination of the employment of any employee is due to death or disablement",
+          "url": "https://indiankanoon.org/doc/1934248/",
+          "read_at_source_on": "2026-12-07"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Payment of Gratuity Act, 1972",
+          "case_no": "",
+          "citation": "s.4(2), 4(3)",
+          "date": "1972-08-21",
+          "bench": "",
+          "paras": "4(2), 4(3)",
+          "quote": "For every completed year of service or part thereof in excess of six months, the employer shall pay gratuity to an employee at the rate of fifteen days' wages based on the rate of wages last drawn by the employee concerned ... Explanation .-In the case of a monthly rated employee, the fifteen days' wages shall be calculated by dividing the monthly rate of wages last drawn by him by twenty-six and multiplying the quotient by fifteen. (3) The amount of gratuity payable to an employee shall not exceed such amount as may be notified by the Central Government from time to time.",
+          "url": "https://indiankanoon.org/doc/1934248/",
+          "read_at_source_on": "2026-12-07"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.19(1) Table Sl. No. 5, 6; s.19(2)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "19(1) Table Sl. No. 5, 6",
+          "quote": "5.Gratuity received under the Payment of Gratuity Act, 1972 (39 of 1972).Amount received, as restricted to the amount calculated as per the provisions of section 4(2) and (3) of the said Act. 6.Any other gratuity received by an employee— ... Amount being minimum of—(a) actual gratuity received;(b) amount specified by the Central Government, by notification, having regard to the limit applicable in this behalf to the employees of the Central Government; and(c) half month's salary for each completed year of service ... A = average salary for ten months immediately preceding the month when any such event occurs",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-07"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Income-tax Act, 2025 (Act 30 of 2025), as enacted",
+          "case_no": "",
+          "citation": "s.202(2)(a)",
+          "date": "2025-08-21",
+          "bench": "",
+          "paras": "202(2)(a)",
+          "quote": "For the purposes of sub-section (1), the total income of the assessee shall be computed—(a)without any exemption or deduction under––(i)Schedule III (Table: Sl. No. 5 or 6 or 7 or 8 or 11 or 17);(ii)Schedule III (Table: Sl. No. 12 or 13) (other than those as may be prescribed for this purpose);(iii)section 144;(iv)section 19(1) (Table: Sl. No. 1);",
+          "url": "https://indiankanoon.org/doc/23042319/",
+          "read_at_source_on": "2026-12-07"
+        },
+        {
+          "kind": "statute",
+          "court": "Parliament of India",
+          "binding": "is the law",
+          "title": "Code on Social Security, 2020",
+          "case_no": "",
+          "citation": "s.53(1), 53(2)",
+          "date": "2020-09-28",
+          "bench": "",
+          "paras": "53(1), 53(2)",
+          "quote": "(d) on termination of his contract period under fixed term employment ... Provided further that the completion of continuous service of five years shall not be necessary where the termination of the employment of any employee is due to death or disablement or expiration of fixed term employment ... Provided also that in the case of an employee employed on fixed term employment or a deceased employee, the employer shall pay gratuity on pro rata basis.",
+          "url": "https://indiankanoon.org/doc/37077486/",
+          "read_at_source_on": "2026-12-07"
+        },
+        {
+          "kind": "judgment",
+          "court": "Madras High Court",
+          "binding": "binds courts in Tamil Nadu and Puducherry; elsewhere it is persuasive",
+          "title": "G. Srinivasan v. Union of India",
+          "case_no": "W.P. No. 33725 of 2019",
+          "citation": "W.P. No. 33725 of 2019",
+          "date": "2020-12-01",
+          "bench": "A.P. Sahi CJ, Senthilkumar Ramamoorthy J",
+          "paras": "3",
+          "quote": "Subsequently, by Notification S.O.1419 (E), Section 4(3) of the Payment of Gratuity Act was amended and the maximum amount of gratuity payable to an employee was fixed at Rs.20 lakhs. Notification S.O.1419 (E) expressly stipulates that the amendment to Section 4(3) of the Payment of Gratuity Act comes into force on 29.03.2018. Likewise, by Notification S.O. 1213 (E), Section 10(10)(iii) of the Income Tax Act was amended whereby the exemption limit in respect of gratuity was fixed at Rs.20 lakhs with effect from 29.03.2018.",
+          "url": "https://indiankanoon.org/doc/32133523/",
+          "read_at_source_on": "2026-12-07"
+        }
+      ]
     }
   ]
 }

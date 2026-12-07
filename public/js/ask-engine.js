@@ -17,7 +17,7 @@ import { quickAnswer, ctcForInHand } from './quick-engine.js';
 import { taxPicture, levers, NO_HELP } from './tax-levers.js';
 import { formatIndian } from './tax-engine.js';
 import { topicFor, answerTopic, deductionsAsked, ruleFor, TOPIC_IDS } from './ask-topics.js';
-import { figuresIn, computeTool } from './ask-calc.js';
+import { figuresIn, computeTool, gratuityFigures, gratuityLines } from './ask-calc.js';
 
 const inr = (n) => '₹' + formatIndian(Math.round(n || 0));
 const words = (n) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)} crore` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(2)} lakh` : inr(n));
@@ -80,7 +80,7 @@ export function readQuestion(question, glossary) {
   const out = { intent: 'other' };
   // a question a sourced rule answers (cash limits, gold, gifts, NRI rent, LRS...) is that rule, figures or not
   const rule = ruleFor(s);
-  if (rule) return { intent: 'topic', topic: 'rule', rule };
+  if (rule) return rule === 'gratuity' ? { intent: 'topic', topic: 'rule', rule, figures: gratuityFigures(q) } : { intent: 'topic', topic: 'rule', rule };
   const salaryWords = /salary|ctc|\blpa\b|package|in.?hand|take.?home|\bearn|income|bonus|hike|increment|offer of|paid|credited|regime|surcharge/.test(s);
   const tool = has(/capital gain|ltcg|stcg|sell(ing)? (my )?(shares|stocks|mutual|property|house|flat)/, s) ? 'capital-gains'
     : has(/\bemi\b|loan emi|prepay/, s) ? 'emi'
@@ -475,7 +475,8 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
     return { kind: 'reverse', text: [`For **${inr(i.monthly)} a month** in hand, ask for a CTC of about **${words(need[b].ctc)}** (${inr(need[b].ctc)}) in the ${b} regime.`, need[o] && need[o].ctc !== need[b].ctc ? `In the ${o} regime you would need ${words(need[o].ctc)}.` : null, 'That assumes Basic at 50% of the CTC, employer PF on top, no bonus.'].filter(Boolean).join('\n'), links: [link(`/?want=${i.monthly}`, 'Adjust it on the card')] };
   }
   if (i.intent === 'topic') {
-    const t = answerTopic(i.topic, { rates, deductions, capgains, rules, rule: i.rule, asked: i.deductions || [] });
+    const worked = i.rule === 'gratuity' && i.figures ? gratuityLines(i.figures) : null;
+    const t = answerTopic(i.topic, { rates, deductions, capgains, rules, rule: i.rule, asked: i.deductions || [], worked });
     if (t) return t;
   }
   if (i.intent === 'define') {
