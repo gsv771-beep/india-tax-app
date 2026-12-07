@@ -11,6 +11,7 @@ import { REVIEW } from './ask-review.mjs';
 import { FRESH2, FIRST_RUN } from './ask-fresh2.mjs';
 import { onRequestPost as askPost, _resetLimits } from '../functions/api/ask.js';
 import { istDay } from '../functions/_lib.js';
+import { onRequestPost as feedbackPost, scrub, cleanReading, _resetFeedbackLimits } from '../functions/api/ask-feedback.js';
 import { figuresIn } from '../public/js/ask-calc.js';
 import { emiFor, principalForEmi } from '../public/engine/loan-eligibility.js';
 
@@ -625,6 +626,30 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ex = pickExamples('zzz qqq', pool);
   ok('examples: a question like nothing still gets a balanced set', ex.length === 8 && kinds(ex) === 6);
   ok('examples: without a pool, the fixed set', pickExamples('x', null) === EXAMPLES);
+}
+
+
+// "Not right?": kept only with consent, scrubbed, limited, deleted after 90 days
+{
+  ok('scrub: PAN, Aadhaar, phone, email, account number', scrub('PAN ABCDE1234F aadhaar 1234 5678 9012 call 9876543210 mail a.b@x.in acct 123456789012345 salary 2500000') === 'PAN [removed] aadhaar [removed] call [removed] mail [removed] acct [removed] salary 2500000');
+  ok('scrub: rupee figures stay', scrub('25 LPA, 12,15,000, 1.5 crore, 100000000') === '25 LPA, 12,15,000, 1.5 crore, 100000000');
+  ok('reading: known fields only', JSON.stringify(cleanReading({ intent: 'salary', ctc: 2500000, focus: 'inhand', evil: '<script>', figures: { a: 1 }, term: 'x<y' })) === '{"intent":"salary","focus":"inhand","ctc":2500000}');
+  const rows = [], sqls = [];
+  const DB = { prepare: (sql) => ({ _a: [], bind(...a) { this._a = a; return this; }, async run() { sqls.push(sql); if (/INSERT INTO ask_feedback/.test(sql)) rows.push(this._a); return {}; } }) };
+  const send = (body, ip = '203.0.113.9') => feedbackPost({ request: new Request('https://taxcompass.org/api/ask-feedback', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify(body) }), env: { DB } });
+  _resetFeedbackLimits();
+  let r = await send({ q: 'take home 1.4 lakh kitna ctc', reading: { intent: 'salary', ctc: 140000 } });
+  ok('feedback: nothing kept without consent', r.status === 400 && rows.length === 0);
+  r = await send({ q: 'my PAN is ABCDE1234F, take home 1.4 lakh kitna ctc', reading: { intent: 'salary', ctc: 140000 }, note: 'expected the CTC, call 9876543210', consent: true });
+  ok('feedback: kept with consent, scrubbed, no IP', r.status === 200 && rows.length === 1 && rows[0][1] === 'my PAN is [removed], take home 1.4 lakh kitna ctc' && rows[0][2] === '{"intent":"salary","ctc":140000}' && rows[0][3] === 'expected the CTC, call [removed]' && !JSON.stringify(rows).includes('203.0.113.9'), JSON.stringify(rows[0]));
+  ok('feedback: rows older than 90 days are deleted on each report', sqls.some((x) => /DELETE FROM ask_feedback WHERE ts < \?/.test(x)));
+  for (let k = 0; k < 4; k++) await send({ q: 'question ' + k, consent: true });
+  r = await send({ q: 'one too many', consent: true });
+  ok('feedback: 5 reports in 10 minutes, then a polite no', r.status === 429 && rows.length === 5);
+  r = await send({ q: 'from someone else', consent: true }, '198.51.100.7');
+  ok('feedback: the limit is per visitor', r.status === 200 && rows.length === 6);
+  r = await feedbackPost({ request: new Request('https://taxcompass.org/api/ask-feedback', { method: 'POST', body: JSON.stringify({ q: 'x y z', consent: true }) }), env: {} });
+  ok('feedback: no database, says so', r.status === 503);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');

@@ -32,6 +32,38 @@ export function renderAnswer(answer) {
   ];
 }
 
+/**
+ * "Not right?" under an answer: nothing is sent until the visitor reads what is kept and presses Send. Then the
+ * question, how Ask read it and an optional note go to /api/ask-feedback (kept 90 days, no IP, no profile).
+ */
+function reportButton(q, reading) {
+  const wrap = el('div', { class: 'ask-report' });
+  const open = el('button', { type: 'button', class: 'ask-report-open' }, 'Not right?');
+  open.addEventListener('click', () => {
+    const note = el('input', { type: 'text', class: 'ask-report-note', maxlength: '300', placeholder: 'What did you expect? (optional)', 'aria-label': 'What did you expect? (optional)' });
+    const send = el('button', { type: 'button', class: 'ask-report-send' }, 'Send');
+    const cancel = el('button', { type: 'button', class: 'ask-report-cancel' }, 'Cancel');
+    const panel = el('div', { class: 'ask-report-panel' }, [
+      el('p', { class: 'muted small' }, 'Send this question so we can fix the answer? We keep the question and how it was read, for up to 90 days. Not your IP or anything else. Please leave out PAN, Aadhaar and account numbers.'),
+      note, el('div', { class: 'ask-report-actions' }, [send, cancel]),
+    ]);
+    cancel.addEventListener('click', () => setChildren(wrap, [open]));
+    send.addEventListener('click', async () => {
+      send.disabled = true;
+      let msg = 'Thanks: sent. It will be used to fix the answer.';
+      try {
+        const res = await fetch('/api/ask-feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, reading, note: note.value, consent: true }) });
+        if (!res.ok) msg = ((await res.json().catch(() => ({}))).error) || 'Could not send it just now.';
+      } catch { msg = 'Could not send it just now.'; }
+      setChildren(wrap, [el('p', { class: 'muted small ask-report-done' }, msg)]);
+    });
+    setChildren(wrap, [panel]);
+    note.focus({ preventScroll: true });
+  });
+  wrap.append(open);
+  return wrap;
+}
+
 const typing = () => el('div', { class: 'ask-msg ask-bot ask-typing', 'aria-label': 'Working it out' }, [el('span'), el('span'), el('span')]);
 
 export function initAsk() {
@@ -55,11 +87,12 @@ export function initAsk() {
     const dots = typing();
     thread.append(mine, dots);
     mine.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    let body;
+    let body, answered = null;
     try {
       const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, context }) });
       const r = await res.json().catch(() => ({}));
       body = res.ok && r.answer ? renderAnswer(r.answer) : el('p', { class: 'muted' }, r.error || 'Could not answer that just now. Try again in a moment.');
+      if (res.ok && r.answer) answered = r.intent || {};
       const i = r.intent;
       if (res.ok && i && i.intent === 'salary' && i.ctc) context = { ctc: i.ctc, bonus: i.bonus, bonus_on_top: i.bonus_on_top, employer_nps_pct: i.employer_nps_pct, rent_monthly: i.rent_monthly };
       // a general answer ("how to save tax?") asks for a CTC: the topic goes with the next question
@@ -80,6 +113,7 @@ export function initAsk() {
     }
     const reply = el('div', { class: 'ask-msg ask-bot' });
     setChildren(reply, body);
+    if (answered) reply.append(reportButton(q, answered));
     dots.replaceWith(reply);
     mine.scrollIntoView({ block: 'start', behavior: 'smooth' });
     busy = false; send.disabled = false;
