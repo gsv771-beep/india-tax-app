@@ -652,5 +652,31 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('feedback: no database, says so', r.status === 503);
 }
 
+
+// a let-out house: the interest's effect in each regime, the salary carried from the conversation
+{
+  const all = { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney };
+  const chat = (qs) => {
+    let ctx = null; const out = [];
+    for (const q of qs) {
+      const i = followUp(readQuestion(q, glossary), q, ctx);
+      out.push(answerFor(i, all).text.split('\n').slice(0, 2).join(' '));
+      if (i.intent === 'salary' && i.ctc) ctx = { ...(ctx || {}), ctc: i.ctc };
+      if (['tool', 'gains', 'taxable', 'business', 'houseprop'].includes(i.intent)) { const { follow, ...rest } = i; ctx = { ...(ctx || {}), last: rest }; }
+      else if (i.intent === 'salary' && ctx) delete ctx.last;
+    }
+    return out;
+  };
+  let a = chat(['25 LPA, how much in hand?', 'So if I pay 6 lakh as interest for let out home what will be my tax liabilities', 'and rent is 25k a month', 'what if interest is 3 lakh']);
+  ok('let-out: ₹6 lakh interest on ₹25 lakh salary: old saves ₹62,400 (₹2 lakh set off, ₹4 lakh carried), new nothing', /cuts your tax by ₹62,400/.test(a[1]) && /the other ₹4,00,000 is carried forward/.test(a[1]) && /New regime: it cuts nothing/.test(a[1]), a[1]);
+  ok('let-out: with ₹25,000 a month rent, the new regime saves only the tax on the rent (₹65,520)', /₹1,90,000 is carried forward/.test(a[2]) && /it cuts ₹65,520, only by wiping out the tax on the rent/.test(a[2]), a[2]);
+  ok('let-out: then a new interest figure keeps the rent and the salary', /the ₹3 lakh interest cuts your tax by ₹93,600/.test(a[3]), a[3]);
+  a = chat(['So if I pay 6 lakh as interest for let out home what will be my tax liabilities']);
+  ok('let-out: without a salary, the rules and a question back', /Tell me your salary/.test(answerFor(readQuestion('So if I pay 6 lakh as interest for let out home what will be my tax liabilities', glossary), all).text));
+  a = chat(['25 LPA, how much in hand?', 'EMI on 50 lakh home loan for 20 years', 'and at 9%?', 'what about the old regime?']);
+  ok('follow: after a salary, an EMI follow-up keeps the loan; "old regime?" goes back to the salary', /at 9% for 20 years/.test(a[2]) && /^Still on a ₹25 lakh CTC/.test(a[3]), a.join(' || '));
+  ok('context: the last calculation survives next to a salary', !!cleanContext({ ctc: 2500000, last: { intent: 'houseprop', interest: 600000 } }).last);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

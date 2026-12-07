@@ -17,7 +17,7 @@
  */
 import { emptyInputs, compareRegimes } from './tax-engine.js';
 
-export const KINDS = ['refuse', 'scope', 'clarify', 'explain', 'taxable', 'gains', 'trading', 'business'];
+export const KINDS = ['refuse', 'scope', 'clarify', 'explain', 'taxable', 'gains', 'trading', 'business', 'houseprop'];
 
 const has = (re, s) => re.test(s);
 const inr = (n) => '₹' + Math.round(n || 0).toLocaleString('en-IN');
@@ -104,6 +104,18 @@ export function readKind(question) {
     return { intent: 'trading', what: 'fno', audit: has(/audit/, s), loss: loss ? loss.value : null, salary: sal ? sal.value : null };
   }
   if (has(/intraday|day trad/, s)) return { intent: 'trading', what: 'intraday' };
+
+  // a let-out house's home-loan interest (and its rent, and the salary): the set-off rules decide the tax
+  if (has(/let.?out|rented.?out|rent(ed)? (it )?out|given on rent|on rent\b|rental (property|house|flat|home)|\btenant/, s) && has(/interest|home loan|housing loan|\bemi\b/, s) && figs.length) {
+    const RENT = /\brent(al)?\b(?! out)|rental income/, INT = /interest|\bemi\b|home loan|housing loan/;
+    const interest = figFor(figs, INT, [RENT, SAL], 40) || (figs.length === 1 ? figs[0] : null);
+    const rentFig = figFor(figs.filter((f) => f !== interest), RENT, [INT, SAL], 30);
+    const sal = figFor(figs.filter((f) => f !== interest && f !== rentFig), SAL, [], 40);
+    if (interest) {
+      const monthlyRent = rentFig && /^\s*(a|per|\/)?\s*(month|pm\b|p\.m\.)|^\s*monthly/.test(rentFig.after);
+      return { intent: 'houseprop', interest: interest.value, rent: rentFig ? rentFig.value * (monthlyRent ? 12 : 1) : null, salary: sal ? sal.value : null };
+    }
+  }
 
   // listed shares and equity funds: a gain with its figure
   const property = has(/flat|house|property|land|plot|apartment|gold|bond|debt fund/, s);
@@ -246,6 +258,25 @@ export function answerKind(i, { rates } = {}) {
     else lines.push('A loss can be set off against any income except salary, and carried forward 8 years against business income, if the return is filed on time.');
     if (i.audit) lines.push('**Whether an audit is needed turns on your F&O turnover, not your profit**, and on whether you declare less profit than the presumptive rate; the turnover is worked out from the trades, not the net. The capital gains calculator works out the turnover from your broker’s file.');
     return { kind: 'explain', text: lines.join('\n'), links: [link('/calculators/capital-gains', 'Capital gains calculator')] };
+  }
+
+  if (i.intent === 'houseprop') {
+    const rent = i.rent || 0;
+    const rule = [
+      `**Old regime:** the house's loss (interest more than the rent after its 30% standard deduction) comes off your other income up to **₹2 lakh a year**; the rest is carried forward for up to 8 years.`,
+      `**New regime:** the interest can only bring this house's rent down to nil. A loss beyond that cannot be set off against your salary and cannot be carried forward: it is lost.`,
+    ];
+    if (!i.salary) return { kind: 'ask', text: [`On ${inr(i.interest)} of interest on a let-out house:`, ...rule, `Tell me your salary (and the rent, if any), for example “salary 25 lakh, rent 30k a month”, and I will work out the tax in both regimes.`].join('\n'), links: [link('/', 'Work it through in the detailed calculator')] };
+    const run = (interest) => engine(rates, (x) => { x.salary.gross = i.salary; x.houseProperty.letOut.rent = rent; x.houseProperty.letOut.interest = interest; });
+    const w = run(i.interest), wo = run(0);
+    const saveOld = wo.old.tax.total - w.old.tax.total, saveNew = wo.new.tax.total - w.new.tax.total;
+    const setOff = w.old.income.hpLossSetOff || 0, carried = w.old.income.hpLossCarried || 0, lost = w.new.income.hpLossExtinguished || 0;
+    lines.push(`**Old regime: the ${words(i.interest)} interest cuts your tax by ${inr(saveOld)} a year.**${setOff ? ` ${inr(setOff)} of the house's loss comes off your salary${carried ? `; the other ${inr(carried)} is carried forward for up to 8 years` : ''}.` : ''}`);
+    lines.push(`**New regime: it cuts ${saveNew > 0 ? `${inr(saveNew)}, only by wiping out the tax on the rent` : 'nothing'}.**${lost ? ` The loss of ${inr(lost)} beyond the rent cannot touch your salary and is not carried forward.` : ''}`);
+    const better = w.new.tax.total <= w.old.tax.total ? 'new' : 'old';
+    lines.push(`With the house, tax is **${inr(w.new.tax.total)}** in the new regime and **${inr(w.old.tax.total)}** in the old, so the **${better} regime is cheaper** by ${inr(Math.abs(w.new.tax.total - w.old.tax.total))}, on a ${words(i.salary)} salary${rent ? ` and ${inr(rent)} a year of rent` : ''}.`);
+    lines.push(`${rent ? 'The rent is counted after its 30% standard deduction' : 'No rent was given, so it is taken as nil; tell me the rent and I will include it'}. The salary is taken as gross, with no other deductions; the old regime may save more with 80C, HRA and the rest.`);
+    return { kind: 'calc', text: lines.join('\n'), links: [link('/', 'Work it through in the detailed calculator')] };
   }
 
   if (i.intent === 'business') {

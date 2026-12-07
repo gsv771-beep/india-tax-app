@@ -103,7 +103,7 @@ export function initAsk() {
         else { delete context.rule; delete context.gratuity; }
       } else if (res.ok && i && i.intent === 'salary' && context) { delete context.topic; delete context.rule; delete context.gratuity; }
       // the last calculation (an EMI, a SIP, a gain, a taxable income...), figures only, so "and at 9%?" changes just that
-      if (res.ok && i && ['tool', 'gains', 'taxable', 'business'].includes(i.intent)) {
+      if (res.ok && i && ['tool', 'gains', 'taxable', 'business', 'houseprop'].includes(i.intent)) {
         const { follow, via, ...rest } = i;
         context = { ...(context || {}), last: rest };
         delete context.rule; delete context.gratuity;
