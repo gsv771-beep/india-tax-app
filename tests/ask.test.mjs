@@ -1,6 +1,8 @@
 // The Ask feature: the rules reader on the question set, the answers' figures against the tax engine,
 // the guard on the model's reading, and /api/ask with a stand-in model and database. No network.
 import { readFileSync } from 'node:fs';
+import { pickExamples } from '../public/js/ask-engine.js';
+import { execFileSync } from 'node:child_process';
 import { readQuestion, answerFor, fromModel, replyText, amountsIn, modelInput, extractionMessages, followUp, cleanContext, EXAMPLES } from '../public/js/ask-engine.js';
 import { QUESTIONS, mismatches } from './ask-questions.mjs';
 import { BANK, split } from './ask-bank.mjs';
@@ -603,6 +605,26 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
     r = await post('bhai 18 lakh ka package hai haath mein kitna aayega');
     ok('quota: a salary question is', calls === 1);
   } finally { globalThis.fetch = realFetch; }
+}
+
+
+// the AI's examples, picked per question from data/ask-examples.json; never a question that measures accuracy
+{
+  const pool = JSON.parse(readFileSync(new URL('../public/data/ask-examples.json', import.meta.url), 'utf8'));
+  const norm = (q) => q.toLowerCase().replace(/\s+/g, ' ').trim();
+  const shown = new Set(pool.examples.map(([q]) => norm(q)));
+  const leaks = [...BANK.filter((x) => split(x.q) === 'test'), ...FRESH, ...FRESH2].filter(({ q }) => shown.has(norm(q)));
+  ok('examples: no held-out question (bank test split, fresh, fresh2) is ever shown to the AI', !leaks.length, leaks.map((x) => x.q).join(' | '));
+  let fresh = true; try { execFileSync('node', [new URL('../tools/build-ask-examples.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' }); } catch { fresh = false; }
+  ok('examples: data/ask-examples.json is up to date with the bank', fresh);
+  const kinds = (ex) => new Set(ex.map(([, a]) => a.intent)).size;
+  let ex = pickExamples('wat is 80ccd2', pool);
+  ok('examples: a question with a near twin gets it first', ex[0][0] === 'what is 80CCD(2)' && ex.length === 8 && kinds(ex) === 6, ex.map(([q]) => q).join(' | '));
+  ex = pickExamples('emi kitni banegi 40 lakh home loan 20 saal', pool);
+  ok('examples: an EMI question is shown EMI examples, and every kind of reading', /emi/i.test(ex[0][0]) && kinds(ex) === 6);
+  ex = pickExamples('zzz qqq', pool);
+  ok('examples: a question like nothing still gets a balanced set', ex.length === 8 && kinds(ex) === 6);
+  ok('examples: without a pool, the fixed set', pickExamples('x', null) === EXAMPLES);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');

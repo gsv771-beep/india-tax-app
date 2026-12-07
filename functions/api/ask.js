@@ -26,7 +26,7 @@
  *   neither, or both fail  the rules reader
  */
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
-import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext } from '../../public/js/ask-engine.js';
+import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext, pickExamples } from '../../public/js/ask-engine.js';
 import { figuresIn } from '../../public/js/ask-calc.js';
 import { KINDS } from '../../public/js/ask-kinds.js';
 
@@ -40,7 +40,9 @@ async function data(env, url) {
   if (cache) return cache;
   const get = async (p) => (await env.ASSETS.fetch(new URL(p, url))).json();
   const [rates, glossary, deductions, capgains, rules, loanPolicy, car, idle] = await Promise.all(['tax_rates', 'glossary', 'deductions', 'capital_gains', 'rules', 'loan_policy', 'car_charges', 'idle_money'].map((f) => get(`/data/${f}.json`)));
-  cache = { rates, glossary, deductions, capgains, rules, loanPolicy, car, idle };
+  // the AI's worked examples; without them it is shown the fixed set in ask-engine.js
+  let examples = null; try { examples = await get('/data/ask-examples.json'); } catch { examples = null; }
+  cache = { rates, glossary, deductions, capgains, rules, loanPolicy, car, idle, examples };
   return cache;
 }
 
@@ -81,20 +83,20 @@ async function countReading(db, now) {
   await db.prepare('DELETE FROM ask_hours WHERE hour < ?').bind(hourOf(now - 2 * 86400000)).run();
 }
 
-async function runModel(env, model, q) {
-  const call = env.AI.run(model, modelInput(model, extractionMessages(q)));
+async function runModel(env, model, q, shots) {
+  const call = env.AI.run(model, modelInput(model, extractionMessages(q, shots)));
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), TIMEOUT_MS));
   return replyText(await Promise.race([call, timeout]));
 }
 
 export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
 /** Groq's OpenAI-compatible chat completions: the same messages, the reply's text. Throws on any failure. */
-async function runGroq(env, model, q) {
+async function runGroq(env, model, q, shots) {
   const base = String(env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
-    const body = { model, messages: extractionMessages(q), temperature: 0, max_tokens: 600 };
+    const body = { model, messages: extractionMessages(q, shots), temperature: 0, max_tokens: 500 };
     if (/gpt-oss/.test(model)) body.reasoning_effort = 'low';
     const res = await fetch(`${base}/chat/completions`, { method: 'POST', signal: ctl.signal,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${env.GROQ_API_KEY}` }, body: JSON.stringify(body) });
@@ -105,8 +107,8 @@ async function runGroq(env, model, q) {
 /** The readers set up for this deployment, in the order they are tried. */
 function readers(env) {
   const out = [];
-  if (env.GROQ_API_KEY) { const m = env.GROQ_MODEL || DEFAULT_GROQ_MODEL; out.push({ label: `groq:${m}`, run: (q) => runGroq(env, m, q) }); }
-  if (env.AI) { const m = env.ASK_MODEL || DEFAULT_MODEL; out.push({ label: m, run: (q) => runModel(env, m, q) }); }
+  if (env.GROQ_API_KEY) { const m = env.GROQ_MODEL || DEFAULT_GROQ_MODEL; out.push({ label: `groq:${m}`, run: (q, shots) => runGroq(env, m, q, shots) }); }
+  if (env.AI) { const m = env.ASK_MODEL || DEFAULT_MODEL; out.push({ label: m, run: (q, shots) => runModel(env, m, q, shots) }); }
   return out;
 }
 
@@ -144,7 +146,7 @@ export async function onRequestPost({ request, env }) {
     // the first reader that answers; a slow or failed one hands over to the next, and then to the rules
     for (const r of tried) {
       try {
-        const got = fromModel(await r.run(q), q, glossary);
+        const got = fromModel(await r.run(q, pickExamples(q, d.examples)), q, glossary);
         if (got) { via = got.via || 'model'; delete got.via; intent = got; model = r.label; }
         break;
       } catch (e) { aiNote.push(`${r.label.split(':')[0].startsWith('@cf') ? 'workers-ai' : r.label.split(':')[0]}:${/^groq \d+$/.test(e && e.message) ? e.message.split(' ')[1] : /abort|timeout/i.test(String(e && (e.name + e.message))) ? 'timeout' : 'error'}`); }
