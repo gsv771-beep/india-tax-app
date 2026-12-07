@@ -17,6 +17,7 @@ import { quickAnswer, ctcForInHand } from './quick-engine.js';
 import { taxPicture, levers, NO_HELP } from './tax-levers.js';
 import { formatIndian } from './tax-engine.js';
 import { topicFor, answerTopic, deductionsAsked, ruleFor, TOPIC_IDS } from './ask-topics.js';
+import { figuresIn, computeTool } from './ask-calc.js';
 
 const inr = (n) => '₹' + formatIndian(Math.round(n || 0));
 const words = (n) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)} crore` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(2)} lakh` : inr(n));
@@ -97,15 +98,15 @@ export function readQuestion(question, glossary) {
   // employer NPS asked about without figures is the term; a capital-gains word inside a topic question ("is 87A
   // rebate available on STCG?") is that topic
   if (tool === 'nps' && has(/employer|corporate|80ccd\s*\(?2/, s) && !amounts.length && !pcts.length) return { intent: 'define', term: 'Section 80CCD(2)' };
-  if (tool && !salaryWords) return tool === 'capital-gains' && topicFor(s) ? { intent: 'topic', topic: topicFor(s) } : { intent: 'tool', tool };
+  if (tool && !salaryWords) return tool === 'capital-gains' && topicFor(s) ? { intent: 'topic', topic: topicFor(s) } : { intent: 'tool', tool, figures: figuresIn(q) };
 
   // A figure next to a flat, a car, a loan, a corpus or savings is that thing, not a salary: the question is for a
   // calculator, unless it asks about pay itself ("70 LPA with a home loan, how much is left after tax?").
   if (amounts.length) {
     const thing = assetOf(s);
     const aboutPay = has(/in.?hand|take.?home|after tax|\blpa\b|\bctc\b|package|how much tax|tax (do|will|would) i|regime|hike|increment|appraisal|left every month/, s);
-    const deciding = has(/afford|\bbuy|buying|worth|should (i|we)|can (i|we)|want|wrong|enough|how long|reach|prepay|invest|quit|retire|never run out|live off|safe\b/, s);
-    if (thing && (thing === 'capital-gains' || thing === 'gap' || !aboutPay || deciding)) return thing === 'gap' ? { intent: 'other' } : { intent: 'tool', tool: thing };
+    const deciding = has(/afford|\bbuy|buying|worth|should (i|we)|can (i|we)|want|wrong|enough|how long|reach|prepay|invest|quit|retire|never run out|live off|safe\b|how (much|big) (a )?(home |housing |car )?loan|loan (can|will|would) i (get|take)|eligib/, s);
+    if (thing && (thing === 'capital-gains' || thing === 'gap' || !aboutPay || deciding)) return thing === 'gap' ? { intent: 'other' } : { intent: 'tool', tool: thing, figures: figuresIn(q) };
     // a tax already paid ("paid 1.14 crore in income tax") is not an income
     if (has(/paid .{0,25}(in )?(income )?tax|tax (bill|paid) of/, s) && !has(/\bctc\b|\blpa\b|salary|earn/, s)) return { intent: 'other' };
   }
@@ -149,7 +150,7 @@ export function readQuestion(question, glossary) {
   // a term to explain: only when it is asked as one
   const term = findTerm(s, glossary);
   if (term && has(/what is|what's|what are|whats|what does|meaning|\bmean\b|define|explain|tell me about|how does|^\W*\S+(?:\s+\S+){0,2}\W*$/, s)) return { intent: 'define', term };
-  if (tool) return { intent: 'tool', tool };
+  if (tool) return { intent: 'tool', tool, figures: figuresIn(q) };
   return out;
 }
 
@@ -383,7 +384,7 @@ export function fromModel(text, question, glossary) {
 // ---------------------------------------------------------------- the answer, from the engine
 
 const link = (href, label) => ({ href, label });
-export function answerFor(intent, { rates, glossary, deductions, capgains, rules }) {
+export function answerFor(intent, { rates, glossary, deductions, capgains, rules, loanPolicy, car, idle }) {
   const i = intent || { intent: 'other' };
   if (i.intent === 'salary') {
     if (!(i.ctc >= 100000)) return { kind: 'ask', text: 'What is your annual CTC? For example: “18 lakh CTC, how much in hand?”', links: [] };
@@ -482,6 +483,9 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
     if (t) return { kind: 'define', text: `**${t.term}**: ${t.def}`, links: [] };
   }
   if (i.intent === 'tool' && TOOLS[i.tool]) {
+    // with the figures in the question, the number itself; without them, where to work it out
+    const c = i.figures ? computeTool(i.tool, i.figures, { rates, loanPolicy, car, idle }) : null;
+    if (c) return c;
     const [href, label, what] = TOOLS[i.tool];
     return { kind: 'tool', text: `That is a question for ${label}: ${what}.`, links: [link(href, `Open ${label}`)] };
   }
