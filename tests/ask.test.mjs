@@ -576,5 +576,34 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   } finally { globalThis.fetch = realFetch; }
 }
 
+
+// messy and Hinglish wording, read by the rules alone (the AI is the second chance, not the first)
+{
+  for (const [q, want] of [
+    ['monthly 2 lakh haath me chahiye toh ctc kya bolu HR ko', { intent: 'ctc_for_inhand', monthly: 200000 }],
+    ['mera ctc 45 lakh h tax bachane ka koi tareeka?', { intent: 'salary', ctc: 4500000, focus: 'lower' }],
+    ['wat is 80ccd2', { intent: 'define', term: 'Section 80CCD(2)' }],
+    ['so I got an offer which is like 32 LPA fixed plus some joining bonus of 3 lakh and I am wondering what lands in my account every month after all the cuts', { intent: 'salary', ctc: 3200000, bonus: 300000, bonus_on_top: true, focus: 'inhand' }],
+    ['22 LPA fixed + 3 LPA variable, in hand?', { intent: 'salary', ctc: 2500000, bonus_on_top: false }],
+  ]) { const r = readQuestion(q, glossary); ok(`messy: "${q.slice(0, 60)}"`, !mismatches(r, want).length, JSON.stringify(r)); }
+  // the AI is not asked where its reading would be thrown away
+  _resetLimits();
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData, '/data/loan_policy.json': loanPolicy, '/data/car_charges.json': carCharges, '/data/idle_money.json': idleMoney };
+  const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
+  const realFetch = globalThis.fetch; let calls = 0;
+  try {
+    globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ choices: [{ message: { content: '{"intent":"salary","ctc":200000}' } }] })); };
+    const post = (q, context) => askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify({ q, context }) }), env: { ASSETS, GROQ_API_KEY: 'k' } }).then((r) => r.json());
+    let r = await post('I made ₹2 lakh long-term profit from shares. Calculate tax.');
+    ok('quota: a gain is not sent to the AI', calls === 0 && r.intent.intent === 'gains' && JSON.stringify(r.ai) === '["not-needed"]', JSON.stringify(r.ai));
+    r = await post('What are the cash limits?');
+    ok('quota: a sourced rule is not sent to the AI', calls === 0 && r.intent.topic === 'rule');
+    r = await post('and at 9%?', { last: { intent: 'tool', tool: 'emi', figures: { loan: 5000000, years: 20, salary: {} } } });
+    ok('quota: a follow-up on the last calculation is not sent to the AI', calls === 0 && r.intent.follow && /at 9%/.test(r.answer.text));
+    r = await post('bhai 18 lakh ka package hai haath mein kitna aayega');
+    ok('quota: a salary question is', calls === 1);
+  } finally { globalThis.fetch = realFetch; }
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);
