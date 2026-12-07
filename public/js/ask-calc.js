@@ -183,3 +183,59 @@ export function computeTool(tool, fig, { rates, loanPolicy, car, idle } = {}) {
   }
   return null;
 }
+
+// ---------------------------------------------------------------- gratuity
+// Payment of Gratuity Act, 1972 s.4(2): 15 days' wages (monthly wages ÷ 26 × 15) for each completed year, a part
+// year over six months counting as one; s.4(3) caps it at the notified ₹20 lakh. Income-tax Act, 2025 s.19(1)
+// Table item 5: tax-free up to that amount. The sources are in rules.json (gratuity).
+export const GRATUITY_CAP = 2000000;
+
+/** { basic (a month), annualGiven, years, months } from "gratuity for 5 years 7 months on basic of 1.2 lakh". */
+export function gratuityFigures(text) {
+  const low = String(text || '').toLowerCase().replace(/(\d),(?=\d)/g, '$1');
+  const out = {};
+  const amt = /(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|lac|l|k|thousand)?\b(?!\s*(?:years?|yrs?|months?|days?|%))/g;
+  let m, best = null;
+  while ((m = amt.exec(low))) {
+    const unit = (m[2] || '');
+    let v = parseFloat(m[1]);
+    if (/^cr/.test(unit)) v *= 1e7; else if (/^(lakh|lac|l$)/.test(unit) || unit === 'l') v *= 1e5; else if (unit === 'k' || unit === 'thousand') v *= 1e3;
+    if (v < 1000) continue;
+    const near = low.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30);
+    const score = /basic|wage|last drawn|salary|\bda\b|\bpay\b/.test(near) ? 2 : 1;
+    if (!best || score > best.score) best = { v, near, score };
+  }
+  if (best) {
+    out.annualGiven = /per annum|p\.?a\.?\b|annual|a year|yearly|\blpa\b|per year/.test(best.near) && !/month/.test(best.near);
+    out.basic = Math.round(out.annualGiven ? best.v / 12 : best.v);
+  }
+  const y = low.match(/(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?|yr)\b/), mo = low.match(/(\d{1,2})\s*months?\b/);
+  if (y) { const yy = parseFloat(y[1]); out.years = Math.floor(yy); out.months = Math.round((yy - Math.floor(yy)) * 12); }
+  if (mo) out.months = +mo[1] + (out.months || 0) * 0;
+  if (out.years == null && mo) out.years = 0;
+  return out;
+}
+
+/** The answer's opening lines for the figures, or null when the Basic or the years are missing. */
+export function gratuityLines(fig) {
+  if (!fig || !fig.basic || fig.years == null) return null;
+  const months = fig.months || 0;
+  const counted = fig.years + (months > 6 ? 1 : 0);
+  const perYear = (fig.basic / 26) * 15;
+  const served = `${fig.years} year${fig.years === 1 ? '' : 's'}${months ? ` ${months} month${months === 1 ? '' : 's'}` : ''}`;
+  const lines = [];
+  if (fig.years < 5) {
+    lines.push(`**No gratuity yet: it is due only after 5 years of continuous service**, and ${served} is short of that. The exceptions: death or disablement, where the 5 years are not needed, and fixed-term employment under the Code on Social Security, 2020, paid pro rata.`);
+    lines.push(`At 5 years on the same Basic it would be **${inr(perYear * 5)}** (${inr(fig.basic)} ÷ 26 × 15 × 5).`);
+    return lines;
+  }
+  const full = perYear * counted, paid = Math.min(full, GRATUITY_CAP);
+  const how = `${inr(fig.basic)} ÷ 26 × 15 = ${inr(perYear)} for each year, × ${counted} year${counted === 1 ? '' : 's'}${months > 6 ? ` (${served}: the part year over six months counts as a full year)` : months ? ` (${served}: a part year of six months or less does not count)` : ''}`;
+  if (full > GRATUITY_CAP) {
+    lines.push(`**Gratuity: ₹20 lakh, the Act's cap.** The formula gives ${inr(full)}: ${how}.`);
+    lines.push('An employer may pay more under your contract; anything above ₹20 lakh is taxed as salary.');
+  } else lines.push(`**Gratuity: ${inr(paid)}.** ${how}.`);
+  lines.push(`**${full > GRATUITY_CAP ? 'The ₹20 lakh is' : 'All of it is'} tax-free**, in both regimes, if your employer is covered by the Payment of Gratuity Act: the exemption is the Act's formula amount, capped at ₹20 lakh.`);
+  lines.push(`This takes ${inr(fig.basic)}${fig.annualGiven ? ` (${inr(fig.basic * 12)} a year ÷ 12)` : ''} as your last monthly Basic + DA: gratuity is worked on those two only, not HRA, special allowance or the CTC. If your employer is not covered by the Act, the tax-free part is the least of the gratuity, ₹20 lakh over your working life, and half a month's average salary for each completed year, so it can be lower.`);
+  return lines;
+}

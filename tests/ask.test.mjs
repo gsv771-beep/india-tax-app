@@ -375,5 +375,28 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   }
 }
 
+
+// gratuity: the Payment of Gratuity Act's formula, with the 5-year condition, the ₹20 lakh cap and its sources
+{
+  const g = (q) => { const i = readQuestion(q, glossary); return { i, a: answerFor(i, { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney }) }; };
+  let { i, a } = g('Calculate gratuity for 5 years of service with basic of 120000');
+  ok('gratuity: a Basic is not a CTC', i.intent === 'topic' && i.rule === 'gratuity' && i.figures.basic === 120000 && i.figures.years === 5, JSON.stringify(i));
+  ok('gratuity: 1,20,000 ÷ 26 × 15 × 5 = ₹3,46,154, tax-free in both regimes', a.text.startsWith('**Gratuity: ₹3,46,154.** ₹1,20,000 ÷ 26 × 15 = ₹69,231 for each year, × 5 years.') && /tax-free\*\*, in both regimes/.test(a.text), a.text.split('\n')[0]);
+  ok('gratuity: sources are the Act, the Income-tax Act, the Code and the High Court', /Payment of Gratuity Act, 1972: s\.4\(1\)/.test(a.text) && /Income-tax Act, 2025: s\.19\(1\) Table item 5, 6/.test(a.text) && /Code on Social Security, 2020: s\.53/.test(a.text) && /Madras High Court/.test(a.text) && a.links.length === 4 && a.links.every((l) => l.external && l.href.startsWith('https://indiankanoon.org/')));
+  ({ a } = g('gratuity on 1.5 lakh basic after 7 years 8 months'));
+  ok('gratuity: a part year over six months counts as a year', /× 8 years \(7 years 8 months/.test(a.text) && /₹6,92,308/.test(a.text));
+  ({ a } = g('gratuity for 7 years 6 months, basic 1 lakh'));
+  ok('gratuity: six months exactly does not', /× 7 years \(7 years 6 months: a part year of six months or less does not count\)/.test(a.text));
+  ({ a } = g('I worked 3 years, basic 50k, will I get gratuity?'));
+  ok('gratuity: under 5 years, none yet, and what 5 would give', /^\*\*No gratuity yet/.test(a.text) && /₹1,44,231/.test(a.text));
+  ({ a } = g('gratuity for 30 years, basic 2.5 lakh'));
+  ok('gratuity: capped at ₹20 lakh', /^\*\*Gratuity: ₹20 lakh, the Act's cap\.\*\* The formula gives ₹43,26,923/.test(a.text));
+  ({ i, a } = g('basic salary 18 lakh per annum, 10 years, gratuity?'));
+  ok('gratuity: a yearly Basic is divided by 12', i.figures.basic === 150000 && /₹8,65,385/.test(a.text));
+  ({ a } = g('How is gratuity calculated?'));
+  ok('gratuity: without figures, the rule and an offer to work it out', /^\*\*15 days' wages for every year of service/.test(a.text) && /Tell me your last monthly Basic/.test(a.text));
+  ok('gratuity: the AI cannot turn it into a salary question', fromModel('{"intent":"salary","ctc":120000}', 'Calculate gratuity for 5 years of service with basic of 120000', glossary).rule === 'gratuity');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);
