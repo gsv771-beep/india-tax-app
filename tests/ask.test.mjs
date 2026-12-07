@@ -554,5 +554,27 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   } finally { globalThis.fetch = realFetch; }
 }
 
+
+// Hinglish: the CTC a take-home needs; and the AI status code on each answer
+{
+  for (const [q, m] of [['my take home is about 1.4 lakh, kitna CTC hona chahiye', 140000], ['1.4 lakh in hand chahiye, ctc kitna mangu?', 140000], ['take home 90k per month ke liye kitni ctc', 90000]]) {
+    const r = readQuestion(q, glossary);
+    ok(`hinglish: "${q}" asks for the CTC`, r.intent === 'ctc_for_inhand' && r.monthly === m, JSON.stringify(r));
+  }
+  _resetLimits();
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData, '/data/loan_policy.json': loanPolicy, '/data/car_charges.json': carCharges, '/data/idle_money.json': idleMoney };
+  const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
+  const post = (env) => askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify({ q: '25 LPA, how much in hand?' }) }), env });
+  const realFetch = globalThis.fetch;
+  try {
+    ok('ai status: off with no reader', JSON.stringify((await (await post({ ASSETS })).json()).ai) === '["off"]');
+    globalThis.fetch = async () => new Response('{"error":{"message":"Access denied"}}', { status: 403 });
+    const r = await (await post({ ASSETS, GROQ_API_KEY: 'k', AI: { run: async () => { throw new Error('4006'); } } })).json();
+    ok('ai status: each failure as a short code, nothing else', JSON.stringify(r.ai) === '["groq:403","workers-ai:error"]' && r.via === 'rules', JSON.stringify(r.ai));
+    globalThis.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"intent":"salary","ctc":2500000}' } }] }));
+    ok('ai status: ok when one reads it', JSON.stringify((await (await post({ ASSETS, GROQ_API_KEY: 'k' })).json()).ai) === '["ok"]');
+  } finally { globalThis.fetch = realFetch; }
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

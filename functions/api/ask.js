@@ -126,6 +126,7 @@ export async function onRequestPost({ request, env }) {
   const context = cleanContext(body.context);
   const tried = readers(env);
   let model = null;
+  const aiNote = [];   // how each AI reader fared, as short codes ("groq:403", "workers-ai:error"); no text, no keys
   const dayCap = capOf(env.ASK_DAILY_CAP, 1000), hourCap = capOf(env.ASK_HOURLY_CAP, 200);
 
   let intent = null, via = 'rules';
@@ -141,7 +142,7 @@ export async function onRequestPost({ request, env }) {
         const got = fromModel(await r.run(q), q, glossary);
         if (got) { via = got.via || 'model'; delete got.via; intent = got; model = r.label; }
         break;
-      } catch { /* next reader */ }
+      } catch (e) { aiNote.push(`${r.label.split(':')[0].startsWith('@cf') ? 'workers-ai' : r.label.split(':')[0]}:${/^groq \d+$/.test(e && e.message) ? e.message.split(' ')[1] : /abort|timeout/i.test(String(e && (e.name + e.message))) ? 'timeout' : 'error'}`); }
     }
     if (env.DB) { try { await countReading(env.DB, now); } catch { /* the count is not worth failing for */ } }
   }
@@ -153,5 +154,5 @@ export async function onRequestPost({ request, env }) {
   if (intent.intent === 'tool' && !intent.figures) intent.figures = figuresIn(q);
 
   const answer = answerFor(intent, d);
-  return json({ answer, intent, via, model: via === 'model' ? model : null });
+  return json({ answer, intent, via, model: via === 'model' ? model : null, ai: tried.length ? (aiNote.length ? aiNote : ['ok']) : ['off'] });
 }
