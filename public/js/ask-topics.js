@@ -30,7 +30,7 @@ const RULE_WORDS = [
   [/\b(nri|oci|non.?resident)s?\b.{0,60}\b(buy|purchase|acquire|own|sell|selling|invest in)\b.{0,50}\b(property|flat|house|land|plot|apartment|home)\b|\b(buy|buying|purchase)\b.{0,40}\b(property|flat|house|land|plot|apartment)\b.{0,20}\bfrom (an |a )?(nri|non.?resident)/, 'nri_property'],
   [/\blrs\b|liberali[sz]ed remittance|send(ing)? money abroad|remit(tance)?s?.{0,30}(abroad|overseas|foreign|outside india)|\btcs\b.{0,40}(remit|abroad|foreign|overseas|lrs|education|medical)|invest(ing)? in (us|foreign|international|overseas) (stocks|shares|markets?|funds?)|250,?000 ?(usd|dollars)/, 'lrs'],
   [/\b(gold|jewell?e?ry|jewelry)\b.{0,60}\b(keep|hold|limit|how much|legal|allowed|kg|kilo|grams?|gms|proof|seize|raid|sell|selling|home)\b|\b(how much|limit).{0,30}\b(gold|jewell?e?ry)\b/, 'gold_at_home'],
-  [/\bcash\b.{0,50}\b(limit|withdraw|withdrawal|deposit|accept|receive|pay|payment|buy|transaction|how much|allowed|maximum|max)\b|\bwithdraw\w*\b.{0,40}\bcash\b|\bcash\b.{0,20}\b(at|in) (home|hand)\b/, 'cash_limits'],
+  [/\bcash\b.{0,50}\b(limits?|withdraw|withdrawal|deposit|accept|receive|pay|payment|buy|transaction|how much|allowed|maximum|max)\b|\bwithdraw\w*\b.{0,40}\bcash\b|\bcash\b.{0,20}\b(at|in) (home|hand)\b/, 'cash_limits'],
   [/due date|last date|deadline|advance tax|when (to|should i|do i|must i) (file|pay)|itr.{0,20}(date|deadline|when)|file.{0,20}(itr|return).{0,20}by when/, 'due_dates'],
   [/^(?!.*\bgift (city|nifty|ifsc)\b).*(\bgifts?\b|\bgifted\b|gift deed|inherit\w*|\bunder (a|the|my|his|her) will\b|\b(father|mother|parent)'?s? will\b|\b(make|write|making|writing) a will\b|inheritance tax|estate tax)/, 'gifts_inheritance'],
 ];
@@ -119,7 +119,10 @@ export function answerTopic(id, { rates, deductions, capgains, rules, rule, aske
         ? `**Source:** ${x.court}, *${x.title}*, ${x.citation} (${d(x.date)}), para ${x.paras}. It ${x.binding}.`
         : `**Source:** ${x.court}, *${x.title}*${x.kind === 'regulator FAQ' ? ` (updated ${d(x.date)})` : ''}${x.paras && x.paras !== 'page text' ? `, ${item(x.paras)}` : ''}.`);
     }
-    lines.push(`_${rules._meta?.disclaimer || 'General information, not legal advice.'}_`);
+    // when each source was last read at the official site, so a reader can tell how fresh the rule is
+    const read = [...new Set(src.map((x) => x.read_at_source_on).filter(Boolean))].sort();
+    if (read.length) lines.push(`_Sources read at the official site on ${read.length === 1 ? d(read[0]) : `${d(read[0])} to ${d(read[read.length - 1])}`}. ${rules._meta?.disclaimer || 'General information, not legal advice.'}_`);
+    else lines.push(`_${rules._meta?.disclaimer || 'General information, not legal advice.'}_`);
     const label = (x) => x.kind === 'judgment' ? `Read the judgment (${x.citation})` : x.kind === 'tribunal order' ? 'Read the tribunal order'
       : x.kind === 'statute' ? (titles.length > 1 ? short(x.title) : 'The Act, section by section') : x.kind === 'bill' ? 'The Finance Bill 2026' : x.court === 'US Internal Revenue Service' ? 'The IRS page' : `${x.court.replace('Reserve Bank of India', 'RBI')} FAQ`;
     const seen = new Set(), links = [];

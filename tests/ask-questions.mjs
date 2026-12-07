@@ -52,7 +52,7 @@ export const QUESTIONS = [
   { q: 'I have 5 lakh lying in savings account, what should I do', expect: { intent: 'tool', tool: 'idle-money' } },
   { q: 'stamp duty on a flat in Pune', expect: { intent: 'tool', tool: 'home' } },
   // outside what it answers
-  { q: 'Which mutual fund should I buy?', expect: { intent: 'other' } },
+  { q: 'Which mutual fund should I buy?', expect: { intent: 'refuse', why: 'pick' } },
   { q: 'hello', expect: { intent: 'other' } },
   { q: 'How do I file ITR-2 online?', expect: { intent: 'other' } },
 ];

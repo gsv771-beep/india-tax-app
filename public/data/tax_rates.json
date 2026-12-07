@@ -26,6 +26,8 @@
     "10(5)": {"new": "11 r/w Schedule III", "subject": "LTA", "confidence": "corroborated"},
     "10(14)": {"new": "11 r/w Schedule III", "subject": "Duty allowances (Rule 2BB)", "confidence": "corroborated"},
     "24(a)/24(b)": {"new": "26 (or 22(1)(b)/22(2))", "subject": "House property deductions", "confidence": "unverified", "conflict": "Tax2win maps 24 to 26; ClearTax maps to 22(1)(b)/22(2). Resolve against bare Act."},
+    "44AD": {"new": "58 (Table item 1)", "subject": "Presumptive income: business (6% / 8% of turnover)", "confidence": "verified"},
+    "44ADA": {"new": "58 (Table item 3)", "subject": "Presumptive income: listed professions (50% of receipts)", "confidence": "verified"},
     "80C+80CCC+80CCE": {"new": "123 r/w Schedule XV", "subject": "Investments", "confidence": "verified"},
     "80CCD": {"new": "124", "subject": "NPS", "confidence": "verified"},
     "80CCH": {"new": "125", "subject": "Agniveer Corpus Fund", "confidence": "verified"},
@@ -364,7 +366,7 @@
     "presumptive_profession": {
       "section": {
         "act_1961": "44ADA",
-        "act_2025": "62"
+        "act_2025": "58 (Table item 3)"
       },
       "deemed_income_rate": 0.5,
       "receipts_limit": 5000000,
@@ -377,7 +379,7 @@
     "presumptive_business": {
       "section": {
         "act_1961": "44AD",
-        "act_2025": "58"
+        "act_2025": "58 (Table item 1)"
       },
       "deemed_rate": 0.08,
       "deemed_rate_digital": 0.06,
