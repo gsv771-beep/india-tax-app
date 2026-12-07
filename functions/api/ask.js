@@ -21,6 +21,7 @@
  */
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext } from '../../public/js/ask-engine.js';
+import { figuresIn } from '../../public/js/ask-calc.js';
 
 // chosen on tools/ask-eval.mjs, Dec 2026: as accurate as any on Workers AI, 6 neurons a question (~1,600 a day free)
 export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
@@ -31,8 +32,8 @@ let cache = null;   // the data files the answers are built from, once per isola
 async function data(env, url) {
   if (cache) return cache;
   const get = async (p) => (await env.ASSETS.fetch(new URL(p, url))).json();
-  const [rates, glossary, deductions, capgains, rules] = await Promise.all([get('/data/tax_rates.json'), get('/data/glossary.json'), get('/data/deductions.json'), get('/data/capital_gains.json'), get('/data/rules.json')]);
-  cache = { rates, glossary, deductions, capgains, rules };
+  const [rates, glossary, deductions, capgains, rules, loanPolicy, car, idle] = await Promise.all(['tax_rates', 'glossary', 'deductions', 'capital_gains', 'rules', 'loan_policy', 'car_charges', 'idle_money'].map((f) => get(`/data/${f}.json`)));
+  cache = { rates, glossary, deductions, capgains, rules, loanPolicy, car, idle };
   return cache;
 }
 
@@ -91,7 +92,8 @@ export async function onRequestPost({ request, env }) {
   if (me && me.asks.length >= MAX_ASKS) return json({ error: 'That is a lot of questions in a few minutes. Try again in a little while.' }, 429);
   if (me) me.asks.push(now);
 
-  const { rates, glossary, deductions, capgains, rules } = await data(env, request.url);
+  const d = await data(env, request.url);
+  const { glossary } = d;
   const context = cleanContext(body.context);
   const model = env.ASK_MODEL || DEFAULT_MODEL;
   const dayCap = capOf(env.ASK_DAILY_CAP, 1000), hourCap = capOf(env.ASK_HOURLY_CAP, 200);
@@ -113,7 +115,9 @@ export async function onRequestPost({ request, env }) {
   // mid-conversation, a definition is only a definition when asked as one ("what is…"); the rules decide that
   if (context && intent.intent === 'define') { const ruled = readQuestion(q, glossary); if (ruled.intent !== 'define') intent = ruled; }
   intent = followUp(intent, q, context);
+  // the AI names the calculator; the figures for it come from the question itself
+  if (intent.intent === 'tool' && !intent.figures) intent.figures = figuresIn(q);
 
-  const answer = answerFor(intent, { rates, glossary, deductions, capgains, rules });
+  const answer = answerFor(intent, d);
   return json({ answer, intent, via, model: via === 'model' ? model : null });
 }

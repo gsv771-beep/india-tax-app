@@ -7,6 +7,8 @@ import { BANK, split } from './ask-bank.mjs';
 import { FRESH } from './ask-fresh.mjs';
 import { onRequestPost as askPost, _resetLimits } from '../functions/api/ask.js';
 import { istDay } from '../functions/_lib.js';
+import { figuresIn } from '../public/js/ask-calc.js';
+import { emiFor, principalForEmi } from '../public/engine/loan-eligibility.js';
 
 let failures = 0;
 const ok = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ' (' + detail + ')' : ''}`); if (!cond) failures++; };
@@ -15,6 +17,9 @@ const glossary = JSON.parse(readFileSync(new URL('../public/data/glossary.json',
 const deductions = JSON.parse(readFileSync(new URL('../public/data/deductions.json', import.meta.url), 'utf8'));
 const capgains = JSON.parse(readFileSync(new URL('../public/data/capital_gains.json', import.meta.url), 'utf8'));
 const rulesData = JSON.parse(readFileSync(new URL('../public/data/rules.json', import.meta.url), 'utf8'));
+const loanPolicy = JSON.parse(readFileSync(new URL('../public/data/loan_policy.json', import.meta.url), 'utf8'));
+const carCharges = JSON.parse(readFileSync(new URL('../public/data/car_charges.json', import.meta.url), 'utf8'));
+const idleMoney = JSON.parse(readFileSync(new URL('../public/data/idle_money.json', import.meta.url), 'utf8'));
 const ask = (q, i = readQuestion(q, glossary)) => answerFor(i, { rates, glossary });
 
 // amounts
@@ -107,7 +112,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
 
 // /api/ask
 {
-  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData };
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData, '/data/loan_policy.json': loanPolicy, '/data/car_charges.json': carCharges, '/data/idle_money.json': idleMoney };
   const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
   const days = new Map();
   const DB = {
@@ -323,6 +328,51 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('rule answer: one link, to the judgment on sci.gov.in, marked external', a.links.length === 1 && a.links[0].external && a.links[0].href.startsWith('https://api.sci.gov.in/'));
   ok('rule: the AI cannot pick a rule or turn one into something else', fromModel('{"intent":"other"}', 'Can a tenant become the owner after staying 20 years?', glossary).rule === 'adverse_possession_tenant' && fromModel('{"intent":"topic","topic":"rule"}', 'how to save tax', glossary).topic === 'save_tax');
   ok('rule: a tenant question about rent is not the ownership rule', readQuestion('can my tenant refuse to pay rent increase', glossary).topic !== 'rule');
+}
+
+
+// calculator questions with their figures in them: the number, not just a link
+{
+  const calc = (q) => { const i = readQuestion(q, glossary); return { i, a: answerFor(i, { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney }) }; };
+  const f = figuresIn;
+  ok('figures: flat price and monthly salary', JSON.stringify(f('Is it worth buying a 2 crore flat on a 3.5 lakh monthly salary?')) === JSON.stringify({ salary: { monthly: 350000 }, price: 20000000 }));
+  ok('figures: corpus and expenses by the nearest word', (({ corpus, expenses }) => corpus === 20000000 && expenses === 80000)(f('2 crore corpus 80k monthly expenses retire at 45?')));
+  ok('figures: "the 3bhk I rent for 80 lakh" is a price; "with a 60 lakh home loan" a loan; "rent is 22k" the rent', (({ price, loan, rent }) => price === 8000000 && loan === 6000000 && rent === 22000)(f('Should I buy the 3bhk I rent for 80 lakh with a 60 lakh home loan? rent is 22k')));
+  ok('figures: a CTC and a car price apart', (({ salary, price }) => salary.annual === 2400000 && price === 1200000)(f('My CTC is 24 lakh, can I afford a 12 lakh car?')));
+  ok('figures: a bare small number only as a monthly amount', f('sip 5000 per month for 20 years').sip === 5000 && f('a 15% hike over 2 years').amount == null);
+  ok('figures: rate and years', (({ loan, ratePct, years }) => loan === 7500000 && ratePct === 8.5 && years === 25)(f('home loan of 75 lakh at 8.5% for 25 years emi?')));
+  ok('figures: a down payment', f('Planning to buy a 90 lakh flat with 25 lakh down payment').down === 2500000);
+
+  let { i, a } = calc('Is it worth buying a 2 crore flat on a 3.5 lakh monthly salary?');
+  const emi = Math.round(emiFor(15000000, 8, 240));
+  ok('flat: EMI on the most a bank may lend (75% of 2 crore), as a share of pay', i.tool === 'home' && a.text.startsWith(`**EMI about ₹${emi.toLocaleString('en-IN')} a month** on a ₹1.5 crore loan`) && /36% of ₹3\.5 lakh a month/.test(a.text) && /stamp duty/.test(a.text), a.text.split('\n')[0]);
+  ({ a } = calc('Planning to buy a 90 lakh flat with 25 lakh down payment'));
+  ok('flat: the loan is the price less the down payment', /on a ₹65 lakh loan \(₹90 lakh less your ₹25 lakh\)/.test(a.text), a.text.split('\n')[0]);
+  ({ a } = calc('Buying a 90 lakh flat with 10 lakh down payment'));
+  ok('flat: too small a down payment is said', /₹10 lakh down payment is not enough/.test(a.text) && /on a ₹72 lakh loan/.test(a.text));
+  ({ a } = calc('EMI on 50 lakh home loan for 20 years'));
+  ok('emi: the EMI on the loan said', a.text.startsWith(`**EMI about ₹${Math.round(emiFor(5000000, 8, 240)).toLocaleString('en-IN')} a month** on a ₹50 lakh loan at 8% for 20 years`));
+  ({ i, a } = calc('I earn 1.2 lakh a month, how big a home loan can I take?'));
+  ok('loan size: the loan whose EMI is the usual share of take-home', /^\*\*About ₹86\.\d+ lakh\*\*/.test(a.text) && Math.abs(principalForEmi(72000, 8, 240) - 8608000) < 5000, a.text.split('\n')[0]);
+  ({ i } = calc('My CTC is 40 lpa, how much home loan will I get?'));
+  ok('loan size: on a CTC it is the loan question, not the salary one', i.intent === 'tool' && i.figures.salary.annual === 4000000, JSON.stringify(i));
+  ({ a } = calc('Can I buy a 14 lakh on-road car on a 50k monthly salary?'));
+  ok('car: EMI plus running cost, as a share of pay', /^\*\*About ₹[\d,]+ a month all in\*\*: EMI ₹[\d,]+ plus about ₹[\d,]+ to run it: \*\*\d+% of ₹50,000 a month\*\*/.test(a.text), a.text.split('\n')[0]);
+  ({ a } = calc('2 crore corpus 80k monthly expenses retire at 45?'));
+  ok('retirement: years it lasts, the age, and what is left out', /^\*\*About \d+ years\*\* \(to age \d+\)/.test(a.text) && /market fall/.test(a.text));
+  ({ a } = calc('4 crore at 35, is that enough to FIRE?'));
+  ok('retirement: without expenses, asks for them', a.kind === 'ask' && /monthly expenses/.test(a.text));
+  ({ a } = calc('sip 5000 per month for 20 years'));
+  ok('sip: what it grows to, and what went in', /^\*\*About ₹49\.9\d lakh\*\* from ₹5,000 a month for 20 years at 12%/.test(a.text) && /you put in ₹12 lakh/.test(a.text));
+  ({ a } = calc('save for child education 20 lakh in 10 years'));
+  ok('goal: the monthly SIP', /^\*\*About ₹[\d,]+ a month\*\* for 10 years reaches ₹20 lakh/.test(a.text));
+  ({ a } = calc('3.5 crore sitting in my IDFC savings account, is that safe?'));
+  ok('idle money: a year after tax, each option', /Savings account \*\*₹[\d,]+\*\*/.test(a.text) && /Liquid fund/.test(a.text));
+  ({ a } = calc('Should I buy a house?'));
+  ok('no figures: points to the calculator', /^That is a question for/.test(a.text) && a.links[0].href === '/calculators/home');
+  for (const q of ['Is it worth buying a 2 crore flat on a 3.5 lakh monthly salary?', 'Can I buy a 14 lakh on-road car on a 50k monthly salary?', 'sip 5000 per month for 20 years']) {
+    ok(`calc answer says its assumptions: ${q}`, /assum/.test(calc(q).a.text));
+  }
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
