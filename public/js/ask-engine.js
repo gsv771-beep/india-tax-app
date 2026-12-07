@@ -122,7 +122,8 @@ export function readQuestion(question, glossary) {
     if (has(/paid .{0,25}(in )?(income )?tax|tax (bill|paid) of/, s) && !has(/\bctc\b|\blpa\b|salary|earn/, s)) return { intent: 'other' };
   }
   // the CTC to ask for, for a take-home
-  const askCtc = /ctc.{0,20}(for|to get|needed|would be|is that|will be)|how much ctc|what (would be |would |will be )?(my |the )?ctc|ke liye ctc|ctc (needed|required)/;
+  // asking for the CTC a take-home needs, in English or Hinglish ("kitna CTC hona chahiye", "ctc kitna mangu")
+  const askCtc = /ctc.{0,20}(for|to get|needed|would be|is that|will be)|how much ctc|what (would be |would |will be )?(my |the )?ctc|ke liye ctc|ctc (needed|required)|kitn[aie] ctc|ctc kitn[aie]|ctc (hona|chahiye|mang|maang|bole|bolu|lu\b|loon)|(which|what|kya) ctc|ctc should i|ctc do i need/;
   if (!monthly.length && amounts.length && has(/in.?hand|take.?home/, s) && has(askCtc, s) && !has(/\blpa\b|\bctc (is|of)\b/, s)) return { intent: 'ctc_for_inhand', monthly: amounts[0].value };
   if (monthly.length && (has(/(want|need|expect|target|ask for|should i ask|negotiat|to get).{0,40}(in.?hand|take.?home|salary|month)/, s) || has(askCtc, s))) {
     return { intent: 'ctc_for_inhand', monthly: monthly[0].value };
