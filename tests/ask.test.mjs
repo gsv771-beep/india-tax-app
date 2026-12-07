@@ -484,5 +484,44 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('context: a junk rule is dropped', cleanContext({ rule: '<script>' }) === null);
 }
 
+
+// follow-ups on every calculation: the last one's figures carry, and one change at a time is applied
+{
+  const all = { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney };
+  const chat = (qs) => {
+    let ctx = null; const out = [];
+    for (const q of qs) {
+      const i = followUp(readQuestion(q, glossary), q, ctx);
+      if (i.intent === 'tool' && !i.figures) i.figures = figuresIn(q);
+      out.push(answerFor(i, all).text.split('\n')[0]);
+      if (i.intent === 'salary' && i.ctc) ctx = { ctc: i.ctc };
+      if (i.intent === 'topic') { ctx = { ...(ctx || {}), topic: i.topic }; delete ctx.last; }
+      if (['tool', 'gains', 'taxable', 'business'].includes(i.intent)) { const { follow, ...rest } = i; ctx = { ...(ctx || {}), last: rest }; }
+      else if (i.intent === 'salary' && ctx) delete ctx.last;
+    }
+    return out;
+  };
+  let a = chat(['EMI on 50 lakh home loan for 20 years', 'and at 9%?', 'what about 25 years', 'make it 60 lakh']);
+  ok('follow: EMI rate, then tenure, then loan, each keeping the rest', /₹44,986 a month\*\* on a ₹50 lakh loan at 9% for 20 years/.test(a[1]) && /on a ₹50 lakh loan at 9% for 25 years/.test(a[2]) && /on a ₹60 lakh loan at 9% for 25 years/.test(a[3]), a.join(' || '));
+  a = chat(['sip 5000 per month for 20 years', 'and for 25 years?', 'what if 10000']);
+  ok('follow: SIP years, then the monthly amount', /from ₹5,000 a month for 25 years/.test(a[1]) && /from ₹10,000 a month for 25 years/.test(a[2]), a.join(' || '));
+  a = chat(['2 crore corpus 80k monthly expenses, can I retire at 45?', 'what if expenses are 1.2 lakh a month', 'and with 3 crore?']);
+  ok('follow: retirement spending, then the corpus', /spending ₹1,20,000 a month/.test(a[1]) && /₹2 crore/.test(a[1]) && /₹3 crore at 8% a year, spending ₹1,20,000/.test(a[2]), a.join(' || '));
+  a = chat(['Is it worth buying a 2 crore flat on a 3.5 lakh monthly salary?', 'what about a 1.5 crore flat', 'and if salary is 2.5 lakh a month', 'and at 9%?']);
+  ok('follow: flat price, then the salary, then the rate', /lend on ₹1\.5 crore/.test(a[1]) && /27% of ₹3\.5 lakh a month/.test(a[1]) && /of ₹2\.5 lakh a month/.test(a[2]) && /at 9% for 20 years/.test(a[3]), a.join(' || '));
+  a = chat(['I made ₹2 lakh long-term profit from shares. Calculate tax.', 'and if it was short term?', 'what if 4 lakh']);
+  ok('follow: a gain\'s term, then its size', /short term\): ₹41,600 tax\*\* on ₹2,00,000/.test(a[1]) && /₹83,200 tax\*\* on ₹4,00,000/.test(a[2]), a.join(' || '));
+  a = chat(['My taxable income is ₹12,15,000. tax?', 'and 15 lakh?']);
+  ok('follow: a taxable income stays a taxable income', /^On a taxable income of ₹15,00,000/.test(a[1]), a[1]);
+  a = chat(['I am a doctor earning ₹65 lakh, entirely through UPI.', 'what if 45 lakh']);
+  ok('follow: business receipts stay receipts, under the scheme', /half of ₹45,00,000 is taken as income/.test(a[1]), a[1]);
+  a = chat(['Can I buy a 14 lakh on-road car on a 50k monthly salary?', 'what about 10 lakh', 'How to save tax in new regime?']);
+  ok('follow: a car price; a new question starts over', /80% of ₹10 lakh on-road|of ₹50,000 a month/.test(a[1]) && /In the new regime only a few things/.test(a[2]), a.join(' || '));
+  a = chat(['EMI on 50 lakh home loan for 20 years', '25 LPA, how much in hand?', 'and with 10% hike?']);
+  ok('follow: a salary question after a loan is the salary; its follow-up is the salary\'s', /^On a ₹25 lakh CTC/.test(a[1]) && /A 10% hike on ₹25 lakh/.test(a[2]), a.join(' || '));
+  ok('context: a last calculation with junk is dropped', cleanContext({ last: { intent: 'tool', tool: 'rm -rf' } }) === null && cleanContext({ last: { intent: 'salary' } }) === null);
+  ok('context: an empty figure is not a zero', !('expenses' in (cleanContext({ last: { intent: 'business', receipts: 6500000, expenses: null } }).last)));
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);
