@@ -1344,6 +1344,18 @@ html[data-mode="calc"] #ask-hero { display: none; }
 .ask-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .ask-link { font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--accent-2); background: var(--accent-soft); border-radius: 999px; padding: 6px 14px; }
 .ask-link:hover { text-decoration: underline; }
+/* a worked comparison inside an answer: a compact table of figures, the total in bold */
+.ask-table-wrap { margin: 12px 0 4px; overflow-x: auto; }
+.ask-table-cap { margin: 0 0 6px; }
+.ask-table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.ask-table th, .ask-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.ask-table thead td, .ask-table thead th { font-size: .78rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line-strong, var(--line)); }
+.ask-table tbody th { text-align: left; font-weight: 400; color: var(--muted); white-space: normal; padding-left: 0; }
+.ask-table tr.is-total td, .ask-table tr.is-total th { font-weight: 700; color: inherit; }
+.ask-note { font-size: .92rem; }
+.ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ask-action { font: inherit; font-size: .86rem; font-weight: 600; color: var(--accent-2); background: transparent; border: 1px solid var(--accent-2); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.ask-action:disabled { opacity: .5; cursor: default; }
 /* "Not right?" under an answer: quiet until opened; nothing is sent until Send */
 /* "Your numbers" under an answer: the figures it used, editable; Recalculate works it out again in the browser */
 .ask-nums { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
