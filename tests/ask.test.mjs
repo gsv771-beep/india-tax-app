@@ -203,16 +203,16 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
 
   _resetLimits();
   let n429 = 0, okCount = 0;
-  for (let k = 0; k < 42; k++) { const res = await send('25 LPA, how much in hand?', { ASSETS }, { ip: '203.0.113.7' }); if (res.status === 429) n429++; else okCount++; }
-  ok('limit: 40 questions in 10 minutes from one visitor, then 429', okCount === 40 && n429 === 2, `${okCount} ok, ${n429} refused`);
+  for (let k = 0; k < 62; k++) { const res = await send('25 LPA, how much in hand?', { ASSETS }, { ip: '203.0.113.7' }); if (res.status === 429) n429++; else okCount++; }
+  ok('limit: 60 questions in 10 minutes from one visitor, then 429', okCount === 60 && n429 === 2, `${okCount} ok, ${n429} refused`);
   ok('limit: another visitor is not affected', (await send('25 LPA, how much in hand?', { ASSETS }, { ip: '198.51.100.9' })).status === 200);
 
   _resetLimits();
   let aiCalls = 0;
   const AIc = { run: async () => { aiCalls++; return { response: '{"intent":"salary","ctc":2500000,"focus":"inhand"}' }; } };
   const vias = [];
-  for (let k = 0; k < 17; k++) vias.push((await (await send('25 LPA, how much in hand?', { ASSETS, AI: AIc }, { ip: '203.0.113.8' })).json()).via);
-  ok('limit: 15 AI readings per visitor in 10 minutes, then the rules (still answered)', aiCalls === 15 && vias.filter((v) => v === 'model').length === 15 && vias.slice(15).every((v) => v === 'rules'), `${aiCalls} AI calls`);
+  for (let k = 0; k < 42; k++) vias.push((await (await send('25 LPA, how much in hand?', { ASSETS, AI: AIc }, { ip: '203.0.113.8' })).json()).via);
+  ok('limit: 40 AI readings per visitor in 10 minutes, then the rules (still answered)', aiCalls === 40 && vias.filter((v) => v === 'model').length === 40 && vias.slice(40).every((v) => v === 'rules'), `${aiCalls} AI calls`);
 
   _resetLimits();
   const hours = new Map();
@@ -575,7 +575,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
     ok('ai status: off with no reader', JSON.stringify((await (await post({ ASSETS })).json()).ai) === '["off"]');
     globalThis.fetch = async () => new Response('{"error":{"message":"Access denied"}}', { status: 403 });
     const r = await (await post({ ASSETS, GROQ_API_KEY: 'k', AI: { run: async () => { throw new Error('4006'); } } })).json();
-    ok('ai status: each failure as a short code, nothing else', JSON.stringify(r.ai) === '["groq:403","workers-ai:error"]' && r.via === 'rules', JSON.stringify(r.ai));
+    ok('ai status: each failure as a short code, nothing else (both Groq models, then Workers AI)', JSON.stringify(r.ai) === '["groq:403","groq:403","workers-ai:error"]' && r.via === 'rules', JSON.stringify(r.ai));
     globalThis.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"intent":"salary","ctc":2500000}' } }] }));
     ok('ai status: ok when one reads it', JSON.stringify((await (await post({ ASSETS, GROQ_API_KEY: 'k' })).json()).ai) === '["ok"]');
   } finally { globalThis.fetch = realFetch; }
@@ -793,6 +793,28 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
     globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ choices: [{ message: { content: '{"intent":"other"}' } }] })); };
     const res = await (await askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify({ q: 'what is the 28 lakh figure in my offer for' }) }), env: { ASSETS, GROQ_API_KEY: 'k' } })).json();
     ok('ai: a question the rules can only ask back about goes to the AI', calls === 1 && JSON.stringify(res.ai) === '["ok"]', JSON.stringify(res.ai));
+  } finally { globalThis.fetch = realFetch; }
+}
+
+
+// Groq's free limits are per model: a used-up model hands over to the next; what is left is passed on
+{
+  _resetLimits();
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData, '/data/loan_policy.json': loanPolicy, '/data/car_charges.json': carCharges, '/data/idle_money.json': idleMoney };
+  const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
+  const realFetch = globalThis.fetch; const asked = [];
+  try {
+    globalThis.fetch = async (url, init) => {
+      const m = JSON.parse(init.body).model; asked.push(m);
+      if (m === 'openai/gpt-oss-20b') return new Response('{"error":{"message":"rate limit"}}', { status: 429, headers: { 'x-ratelimit-limit-requests': '1000', 'x-ratelimit-remaining-requests': '0' } });
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"intent":"salary","ctc":2500000,"focus":"inhand"}' } }] }), { headers: { 'x-ratelimit-limit-requests': '1000', 'x-ratelimit-remaining-requests': '997', 'x-ratelimit-limit-tokens': '8000', 'x-ratelimit-remaining-tokens': '7100' } });
+    };
+    const r = await (await askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify({ q: '25 LPA, how much in hand?' }) }), env: { ASSETS, GROQ_API_KEY: 'k' } })).json();
+    ok('groq: the first model used up (429), the second reads it', JSON.stringify(asked) === '["openai/gpt-oss-20b","openai/gpt-oss-120b"]' && r.via === 'model' && r.model === 'groq:openai/gpt-oss-120b', JSON.stringify(asked));
+    ok('groq: what is left of each model is passed on', r.quota['openai/gpt-oss-20b'].requests_left === 0 && r.quota['openai/gpt-oss-120b'].requests_left === 997 && r.quota['openai/gpt-oss-120b'].tokens_limit === 8000, JSON.stringify(r.quota));
+    asked.length = 0;
+    await askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify({ q: '25 LPA, how much in hand?' }) }), env: { ASSETS, GROQ_API_KEY: 'k', GROQ_MODEL: 'llama-3.1-8b-instant, openai/gpt-oss-20b' } });
+    ok('groq: GROQ_MODEL can list the models to try, in order', asked[0] === 'llama-3.1-8b-instant');
   } finally { globalThis.fetch = realFetch; }
 }
 

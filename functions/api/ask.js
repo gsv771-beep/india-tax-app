@@ -10,11 +10,11 @@
  * sent back by the browser, so "what about the old regime?" is answered for it. Figures only; not stored.
  *
  * Limits, so one visitor cannot spend the day's AI on their own:
- *   per visitor   40 questions and 15 AI readings in 10 minutes; past the first a 429, past the second the
+ *   per visitor   60 questions and 40 AI readings in 10 minutes; past the first a 429, past the second the
  *                 rules read the question. Kept in this isolate's memory only, keyed by a hash of the
  *                 connection address, and never written anywhere.
- *   per hour      ASK_HOURLY_CAP AI readings (default 200), so a burst cannot take the whole day's
- *   per day       ASK_DAILY_CAP AI readings (default 1000, inside the free 10,000 neurons); 0 turns the AI off
+ *   per hour      ASK_HOURLY_CAP AI readings (default 600), so a burst cannot take the whole day's
+ *   per day       ASK_DAILY_CAP AI readings (default 3000, above Groq's free daily limit); 0 turns the AI off
  *
  * Nothing about the question is stored: counts only (asks a day, AI readings an hour), no text, no identifiers.
  * Bindings: AI (Workers AI, optional), DB (D1, optional: the caps), ASSETS (the static files).
@@ -34,7 +34,9 @@ import { inputsFor } from '../../public/js/ask-inputs.js';
 // chosen on tools/ask-eval.mjs, Dec 2026: as accurate as any on Workers AI, 6 neurons a question (~1,600 a day free)
 export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const TIMEOUT_MS = 8000;
-const WINDOW_MS = 10 * 60 * 1000, MAX_ASKS = 40, MAX_AI = 15;
+// generous while the site is small: Groq's own free limits are the real ceiling, these only stop one visitor
+// (or a script) taking all of it
+const WINDOW_MS = 10 * 60 * 1000, MAX_ASKS = 60, MAX_AI = 40;
 
 let cache = null;   // the data files the answers are built from, once per isolate
 async function data(env, url) {
@@ -91,6 +93,15 @@ async function runModel(env, model, q, shots) {
 }
 
 export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
+// Groq's free limits are per model: when the first is used up (429), the next one reads the question
+export const DEFAULT_GROQ_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
+// what Groq says is left, from the headers of its last reply for each model (requests a day, tokens a minute)
+const quota = new Map();
+function noteQuota(model, h) {
+  const n = (k) => { const v = h.get(k); return v != null && v !== '' && Number.isFinite(+v) ? +v : null; };
+  const q = { requests_limit: n('x-ratelimit-limit-requests'), requests_left: n('x-ratelimit-remaining-requests'), tokens_limit: n('x-ratelimit-limit-tokens'), tokens_left: n('x-ratelimit-remaining-tokens') };
+  if (Object.values(q).some((v) => v != null)) quota.set(model, q);
+}
 /** Groq's OpenAI-compatible chat completions: the same messages, the reply's text. Throws on any failure. */
 async function runGroq(env, model, q, shots) {
   const base = String(env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
@@ -101,6 +112,7 @@ async function runGroq(env, model, q, shots) {
     if (/gpt-oss/.test(model)) body.reasoning_effort = 'low';
     const res = await fetch(`${base}/chat/completions`, { method: 'POST', signal: ctl.signal,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${env.GROQ_API_KEY}` }, body: JSON.stringify(body) });
+    noteQuota(model, res.headers);
     if (!res.ok) throw new Error(`groq ${res.status}`);
     return replyText(await res.json());
   } finally { clearTimeout(timer); }
@@ -108,7 +120,11 @@ async function runGroq(env, model, q, shots) {
 /** The readers set up for this deployment, in the order they are tried. */
 function readers(env) {
   const out = [];
-  if (env.GROQ_API_KEY) { const m = env.GROQ_MODEL || DEFAULT_GROQ_MODEL; out.push({ label: `groq:${m}`, run: (q, shots) => runGroq(env, m, q, shots) }); }
+  if (env.GROQ_API_KEY) {
+    // GROQ_MODEL may name one model or several, comma-separated, tried in order
+    const models = env.GROQ_MODEL ? String(env.GROQ_MODEL).split(',').map((x) => x.trim()).filter(Boolean) : DEFAULT_GROQ_MODELS;
+    for (const m of models) out.push({ label: `groq:${m}`, run: (q, shots) => runGroq(env, m, q, shots) });
+  }
   if (env.AI) { const m = env.ASK_MODEL || DEFAULT_MODEL; out.push({ label: m, run: (q, shots) => runModel(env, m, q, shots) }); }
   return out;
 }
@@ -131,7 +147,7 @@ export async function onRequestPost({ request, env }) {
   const tried = readers(env);
   let model = null;
   const aiNote = [];   // how each AI reader fared, as short codes ("groq:403", "workers-ai:error"); no text, no keys
-  const dayCap = capOf(env.ASK_DAILY_CAP, 1000), hourCap = capOf(env.ASK_HOURLY_CAP, 200);
+  const dayCap = capOf(env.ASK_DAILY_CAP, 3000), hourCap = capOf(env.ASK_HOURLY_CAP, 600);
 
   let intent = null, via = 'rules';
   // where fromModel would keep the rules' reading anyway (a sourced rule, a gain, a taxable income, a refusal, a
@@ -162,5 +178,6 @@ export async function onRequestPost({ request, env }) {
   if (intent.intent === 'tool' && !intent.figures) intent.figures = figuresIn(q);
 
   const answer = answerFor(intent, d);
-  return json({ answer, intent, inputs: inputsFor(intent, d), via, model: via === 'model' ? model : null, ai: !tried.length ? ['off'] : rulesDecide ? ['not-needed'] : !aiAllowed ? ['capped'] : aiNote.length ? aiNote : ['ok'] });
+  const groqLeft = quota.size ? Object.fromEntries([...quota].map(([m, v]) => [m, v])) : undefined;
+  return json({ answer, intent, inputs: inputsFor(intent, d), via, model: via === 'model' ? model : null, quota: groqLeft, ai: !tried.length ? ['off'] : rulesDecide ? ['not-needed'] : !aiAllowed ? ['capped'] : aiNote.length ? aiNote : ['ok'] });
 }
