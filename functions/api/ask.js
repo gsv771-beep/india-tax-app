@@ -29,6 +29,7 @@ import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext, pickExamples } from '../../public/js/ask-engine.js';
 import { figuresIn } from '../../public/js/ask-calc.js';
 import { KINDS } from '../../public/js/ask-kinds.js';
+import { inputsFor } from '../../public/js/ask-inputs.js';
 
 // chosen on tools/ask-eval.mjs, Dec 2026: as accurate as any on Workers AI, 6 neurons a question (~1,600 a day free)
 export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
@@ -161,5 +162,5 @@ export async function onRequestPost({ request, env }) {
   if (intent.intent === 'tool' && !intent.figures) intent.figures = figuresIn(q);
 
   const answer = answerFor(intent, d);
-  return json({ answer, intent, via, model: via === 'model' ? model : null, ai: !tried.length ? ['off'] : rulesDecide ? ['not-needed'] : !aiAllowed ? ['capped'] : aiNote.length ? aiNote : ['ok'] });
+  return json({ answer, intent, inputs: inputsFor(intent, d), via, model: via === 'model' ? model : null, ai: !tried.length ? ['off'] : rulesDecide ? ['not-needed'] : !aiAllowed ? ['capped'] : aiNote.length ? aiNote : ['ok'] });
 }

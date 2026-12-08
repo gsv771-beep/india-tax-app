@@ -13,6 +13,8 @@ import { onRequestPost as askPost, _resetLimits } from '../functions/api/ask.js'
 import { istDay } from '../functions/_lib.js';
 import { onRequestPost as feedbackPost, scrub, cleanReading, _resetFeedbackLimits } from '../functions/api/ask-feedback.js';
 import { figuresIn } from '../public/js/ask-calc.js';
+import { inputsFor, applyInputs, parseAmount } from '../public/js/ask-inputs.js';
+import { nextContext } from '../public/js/ask-context.js';
 import { emiFor, principalForEmi } from '../public/engine/loan-eligibility.js';
 
 let failures = 0;
@@ -375,7 +377,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ({ a } = calc('3.5 crore sitting in my IDFC savings account, is that safe?'));
   ok('idle money: a year after tax, each option', /Savings account \*\*₹[\d,]+\*\*/.test(a.text) && /Liquid fund/.test(a.text));
   ({ a } = calc('Should I buy a house?'));
-  ok('no figures: points to the calculator', /^That is a question for/.test(a.text) && a.links[0].href === '/calculators/home');
+  ok('no figures: asks for them here, and links the calculator', /^I can work this out here: fill in your numbers below/.test(a.text) && a.links[0].href === '/calculators/home');
   for (const q of ['Is it worth buying a 2 crore flat on a 3.5 lakh monthly salary?', 'Can I buy a 14 lakh on-road car on a 50k monthly salary?', 'sip 5000 per month for 20 years']) {
     ok(`calc answer says its assumptions: ${q}`, /assum/.test(calc(q).a.text));
   }
@@ -676,6 +678,52 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   a = chat(['25 LPA, how much in hand?', 'EMI on 50 lakh home loan for 20 years', 'and at 9%?', 'what about the old regime?']);
   ok('follow: after a salary, an EMI follow-up keeps the loan; "old regime?" goes back to the salary', /at 9% for 20 years/.test(a[2]) && /^Still on a ₹25 lakh CTC/.test(a[3]), a.join(' || '));
   ok('context: the last calculation survives next to a salary', !!cleanContext({ ctc: 2500000, last: { intent: 'houseprop', interest: 600000 } }).last);
+}
+
+
+// "Your numbers": the figures an answer used, editable, and the same answer from the changed figures
+{
+  const all = { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney };
+  ok('amounts: as people type them', JSON.stringify(['25 lakh', '25L', '2.5 cr', '80k', '25,00,000', '₹2500000', '1.5 lpa', 'abc', ''].map(parseAmount)) === JSON.stringify([2500000, 2500000, 25000000, 80000, 2500000, 2500000, 150000, null, null]));
+  let r = readQuestion('25 LPA in hand?', glossary);
+  let f = inputsFor(r, all).fields;
+  ok('card: a salary shows the CTC said and the old-regime figures left to fill', f[0].path === 'ctc' && f[0].value === 2500000 && f[0].from === 'you' && f.some((x) => x.path === 'rent_monthly' && x.value == null) && f.some((x) => x.path === 'c80'));
+  const r2 = applyInputs(r, { rent_monthly: 40000, c80: 150000, home_interest: 200000 }, all);
+  ok('card: filled figures change the answer, and the answer says what it counted', /₹40,000 a month rent, ₹1\.5 lakh of 80C and ₹2 lakh home-loan interest/.test(answerFor(r2, all).text) && /counting your PF as 80C, your other 80C, HRA on the rent and the home-loan interest/.test(answerFor({ ...r2, focus: 'tax' }, all).text));
+  ok('card: the same figures from the question as from the card', answerFor(readQuestion('25 LPA, rent 40k a month, 1.5 lakh in PPF, home loan interest 2 lakh, which regime?', glossary), all).text.split('\n')[0] === answerFor({ ...r2, focus: 'regime' }, all).text.split('\n')[0]);
+  r = readQuestion('Should I buy a house?', glossary);
+  ok('card: a question without figures asks for them in the card', /fill in your numbers below/.test(answerFor(r, all).text) && inputsFor(r, all).fields.find((x) => x.path === 'figures.ratePct').from === 'assumed');
+  const h = applyInputs(r, { 'figures.price': parseAmount('1.2 cr'), 'figures.salary.monthly': parseAmount('1.8 lakh') }, all);
+  ok('card: filling the price and take-home works it out', /EMI about ₹75,280 a month\*\* on a ₹90 lakh loan .* \*\*42% of ₹1\.8 lakh a month\*\*/.test(answerFor(h, all).text), answerFor(h, all).text.split('\n')[0]);
+  r = readQuestion('So if I pay 6 lakh as interest for let out home what will be my tax liabilities', glossary);
+  f = inputsFor(r, all).fields;
+  ok('card: a let-out house asks for the salary and the rent a month', f.find((x) => x.path === 'salary').value == null && f.find((x) => x.path === 'rent').scale === 12);
+  ok('card: rent typed a month is counted a year', /₹65,520, only by wiping out the tax on the rent/.test(answerFor(applyInputs(r, { salary: 2500000, rent: 25000 }, all), all).text));
+  const g = readQuestion('gratuity for 8 years', glossary);
+  ok('card: gratuity with the years asks for the Basic', /^\*\*Gratuity: ₹6,23,077/.test(answerFor(applyInputs(g, { 'figures.basic': 135000 }, all), all).text));
+  ok('card: a bad or negative figure is not applied', applyInputs({ intent: 'taxable', income: 1215000 }, { income: -5 }, all).income === undefined);
+  ok('card: no card where there is nothing to compute', inputsFor({ intent: 'define', term: 'HRA' }, all) === null && inputsFor({ intent: 'refuse', why: 'pick' }, all) === null);
+}
+
+
+// the conversation's memory, as the chat keeps it (js/ask-context.js), through a whole conversation
+{
+  const all = { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney };
+  let ctx = null; const out = [];
+  const say = (q) => { const i = followUp(readQuestion(q, glossary), q, ctx); if (i.intent === 'tool' && !i.figures) i.figures = figuresIn(q); out.push(answerFor(i, all).text.split('\n')[0]); ctx = nextContext(ctx, i); return i; };
+  const edit = (i, values) => { const n = applyInputs(i, values, all); out.push(answerFor(n, all).text.split('\n')[0]); ctx = nextContext(ctx, n); return n; };
+  say('25 LPA, which regime?');
+  const h = say('Should I buy a house?');
+  edit(h, { 'figures.price': 12000000, 'figures.salary.monthly': 180000 });
+  say('and at 9%?');
+  const kept = cleanContext(ctx);
+  say('what about the old regime?');
+  ok('memory: salary, then a house filled in the card, then "and at 9%?" on those figures, then back to the salary',
+    /fill in your numbers/.test(out[1]) && /₹75,280 a month/.test(out[2]) && /₹80,975 a month\*\* on a ₹90 lakh loan .* at 9% for 20 years/.test(out[3]) && /^Still on a ₹25 lakh CTC/.test(out[4]), out.join(' || '));
+  ok('memory: the server keeps the salary and the house together', !!kept && kept.ctc === 2500000 && kept.last && kept.last.tool === 'home' && kept.last.figures.ratePct === 9);
+  ok('memory: back on the salary, the house is let go', cleanContext(ctx).ctc === 2500000 && !cleanContext(ctx).last);
+  ok('memory: a topic clears the last calculation', nextContext({ ctc: 1, last: { intent: 'tool' } }, { intent: 'topic', topic: 'slabs' }).last === undefined);
+  ok('memory: nothing becomes nothing', nextContext(null, null) === null);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
