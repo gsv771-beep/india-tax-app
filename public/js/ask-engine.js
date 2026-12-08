@@ -19,6 +19,7 @@ import { formatIndian } from './tax-engine.js';
 import { topicFor, answerTopic, deductionsAsked, ruleFor, TOPIC_IDS } from './ask-topics.js';
 import { figuresIn, computeTool, gratuityFigures, gratuityLines } from './ask-calc.js';
 import { readKind, answerKind, KINDS } from './ask-kinds.js';
+import { checkInputs } from './ask-inputs.js';
 
 const inr = (n) => '₹' + formatIndian(Math.round(n || 0));
 const words = (n) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)} crore` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(2)} lakh` : inr(n));
@@ -575,6 +576,9 @@ export function fromModel(text, question, glossary) {
 const link = (href, label) => ({ href, label });
 export function answerFor(intent, { rates, glossary, deductions, capgains, rules, loanPolicy, car, idle }) {
   const i = intent || { intent: 'other' };
+  // figures that cannot be right together (₹4 lakh rent a month on an ₹18 lakh salary): ask, with what was probably meant
+  const wrong = checkInputs(i);
+  if (wrong.length) return { kind: 'ask', text: `**One figure looks off.** ${wrong.map((w) => w.message).join(' ')}\nCorrect it in Your numbers below, or ask again.`, links: [] };
   if (KINDS.includes(i.intent)) { const k = answerKind(i, { rates }); if (k) return k; }
   if (i.intent === 'salary') {
     if (!(i.ctc >= 100000)) return { kind: 'ask', text: 'What is your annual CTC? For example: “18 lakh CTC, how much in hand?”', links: [] };

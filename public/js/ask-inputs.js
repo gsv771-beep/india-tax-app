@@ -85,6 +85,29 @@ export function inputsFor(reading, data) {
   return { fields };
 }
 
+const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+/**
+ * Figures that cannot be right together, each with what was probably meant: rent a month above the monthly
+ * pay (a yearly figure typed as monthly), a deduction larger than the salary, a rate or a tenure out of range.
+ * [] when they all make sense. The card stops at these instead of working out a wrong answer.
+ */
+export function checkInputs(r) {
+  const out = [];
+  if (!r || typeof r !== 'object') return out;
+  const say = (path, message) => out.push({ path, message });
+  if (r.intent === 'salary' && r.ctc) {
+    if (r.rent_monthly && r.rent_monthly * 12 > r.ctc) say('rent_monthly', `Rent of ${inr(r.rent_monthly)} a month is more than the whole salary in a year. If ${inr(r.rent_monthly)} is the rent for the year, enter ${inr(r.rent_monthly / 12)} a month.`);
+    for (const [k, name] of [['c80', '80C'], ['home_interest', 'Home-loan interest'], ['health', 'Health insurance']]) if (r[k] && r[k] > r.ctc) say(k, `${name} of ${inr(r[k])} is more than the salary. Check the figure.`);
+    if (r.employer_nps_pct && r.employer_nps_pct > 30) say('employer_nps_pct', 'Employer NPS is a % of Basic, usually 10% or 14%.');
+  }
+  if (r.intent === 'houseprop' && r.salary && r.rent && r.rent > 10 * r.salary) say('rent', `Rent of ${inr(r.rent / 12)} a month looks too high next to the salary. If that is the rent for the year, enter ${inr(r.rent / 144)} a month.`);
+  const fg = r.figures || {};
+  if (fg.ratePct != null && (fg.ratePct <= 0 || fg.ratePct > 30)) say('figures.ratePct', 'The rate is a % a year, usually between 6 and 15.');
+  if (fg.years != null && fg.years > 40) say('figures.years', 'The number of years looks too long; check it.');
+  if (r.intent === 'tool' && ['home', 'car'].includes(r.tool) && fg.salary && fg.salary.monthly && fg.price && fg.salary.monthly > fg.price) say('figures.salary.monthly', `Take-home of ${inr(fg.salary.monthly)} a month is more than the price. If that is a yearly figure, enter ${inr(fg.salary.monthly / 12)} a month.`);
+  return out;
+}
+
 /** The reading with the card's values in it; the answer is then worked out again from it. */
 export function applyInputs(reading, values, data) {
   const r = JSON.parse(JSON.stringify(reading || {}));

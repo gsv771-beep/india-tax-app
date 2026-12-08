@@ -111,13 +111,7 @@ export function initAsk() {
     } catch {
       body = el('p', { class: 'muted' }, 'Could not reach the server. Check your connection and try again.');
     }
-    const reply = el('div', { class: 'ask-msg ask-bot' });
-    const content = el('div', { class: 'ask-body' });
-    setChildren(content, body);
-    reply.append(content);
-    if (answered && inputs) reply.append(numbersCard(inputs, answered, content));
-    if (answered) reply.append(reportButton(q, answered));
-    dots.replaceWith(reply);
+    dots.replaceWith(botReply(body, answered, inputs, q));
     mine.scrollIntoView({ block: 'start', behavior: 'smooth' });
     busy = false; send.disabled = false;
     if (waiting.length) ask(waiting.shift());
@@ -132,7 +126,16 @@ export function initAsk() {
    * browser with the same engine (js/ask-engine.js), so nothing is sent and no AI is used; the next question
    * then follows on from the changed figures.
    */
-  function numbersCard(spec, reading, content) {
+  /** One answer in the thread: the text, "Your numbers" when it worked something out, and "Not right?". */
+  function botReply(body, reading, spec, q) {
+    const reply = el('div', { class: 'ask-msg ask-bot' });
+    reply.append(el('div', { class: 'ask-body' }, [].concat(body)));
+    if (reading && spec) reply.append(numbersCard(spec, reading, q));
+    if (reading) reply.append(reportButton(q, reading));
+    return reply;
+  }
+
+  function numbersCard(spec, reading, q) {
     let current = reading;
     const rows = [], moreRows = [];
     const fieldEl = (f) => {
@@ -160,36 +163,53 @@ export function initAsk() {
       rows, moreBox, el('div', { class: 'ask-num-actions' }, [go, moreBtn, status]),
     ]);
 
+    let working = false;
     async function recalc() {
+      if (working) return;   // one at a time: a second press while the engine loads would read half-changed fields
+      working = true; go.disabled = true;
+      let lib;
+      try { lib = await engine(); } catch { status.textContent = 'Could not load the calculator; ask it as a question instead.'; working = false; go.disabled = false; return; }
+      // every field read at once, after the engine is ready
       const values = {}; let bad = false;
       for (const ctl of card.querySelectorAll('.ask-num-in')) {
         const { path, kind } = ctl.dataset, raw = ctl.value.trim();
         ctl.classList.remove('is-bad');
         if (kind === 'choice') { values[path] = raw; continue; }
         if (!raw) { values[path] = ''; continue; }
-        const lib = await engine();
         const v = kind === 'amount' ? lib.inputs.parseAmount(raw) : parseFloat(raw);
         if (v == null || !Number.isFinite(v) || v < 0) { ctl.classList.add('is-bad'); bad = true; continue; }
         values[path] = v;
       }
-      if (bad) { status.textContent = 'Check the marked figure: for example 25 lakh, 80k or 12,50,000.'; return; }
-      go.disabled = true; status.textContent = 'Working it out…';
+      if (bad) { status.textContent = 'Check the marked figure: for example 25 lakh, 80k or 12,50,000.'; working = false; go.disabled = false; return; }
+      status.textContent = 'Working it out…';
       try {
-        const lib = await engine();
         const next = lib.inputs.applyInputs(current, values, lib.data);
-        const a = lib.engine.answerFor(next, lib.data);
-        setChildren(content, renderAnswer(a));
-        current = next; remember(next);
-        // the figures as they were read: "40k" shows as 40,000, and a filled field loses its dashed edge
-        for (const ctl of card.querySelectorAll('.ask-num-in')) {
-          const v = values[ctl.dataset.path];
-          if (ctl.dataset.kind === 'amount' && typeof v === 'number') ctl.value = Math.round(v).toLocaleString('en-IN');
-          ctl.closest('.ask-num').classList.toggle('is-empty', v === '' || v == null);
-          const tag = ctl.parentNode.querySelector('.ask-num-tag'); if (tag && v !== '' && v != null) tag.remove();
+        // a figure that cannot be right is asked about, with what was probably meant, not worked out
+        const wrong = lib.inputs.checkInputs(next);
+        if (wrong.length) {
+          for (const w of wrong) { const ctl = card.querySelector(`.ask-num-in[data-path="${w.path}"]`); if (ctl) ctl.classList.add('is-bad'); }
+          status.textContent = wrong[0].message; working = false; go.disabled = false; return;
         }
-        status.textContent = 'Updated.';
-      } catch { status.textContent = 'Could not recalculate here; ask it as a question instead.'; }
-      go.disabled = false;
+        // what changed, said as the visitor's turn; the new answer below it, with its own card to change again
+        const changed = spec.fields.filter((f) => String(values[f.path] ?? '') !== String(f.from === 'you' ? f.value ?? '' : ''))
+          .map((f) => `${f.label.replace(/\s*\(.*?\)/g, '').replace(/,.*$/, '')}: ${values[f.path] === '' ? 'removed' : f.kind === 'amount' ? '₹' + Math.round(values[f.path]).toLocaleString('en-IN') : f.kind === 'pct' ? values[f.path] + '%' : f.kind === 'choice' ? (f.options.find(([v]) => v === values[f.path]) || [, values[f.path]])[1] : values[f.path]}`);
+        const mine = el('div', { class: 'ask-msg ask-me ask-change' }, changed.length ? `Changed: ${changed.join('; ')}` : 'Recalculated');
+        const a = lib.engine.answerFor(next, lib.data);
+        const reply = botReply(renderAnswer(a), next, lib.inputs.inputsFor(next, lib.data), `${q} (${mine.textContent})`);
+        thread.append(mine, reply);
+        remember(next);
+        // this card stays as the answer above it was worked out; the new card is the one to change next
+        // back to the figures the answer above used, so the card and its answer match
+        for (const ctl of card.querySelectorAll('.ask-num-in')) {
+          const f = spec.fields.find((x) => x.path === ctl.dataset.path);
+          ctl.value = !f || f.value == null ? '' : f.kind === 'amount' ? Math.round(f.value).toLocaleString('en-IN') : String(f.value);
+          ctl.classList.remove('is-bad'); ctl.disabled = true;
+        }
+        go.remove(); if (moreBtn && moreBox.hidden) moreBtn.remove();
+        status.textContent = 'Worked out again below.';
+        mine.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      } catch { status.textContent = 'Could not recalculate here; ask it as a question instead.'; go.disabled = false; }
+      working = false;
     }
     return card;
   }
