@@ -11,6 +11,26 @@
 import { el, formatIndian } from './util.js';
 
 /**
+ * Run cb whenever the field's value changes, however it changes: typed, dragged, or set in code by a
+ * calculator (input.value = price - loan), which fires no event. Without this, the echo and the slider kept
+ * showing the old figure while the calculation used the new one. Wraps the field's own value property.
+ */
+export function onValueSet(input, cb) {
+  if (!input.__valueWatchers) {
+    const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value') || Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    if (!desc || !desc.set) return;
+    const watchers = [];
+    Object.defineProperty(input, 'value', {
+      configurable: true,
+      get() { return desc.get.call(this); },
+      set(v) { const before = desc.get.call(this); desc.set.call(this, v); if (desc.get.call(this) !== before) for (const f of watchers) f(); },
+    });
+    input.__valueWatchers = watchers;
+  }
+  input.__valueWatchers.push(cb);
+}
+
+/**
  * A live, comma-grouped echo of what is typed: number inputs cannot show 12,00,000 themselves, and a
  * bare 1200000 is easy to mistype by a zero. The echo sits under the field and reads the Indian way.
  * Attached automatically by attachSlider, and by enhanceMoneyInputs for every other rupee field.
@@ -30,6 +50,7 @@ export function attachAmountEcho(input, { unit = 'inr' } = {}) {
   input.addEventListener('change', paint);
   // a figure filled in for the person (from the profile, a saved form) fires no input event of its own
   input.addEventListener('refresh-echo', paint);
+  onValueSet(input, paint);   // a figure set in code repaints too
   paint();
   input.after(echo);
   return echo;
@@ -86,6 +107,7 @@ export function attachSlider(input, { min = 0, max, step, unit } = {}) {
   range.addEventListener('input', () => { input.value = range.value; input.dispatchEvent(new Event('input', { bubbles: true })); sync(); });
   input.addEventListener('input', sync);
   input.addEventListener('change', sync);
+  onValueSet(input, sync);   // a figure set in code moves the slider too
   sync();
   input.after(range);
   attachAmountEcho(input, { unit: unit || unitOf(input) });
