@@ -1341,6 +1341,25 @@ html[data-mode="calc"] #ask-hero { display: none; }
 .ask-link { font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--accent-2); background: var(--accent-soft); border-radius: 999px; padding: 6px 14px; }
 .ask-link:hover { text-decoration: underline; }
 /* "Not right?" under an answer: quiet until opened; nothing is sent until Send */
+/* "Your numbers" under an answer: the figures it used, editable; Recalculate works it out again in the browser */
+.ask-nums { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
+.ask-nums-head { margin: 0 0 8px; font-weight: 600; font-size: .92rem; }
+.ask-nums-head .muted { font-weight: 400; margin-left: 4px; }
+.ask-num { display: grid; grid-template-columns: 1fr minmax(120px, 42%); gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.ask-num:first-of-type { border-top: 0; }
+.ask-num label { font-size: .86rem; line-height: 1.3; }
+.ask-num label small { display: block; color: var(--muted); font-size: .76rem; }
+.ask-num-ctl { display: flex; align-items: center; gap: 6px; }
+.ask-num-in { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: .92rem; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--line-strong, var(--line)); background: transparent; color: inherit; text-align: right; }
+.ask-num-in:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent-2); }
+.ask-num.is-empty .ask-num-in { border-style: dashed; }
+.ask-num-in.is-bad { border-color: #b42318; }
+.ask-num-tag { font-size: .7rem; color: var(--muted); white-space: nowrap; }
+.ask-num-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px; }
+.ask-num-go { font: inherit; font-size: .86rem; font-weight: 600; color: #fff; background: var(--accent-2); border: 0; border-radius: 999px; padding: 7px 16px; cursor: pointer; }
+.ask-num-go:disabled { opacity: .6; cursor: default; }
+.ask-num-morebtn { font: inherit; font-size: .82rem; color: var(--muted); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.ask-num-more { margin-top: 2px; }
 .ask-report { margin-top: 10px; }
 .ask-report-open, .ask-report-cancel { font: inherit; font-size: .82rem; color: var(--muted); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .ask-report-open:hover, .ask-report-cancel:hover { color: var(--accent-2); }

@@ -72,6 +72,22 @@ export function percentsIn(text) {
 // ---------------------------------------------------------------- the rules-based reader
 
 const has = (re, s) => re.test(s);
+/** The rupee figure written closest to words matching re, within a few words either side, or null. */
+function figuresNear(q, re) {
+  const low = q.toLowerCase(), m = low.match(re);
+  if (!m) return null;
+  let best = null, d0 = Infinity;
+  const amt = /(?:₹|rs\.?)?\s*(\d+(?:,\d+)*(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|lac|l|k|thousand)?(?![\d%])/g;
+  let a;
+  while ((a = amt.exec(low))) {
+    const unit = a[2] || '';
+    let v = parseFloat(a[1].replace(/,/g, ''));
+    if (/^cr/.test(unit)) v *= 1e7; else if (/^(lakh|lac|l)/.test(unit)) v *= 1e5; else if (unit === 'k' || unit === 'thousand') v *= 1e3; else if (!/,/.test(a[1]) && v < 1000) continue;
+    const d = a.index > m.index ? a.index - (m.index + m[0].length) : m.index - (a.index + a[0].length);
+    if (d >= 0 && d < 25 && d < d0) { d0 = d; best = Math.round(v); }
+  }
+  return best;
+}
 // the four cities the site counts as metros for HRA, and the four more the FY 2026-27 list would add
 const cityIn = (s) => (s.match(/\b(bengaluru|bangalore|hyderabad|pune|ahmedabad|delhi|mumbai|kolkata|chennai)\b/) || [])[1] || null;
 export function readQuestion(question, glossary) {
@@ -151,6 +167,11 @@ export function readQuestion(question, glossary) {
     const nps = pcts.find((p) => /nps|80ccd/.test(p.near)); if (nps) r.employer_nps_pct = nps.value;
     const hike = pcts.find((p) => /hike|increment|raise|appraisal|badh/.test(p.near)); if (hike) r.hike_pct = hike.value;
     const rent = has(/rent/, s) ? (monthly.find((x) => x.value < 2000000) || amounts.find((x) => x.value < 500000 && x.value !== r.ctc)) : null; if (rent) r.rent_monthly = rent.value;
+    // old-regime deductions said next to their figure: 80C, home-loan interest on the house you live in, 80D
+    const near = (re) => { const f = figuresNear(q, re); return f && f !== r.ctc && f !== (rent && rent.value) ? f : null; };
+    const c80 = near(/\b80\s?c\b|\bppf\b|\belss\b|\blic\b|life insurance/); if (c80) r.c80 = c80;
+    const hl = near(/home.?loan interest|interest on (my |the )?home.?loan|housing loan interest/); if (hl && !has(/let.?out|rented.?out/, s)) r.home_interest = hl;
+    const hi = near(/health insurance|mediclaim|\b80\s?d\b/); if (hi) r.health = hi;
     // how to lower it comes first: its answer carries the surcharge and the relief too
     r.focus = has(/lower|reduce|save|saving|\bcut\b|minimi[sz]e|options? left|any options|bring down|avoid|bacha|tareek|kam (kar|ho)/, s) ? 'lower'
       : has(/\brelief\b/, s) ? 'relief'
@@ -212,6 +233,9 @@ export function cleanContext(c) {
   const bonus = num(c.bonus, 1, ctc); if (bonus) { out.bonus = bonus; out.bonus_on_top = c.bonus_on_top === true; }
   const nps = num(c.employer_nps_pct, 1, 30); if (nps) out.employer_nps_pct = nps;
   const rent = num(c.rent_monthly, 1, 2000000); if (rent) out.rent_monthly = rent;
+  const c80 = num(c.c80, 1, 1000000); if (c80) out.c80 = c80;
+  const hl = num(c.home_interest, 1, 10000000); if (hl) out.home_interest = hl;
+  const hi = num(c.health, 1, 1000000); if (hi) out.health = hi;
   return out;
 }
 
@@ -554,7 +578,8 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
   if (KINDS.includes(i.intent)) { const k = answerKind(i, { rates }); if (k) return k; }
   if (i.intent === 'salary') {
     if (!(i.ctc >= 100000)) return { kind: 'ask', text: 'What is your annual CTC? For example: “18 lakh CTC, how much in hand?”', links: [] };
-    const q = { ctc: i.ctc, variable: i.bonus || 0, onTop: !!i.bonus_on_top, employerNpsPct: i.employer_nps_pct || 0, rentMonthly: i.rent_monthly || 0 };
+    const q = { ctc: i.ctc, variable: i.bonus || 0, onTop: !!i.bonus_on_top, employerNpsPct: i.employer_nps_pct || 0, rentMonthly: i.rent_monthly || 0,
+      other80c: i.c80 || 0, healthSelf: i.health || 0, homeLoanInterest: i.home_interest || 0 };
     const a = quickAnswer(q, rates);
     if (!a || a.error) return { kind: 'error', text: a && a.error ? a.error : 'I could not work that out. Try the calculator.', links: [link(`/?ctc=${i.ctc}`, 'Open the calculator')] };
     const r = a.better, o = r === 'new' ? 'old' : 'new';
@@ -563,12 +588,16 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
       i.bonus ? `a ${words(i.bonus)} bonus ${i.bonus_on_top ? 'on top' : 'inside it'}` : null,
       i.rent_monthly ? `${inr(i.rent_monthly)} a month rent` : null,
       i.employer_nps_pct ? `corporate NPS at ${i.employer_nps_pct}% of Basic` : null,
+      i.c80 ? `${words(i.c80)} of 80C` : null,
+      i.home_interest ? `${words(i.home_interest)} home-loan interest` : null,
+      i.health ? `${inr(i.health)} health insurance` : null,
     ].filter(Boolean);
     const joined = extras.length > 1 ? `${extras.slice(0, -1).join(', ')} and ${extras[extras.length - 1]}` : extras[0];
     const said = i.basis === 'gross' ? `a ${words(i.ctc)} gross salary` : i.basis === 'monthly' && i.said ? `${words(i.said)} a month (${words(i.ctc)} a year)` : `a ${words(i.ctc)} CTC`;
     const intro = `${i.follow ? 'Still on' : 'On'} ${said}${joined ? ` with ${joined}` : ''}`;
     // the old regime here counts only what the question gave: PF as 80C, and HRA when a rent was said
-    const oldCounts = `the old regime counting only your PF as 80C${i.rent_monthly ? ' and HRA on the rent' : ''}`;
+    const counted = ['your PF as 80C', i.c80 ? 'your other 80C' : null, i.rent_monthly ? 'HRA on the rent' : null, i.home_interest ? 'the home-loan interest' : null, i.health ? '80D' : null].filter(Boolean);
+    const oldCounts = `the old regime counting ${counted.length > 1 ? `${counted.slice(0, -1).join(', ')} and ${counted[counted.length - 1]}` : 'only your PF as 80C'}`;
     const takeHome = `you take home about **${inr(a.monthly[r])} a month** in the ${r} regime${a.bonus.paid > 0 ? ', before the bonus' : ''}`;
     const p = taxPicture(a, rates);
     const f = i.focus || 'inhand';
@@ -664,7 +693,9 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
     const c = i.figures ? computeTool(i.tool, i.figures, { rates, loanPolicy, car, idle }) : null;
     if (c) return c;
     const [href, label, what] = TOOLS[i.tool];
-    return { kind: 'tool', text: `That is a question for ${label}: ${what}.`, links: [link(href, `Open ${label}`)] };
+    // the calculators "Your numbers" can work out here: ask for the figures there instead of only pointing away
+    const fill = ['emi', 'home', 'car', 'retirement', 'sip', 'goal', 'idle-money'].includes(i.tool);
+    return { kind: 'tool', text: fill ? `I can work this out here: fill in your numbers below and press Recalculate.\nIt uses ${label}: ${what}.` : `That is a question for ${label}: ${what}.`, links: [link(href, `Open ${label}`)] };
   }
   return { kind: 'other', text: 'I can’t answer that one reliably yet: I only answer what I can work out exactly.\nI can do: your in-hand pay from a CTC, the tax in both regimes and which is cheaper, how to save tax, what still lowers it at your salary, a hike, the CTC to ask for, capital gains rates, and what a tax term means.\nTry: “How to save tax in the new regime?” or “25 LPA, how much in hand?”', links: [link('/calculators', 'Or pick a tool')] };
 }
