@@ -1322,6 +1322,9 @@ html[data-mode="calc"] #ask-hero { display: none; }
 .ask-switch span { color: var(--accent-2); font-weight: 600; }
 .ask-switch:hover span { text-decoration: underline; }
 .ask-alt { text-align: center; margin: 6px 0 0; }
+.ask-memory { text-align: center; margin: .1rem 0 0; font-size: .8rem; line-height: 1.4; text-wrap: balance; }
+.ask-forget { background: none; border: 0; padding: 0 .15rem; font: inherit; color: var(--accent-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.ask-forget:hover { color: var(--accent); }
 .ask-fine { text-wrap: balance; text-align: center; margin: 0; font-size: .78rem; color: var(--muted); }
 .ask-fine a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .ask-fine a:hover { color: var(--accent-2); }

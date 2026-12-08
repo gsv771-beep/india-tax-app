@@ -49,8 +49,10 @@ export function figuresIn(text) {
     if (/^401$/.test(raw) && unit === 'k') continue;
     const before = low.slice(Math.max(0, m.index - 32), m.index), after = low.slice(m.index + m[0].length, m.index + m[0].length + 28);
     const monthly = unit === 'lpm' || /^\s*(?:(?:in.?hand|take.?home|net|salary)\s*)?(?:a|per|\/|every)?\s*(?:month|mon\b|pm\b)|^\s*(?:(?:in.?hand|take.?home)\s*)?monthly/.test(after) || /(monthly|per month|a month)\s*(salary|pay|income|take.?home|in.?hand)?\s*(of|is|:)?\s*$/.test(before);
-    // a bare small number counts only with a rupee sign, or as a monthly amount ("sip 5000 per month")
-    if (!unit && !/,/.test(raw) && v < 10000 && !(/(₹|rs\.?|inr)\s*$/.test(low.slice(0, m.index + m[0].indexOf(raw))) || (monthly && v >= 100))) continue;
+    // a bare small number counts only with a rupee sign, as a monthly amount ("sip 5000 per month") or straight
+    // after "SIP" ("SIP 5000 for 10 years": a SIP is a month's figure)
+    const sipTight = /\bsip\s*(?:of|amount|is|:|=)?\s*(?:₹|rs\.?|inr)?\s*$/.test(low.slice(0, m.index + m[0].indexOf(raw))) && v >= 500;
+    if (!unit && !/,/.test(raw) && v < 10000 && !(/(₹|rs\.?|inr)\s*$/.test(low.slice(0, m.index + m[0].indexOf(raw))) || (monthly && v >= 100) || sipTight)) continue;
     // the role of the figure is the nearest word that names one ("2 crore corpus, 80k monthly expenses"); a
     // word across a comma counts for less, and a figure takes the nearest role not already filled
     const tightRent = /\brent(?:al)?\s*(?:is|of|at|paid|amount|:|=|-)?\s*$/.test(before) || /^\s*(?:a month |per month |pm |monthly )?rent/.test(after);
@@ -61,7 +63,7 @@ export function figuresIn(text) {
       return { role, best: best + penalty };
     }).filter((r) => r.best < Infinity
       && !(r.role === 'rent' && v > 5e5 && !tightRent)      // a rent is a month's figure, not a price
-      && !(r.role === 'sip' && !monthly))
+      && !(r.role === 'sip' && !monthly && !sipTight))
       .sort((a, b) => a.best - b.best);
     if (tightRent && v <= 5e5) ranked.unshift({ role: 'rent', best: 0 });
     if (unit === 'lpa' || unit === 'lpm') ranked.unshift({ role: 'salary', best: 0 });

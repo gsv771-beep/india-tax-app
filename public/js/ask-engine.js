@@ -13,7 +13,7 @@
  *   fromModel(text, q)                   -> the model's JSON, checked against the question; null if unusable
  *   answerFor(intent, { rates, glossary }) -> { text, links, kind }
  */
-import { quickAnswer, ctcForInHand } from './quick-engine.js';
+import { quickAnswer, ctcForInHand, LIMIT_80C } from './quick-engine.js';
 import { taxPicture, levers, NO_HELP } from './tax-levers.js';
 import { formatIndian } from './tax-engine.js';
 import { topicFor, answerTopic, deductionsAsked, ruleFor, TOPIC_IDS } from './ask-topics.js';
@@ -61,7 +61,7 @@ export function amountsIn(text) {
     const before = text.slice(Math.max(0, m.index - 28), m.index).toLowerCase();
     const monthly = unit !== 'lpa' && (/^\s*(?:(?:in.?hand|take.?home|net|salary)\s*)?(?:a|per|\/|every)?\s*(?:month|mon\b|pm\b|p\.m\.)|^\s*(?:(?:in.?hand|take.?home)\s*)?monthly/.test(after)
       || /(monthly (?:salary|pay|income|take.?home|in.?hand)|(?:salary|pay|income) per month|per month (?:salary|pay|income))(?: is| of|:)?\s*$/.test(before));
-    out.push({ value: Math.round(v), monthly, lpa: unit === 'lpa' });
+    out.push({ value: Math.round(v), monthly, lpa: unit === 'lpa', index: m.index, end: m.index + m[0].length });
   }
   return out;
 }
@@ -121,7 +121,7 @@ export function readQuestion(question, glossary) {
     : has(/\bnps\b/, s) ? 'nps'
     : has(/two offers|compare offers|job offers/, s) ? 'offer'
     : has(/credit card|which loan|debt/, s) ? 'debt'
-    : has(/goal|child'?s? education|wedding|accumulate|build (a )?corpus|to reach/, s) ? 'goal' : null;
+    : has(/goal|child'?s? education|wedding|accumulate|build (a )?corpus|to reach|\b(need|want|require|have|save|get)\b.{0,30}\b(in|after|within) \d{1,2}\s*(years?|yrs?)\b/, s) ? 'goal' : null;
   // a tool's question with an amount in it (EMI on 50 lakh) is still the tool's, unless it is about pay
   // employer NPS asked about without figures is the term; a capital-gains word inside a topic question ("is 87A
   // rebate available on STCG?") is that topic
@@ -769,6 +769,11 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
       if (p.tax > 0) lines.push(`Tax now is ${inr(p.tax)} a year${p.surcharge > 0 ? `, including a ${inr(p.surcharge)} surcharge` : ''}; each extra ₹1 lakh costs ${inr(p.next)} (${p.nextPct.toFixed(2)}%).`);
     }
     if (closing) lines.push(closing.charAt(0).toUpperCase() + closing.slice(1));
+    // 80C said, but the PF already uses the limit: say so, rather than show a figure that did not move
+    if (i.c80 && a.claimed && a.room80c != null) {
+      if (a.room80c <= 0) lines.push(`Your PF (${inr(a.claimed.epf)} a year) already fills the ${words(LIMIT_80C)} 80C limit, so the ${words(i.c80)} of 80C lowers no tax.`);
+      else if (i.c80 > a.room80c) lines.push(`Only ${inr(a.room80c)} of the 80C counts: your PF already uses ${inr(a.claimed.epf)} of the ${words(LIMIT_80C)} limit.`);
+    }
     return { kind: 'salary', text: lines.join('\n'), ...(tableOut || {}), links: [link(`/?ctc=${i.ctc}`, 'See it line by line'), ...(f === 'lower' || f === 'surcharge' || f === 'relief' ? [link(`/?ctc=${i.ctc}`, 'Try “Lower my tax” on the card')] : [])].slice(0, 1) };
   }
   if (i.intent === 'ctc_for_inhand') {

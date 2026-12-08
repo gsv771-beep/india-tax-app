@@ -818,5 +818,55 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   } finally { globalThis.fetch = realFetch; }
 }
 
+// the fact sheet: whole conversations, each question answered against everything said before it
+{
+  const { converse } = await import('../tools/ask-converse.mjs');
+  const { CONVOS } = await import('./ask-convos.mjs');
+  const { CONVOS2, FIRST_RUN: FR2 } = await import('./ask-convos2.mjs');
+  const { cleanFacts, cleanAsk, turn } = await import('../public/js/ask-facts.js');
+  const score = (set) => { let t = 0, g = 0, w = 0; for (const [, steps] of set) { const a = converse(steps.map(([q]) => q)); let all = true; steps.forEach(([, c], k) => { t++; const okk = (c.has || []).every((re) => re.test(a[k])) && !(c.not || []).some((re) => re.test(a[k])); if (okk) g++; else all = false; }); if (all) w++; } return { t, g, w }; };
+  const c1 = score(CONVOS), c2 = score(CONVOS2);
+  ok(`conversations: every turn right (${c1.g}/${c1.t}; ${c1.w}/${CONVOS.length} whole; ${'58/81'} before the fact sheet)`, c1.g === c1.t);
+  ok(`held-out conversations: every turn right (${c2.g}/${c2.t}; first run ${FR2.turns})`, c2.g === c2.t);
+  ok('facts: unknown names, junk and out-of-range figures are dropped', JSON.stringify(cleanFacts({ ctc: 3e6, x: 1, rent_paid: 'DROP', rate: 99, city: '<script>', gain_term: 'long', bonus_on_top: 'true' })) === JSON.stringify({ ctc: 3e6, gain_term: 'long', bonus_on_top: true }));
+  ok('facts: a junk ask is dropped', cleanAsk('rm -rf') === null && cleanAsk('hra') === 'hra');
+  // the reported failure, through turn(): HRA, then "this CTC and above HRA" on the regime
+  const data = (await import('../tools/ask-converse.mjs')).DATA;
+  let t = turn('Paying 70k rent with CTC of 65 lakh how much is HRA', {}, null, data);
+  ok('turn: HRA keeps the rent, the CTC and what is worked out', t.ask === 'hra' && t.facts.ctc === 6500000 && t.facts.rent_paid === 70000);
+  t = turn('With this CTC and above HRA is old scheme better or new scheme', { facts: t.facts, ask: t.ask }, null, data);
+  ok('turn: then the regime, on both', t.ask === 'regime' && t.reading.intent === 'salary' && t.reading.ctc === 6500000 && t.reading.rent_monthly === 70000);
+  t = turn('what is 80C', { facts: t.facts, ask: t.ask }, null, data);
+  ok('turn: a definition in passing keeps the sheet and the subject', t.reading.intent === 'define' && t.facts.ctc === 6500000 && t.ask === 'regime');
+  // a figure the single-question reader takes as a CTC, named by its words as 80C, is 80C
+  const { converse: conv } = await import('../tools/ask-converse.mjs');
+  const c80 = conv(['10 LPA in hand?', 'add 80C of 1.5 lakh']);
+  ok('turn: "add 80C of 1.5 lakh" after 10 LPA keeps the CTC', /₹10 lakh CTC/.test(c80[1]) && /₹1\.5 lakh of 80C/.test(c80[1]), c80[1].slice(0, 120));
+  // found by probing before shipping: "how much HRA" with a salary known, and a bare "tax?"
+  const hraQ = conv(['My CTC is 45 lakh and I pay 60k rent in Delhi', 'how much HRA']);
+  ok('turn: "how much HRA" after a CTC, rent and city works it out', /HRA exemption: ₹4,95,000/.test(hraQ[1]));
+  const taxQ = conv(['30 lpa', 'monthly in hand?', 'tax?']);
+  ok('turn: a bare "tax?" gives the tax', /income tax is \*\*₹4,75,800 a year\*\*/.test(taxQ[2]));
+  // a new visit: the figures kept, the subject not
+  const back = turn('how much tax will I pay', { facts: t.facts, ask: null }, null, data);
+  ok('turn: on a new visit the remembered CTC answers "how much tax"', back.ask === 'tax' && back.reading.ctc === 6500000);
+}
+
+// /api/ask with the fact sheet: sent back and forth, cleaned on the way in; the AI is not asked on a follow-up
+{
+  _resetLimits();
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData, '/data/loan_policy.json': loanPolicy, '/data/car_charges.json': carCharges, '/data/idle_money.json': idleMoney };
+  const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
+  const post = async (body, env = { ASSETS }) => (await askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify(body) }), env })).json();
+  let r = await post({ q: 'EMI on 50 lakh home loan for 20 years' });
+  ok('api: the fact sheet comes back', r.ask === 'emi' && r.facts.loan === 5000000 && r.facts.tenure === 20 && /₹41,822/.test(r.answer.text));
+  let called = 0;
+  const AI = { run: async () => { called++; return { response: '{"intent":"other"}' }; } };
+  r = await post({ q: 'and at 9%?', facts: r.facts, ask: r.ask }, { ASSETS, AI });
+  ok('api: a follow-up is worked out on the sheet, without the AI', /₹44,986/.test(r.answer.text) && r.facts.rate === 9 && called === 0 && r.ai[0] === 'not-needed');
+  r = await post({ q: 'and at 9%?', facts: { loan: 'x', evil: 1 }, ask: '<b>' });
+  ok('api: a junk sheet is cleaned, not trusted', !('evil' in r.facts) && r.facts.loan === undefined && !/<b>/.test(JSON.stringify(r)));
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

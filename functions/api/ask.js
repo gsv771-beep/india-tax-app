@@ -1,13 +1,15 @@
 /**
- * POST /api/ask { q, context? } -> { answer: { text, links }, intent, via, model }
+ * POST /api/ask { q, facts?, ask? } -> { answer: { text, links }, intent, inputs, facts, ask, via, model }
  *
  * The model only reads the question: which kind it is and the figures in it, as JSON. Every number in the
  * answer comes from the site's own tax engine (js/ask-engine.js), so a model can misread a question but
  * cannot invent a tax figure. Its reading is kept only where the figures appear in the question; otherwise,
  * or when Workers AI is unavailable, slow or over a cap, the rules reader answers instead.
  *
- * context: the salary the conversation is about ({ ctc, bonus, bonus_on_top, employer_nps_pct, rent_monthly }),
- * sent back by the browser, so "what about the old regime?" is answered for it. Figures only; not stored.
+ * facts, ask: the conversation's fact sheet (js/ask-facts.js): every figure the visitor has given (CTC, rent,
+ * city, a loan, a SIP...) and what is being worked out. Kept in the visitor's browser and sent back with each
+ * question, so "with this CTC and above HRA, which regime?" is worked out on all of them. Figures only; not
+ * stored here. An older page still sends `context` (the salary alone) and is answered the old way.
  *
  * Limits, so one visitor cannot spend the day's AI on their own:
  *   per visitor   60 questions and 40 AI readings in 10 minutes; past the first a 429, past the second the
@@ -27,6 +29,7 @@
  */
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext, pickExamples } from '../../public/js/ask-engine.js';
+import { turn, cleanFacts, cleanAsk } from '../../public/js/ask-facts.js';
 import { figuresIn } from '../../public/js/ask-calc.js';
 import { FIRM_KINDS } from '../../public/js/ask-kinds.js';
 import { inputsFor } from '../../public/js/ask-inputs.js';
@@ -143,7 +146,11 @@ export async function onRequestPost({ request, env }) {
 
   const d = await data(env, request.url);
   const { glossary } = d;
-  const context = cleanContext(body.context);
+  // the fact sheet, or (from a page loaded before it) the old salary context
+  const b = body && typeof body === 'object' ? body : {};
+  const sheet = !('context' in b) || 'facts' in b;
+  const state = sheet ? { facts: cleanFacts(b.facts), ask: cleanAsk(b.ask) } : null;
+  const context = sheet ? null : cleanContext(b.context);
   const tried = readers(env);
   let model = null;
   const aiNote = [];   // how each AI reader fared, as short codes ("groq:403", "workers-ai:error"); no text, no keys
@@ -152,7 +159,9 @@ export async function onRequestPost({ request, env }) {
   let intent = null, via = 'rules';
   // where fromModel would keep the rules' reading anyway (a sourced rule, a gain, a taxable income, a refusal, a
   // follow-up on the last calculation), the AI is not asked: it saves the free quota for questions it can help with
-  const ruled = readQuestion(q, glossary), ruledNext = followUp(ruled, q, context);
+  const ruled = readQuestion(q, glossary);
+  if (ruled.intent === 'tool' && !ruled.figures) ruled.figures = figuresIn(q);
+  const ruledNext = sheet ? turn(q, state, ruled, d).reading : followUp(ruled, q, context);
   const rulesDecide = ruled.topic === 'rule' || FIRM_KINDS.includes(ruled.intent) || !!(ruledNext && ruledNext.follow && ruledNext !== ruled);
   const used = env.DB ? await usedSoFar(env.DB, now) : null;
   const aiAllowed = tried.length && !rulesDecide && dayCap > 0 && hourCap > 0
@@ -170,14 +179,15 @@ export async function onRequestPost({ request, env }) {
     }
     if (env.DB) { try { await countReading(env.DB, now); } catch { /* the count is not worth failing for */ } }
   }
-  if (!intent) intent = readQuestion(q, glossary);
+  if (!intent) intent = ruled;
   // mid-conversation, a definition is only a definition when asked as one ("what is…"); the rules decide that
-  if (context && intent.intent === 'define') { const ruled = readQuestion(q, glossary); if (ruled.intent !== 'define') intent = ruled; }
-  intent = followUp(intent, q, context);
+  if ((context || (state && state.ask)) && intent.intent === 'define' && ruled.intent !== 'define') intent = ruled;
   // the AI names the calculator; the figures for it come from the question itself
   if (intent.intent === 'tool' && !intent.figures) intent.figures = figuresIn(q);
+  let after = null;
+  if (sheet) { after = turn(q, state, intent, d); intent = after.reading; } else intent = followUp(intent, q, context);
 
   const answer = answerFor(intent, d);
   const groqLeft = quota.size ? Object.fromEntries([...quota].map(([m, v]) => [m, v])) : undefined;
-  return json({ answer, intent, inputs: inputsFor(intent, d), via, model: via === 'model' ? model : null, quota: groqLeft, ai: !tried.length ? ['off'] : rulesDecide ? ['not-needed'] : !aiAllowed ? ['capped'] : aiNote.length ? aiNote : ['ok'] });
+  return json({ answer, intent, inputs: inputsFor(intent, d), ...(after ? { facts: after.facts, ask: after.ask } : {}), via, model: via === 'model' ? model : null, quota: groqLeft, ai: !tried.length ? ['off'] : rulesDecide ? ['not-needed'] : !aiAllowed ? ['capped'] : aiNote.length ? aiNote : ['ok'] });
 }
