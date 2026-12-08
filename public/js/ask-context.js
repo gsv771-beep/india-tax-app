@@ -7,7 +7,7 @@
  *   topic answer       the topic, and a rule with its own figures (gratuity: Basic and years)
  *   a calculation      the last one (EMI, SIP, gain, taxable income, business, let-out house), for "and at 9%?"
  */
-const LAST = ['tool', 'gains', 'taxable', 'business', 'houseprop'];
+const LAST = ['tool', 'gains', 'taxable', 'business', 'houseprop', 'hra'];
 
 export function nextContext(prev, i) {
   if (!i || typeof i !== 'object') return prev || null;

@@ -18,7 +18,7 @@ import { taxPicture, levers, NO_HELP } from './tax-levers.js';
 import { formatIndian } from './tax-engine.js';
 import { topicFor, answerTopic, deductionsAsked, ruleFor, TOPIC_IDS } from './ask-topics.js';
 import { figuresIn, computeTool, gratuityFigures, gratuityLines } from './ask-calc.js';
-import { readKind, answerKind, KINDS } from './ask-kinds.js';
+import { readKind, answerKind, KINDS, FIRM_KINDS } from './ask-kinds.js';
 import { checkInputs } from './ask-inputs.js';
 
 const inr = (n) => '₹' + formatIndian(Math.round(n || 0));
@@ -241,7 +241,7 @@ export function cleanContext(c) {
 }
 
 // ---------------------------------------------------------------- the last calculation, for "and at 9%?"
-const LAST_KINDS = ['tool', 'gains', 'taxable', 'business', 'houseprop'];
+const LAST_KINDS = ['tool', 'gains', 'taxable', 'business', 'houseprop', 'hra'];
 const FIG_KEYS = ['price', 'loan', 'down', 'rent', 'ratePct', 'years', 'corpus', 'expenses', 'age', 'amount', 'sip'];
 /** The last calculation as the browser sends it back: its kind and its figures, each a number in range. */
 function cleanLast(l) {
@@ -257,7 +257,8 @@ function cleanLast(l) {
     if (fs.salary && typeof fs.salary === 'object') for (const k of ['monthly', 'annual']) if (n(fs.salary[k]) != null) f.salary[k] = n(fs.salary[k]);
     out.figures = f;
   } else {
-    for (const k of ['gain', 'salary', 'income', 'receipts', 'expenses', 'cashPct', 'interest', 'rent']) if (n(l[k]) != null) out[k] = n(l[k]);
+    for (const k of ['gain', 'salary', 'income', 'receipts', 'expenses', 'cashPct', 'interest', 'rent', 'basic', 'hra_received', 'ctc']) if (n(l[k]) != null) out[k] = n(l[k]);
+    if (typeof l.city === 'string' && /^[a-z]{3,12}$/.test(l.city)) out.city = l.city;
     if (['long', 'short'].includes(l.term)) out.term = l.term;
     if (['new', 'old'].includes(l.regime)) out.regime = l.regime;
     if (['profession', 'business'].includes(l.kind)) out.kind = l.kind;
@@ -275,14 +276,22 @@ function continuesLast(reading, q, last) {
   const marked = /^(and|what if|what about|if|but|instead|make it|now|then|with)\b/.test(s.trim());
   const short = words <= 4;
   if (['topic', 'refuse', 'scope', 'explain', 'ctc_for_inhand'].includes(reading.intent)) return false;
+  // on HRA, the CTC or the Basic said next ("it's my CTC, 56 lakh") belongs to it
+  const CITY = /\b(delhi|mumbai|bombay|kolkata|chennai|bengaluru|bangalore|hyderabad|pune|ahmedabad|noida|gurgaon|gurugram|metro)\b/;
+  if (last.intent === 'hra') {
+    // a question of its own (in-hand, which regime, a hike) starts over, unless it names the HRA's figures
+    const ownQuestion = /in.?hand|take.?home|how much tax|which regime|\bhike\b|increment/.test(s) && !/\bhra\b|\brent\b|\bbasic\b/.test(s);
+    if (!ownQuestion && ((amountsIn(q).length && /ctc|package|lpa|salary|basic|rent|hra/.test(s)) || CITY.test(s))) return true;
+  }
+
   if (reading.intent === 'define' && !short) return false;
   // a different calculator named outright starts over; "what if expenses are 1.2 lakh" after a retirement question does not
   if (reading.intent === 'tool' && reading.tool !== last.tool && !(marked && ['budget', 'goal', 'idle-money'].includes(reading.tool))) return false;
   // a salary said as a change to a loan, a flat or a car ("and if salary is 2.5 lakh") is that calculation's
   if (reading.intent === 'salary' && /salary|ctc|\blpa\b|package|in.?hand|take.?home/.test(s) && !(marked && last.intent === 'tool' && ['home', 'car', 'emi'].includes(last.tool))) return false;
-  if (['gains', 'taxable', 'business', 'houseprop'].includes(reading.intent) && reading.intent !== last.intent) return false;
+  if (['gains', 'taxable', 'business', 'houseprop', 'hra'].includes(reading.intent) && reading.intent !== last.intent) return false;
   // what counts as a change depends on the calculation: the regime only where it is part of it
-  const words2 = { gains: /short.?term|long.?term/, taxable: /\bold\b|\bnew\b/, houseprop: /\bold\b|\bnew\b/, business: /\bcash\b|digital|upi/, tool: /diesel|petrol/ }[last.intent];
+  const words2 = { hra: /\b(delhi|mumbai|kolkata|chennai|bengaluru|bangalore|hyderabad|pune|ahmedabad|metro)\b/, gains: /short.?term|long.?term/, taxable: /\bold\b|\bnew\b/, houseprop: /\bold\b|\bnew\b/, business: /\bcash\b|digital|upi/, tool: /diesel|petrol/ }[last.intent];
   const changes = amountsIn(q).length || percentsIn(q).length || /\d+\s*(years?|yrs?|months?)\b/.test(s) || (words2 && words2.test(s));
   return !!changes && (words <= 14 || marked || /what if|what about|and if|instead|make it|change|\bat \d/.test(s));
 }
@@ -304,6 +313,16 @@ function continueLast(last, q) {
   const term = /short.?term|less than (a|one|1) year/.test(s) ? 'short' : /long.?term|more than (a|one|1) year|over (a|one|1) year/.test(s) ? 'long' : null;
   if (last.intent === 'gains') { if (amts[0]) r.gain = amts[0].value; if (term) r.term = term; }
   if (last.intent === 'taxable') { if (amts[0]) r.income = amts[0].value; if (/\bold\b/.test(s)) r.regime = 'old'; else if (/\bnew\b/.test(s)) r.regime = 'new'; }
+  if (last.intent === 'hra') {
+    for (const a of amts) {
+      const v = a.value;
+      if (/\bctc\b|package|lpa|salary|gross/.test(s)) r.ctc = v;
+      else if (/\bbasic\b/.test(s)) r.basic = v < 200000 && !/year|annual/.test(s) ? v * 12 : v;
+      else if (/\brent\b/.test(s)) r.rent = v < 500000 && !/year|annual/.test(s) ? v * 12 : v;
+      else if (/\bhra\b/.test(s)) r.hra_received = v < 200000 && !/year|annual/.test(s) ? v * 12 : v;
+    }
+    const c = (s.match(/\b(delhi|mumbai|kolkata|chennai|bengaluru|bangalore|hyderabad|pune|ahmedabad|noida|gurgaon|gurugram)\b/) || [])[1]; if (c) r.city = c;
+  }
   if (last.intent === 'houseprop') {
     const f = amts[0];
     if (f) { if (/\brent/.test(s)) r.rent = f.value * (f.monthly || /month|pm\b/.test(s) ? 12 : 1); else if (/salary|ctc|lpa|income/.test(s)) r.salary = f.value; else r.interest = f.value; }
@@ -396,7 +415,8 @@ export function findTerm(s, glossary) {
 
 // ---------------------------------------------------------------- the model
 
-export const MODEL_SCHEMA = `{"intent":"salary"|"ctc_for_inhand"|"define"|"tool"|"topic"|"other",
+export const MODEL_SCHEMA = `{"intent":"salary"|"ctc_for_inhand"|"hra"|"define"|"tool"|"topic"|"other",
+ "basic":number|null, "hra_received":number|null, "city":string|null,
  "ctc":number|null, "monthly":number|null, "bonus":number|null, "bonus_on_top":boolean,
  "employer_nps_pct":number|null, "rent_monthly":number|null, "hike_pct":number|null,
  "focus":"inhand"|"tax"|"regime"|"lower"|"surcharge"|"relief"|"hike"|null, "term":string|null,
@@ -406,6 +426,8 @@ export const MODEL_SCHEMA = `{"intent":"salary"|"ctc_for_inhand"|"define"|"tool"
 // Worked examples for the model, as question and reading. Taken only from the question bank's train split
 // (tests/ask-bank.mjs; tests/ask.test.mjs checks it), so its test split and the fresh set stay unseen.
 export const EXAMPLES = [
+  ["Paying 40k rent in Mumbai with basic 15 lakh and HRA 7.5 lakh a year, how much is exempt?", {"intent": "hra", "rent_monthly": 40000, "basic": 1500000, "hra_received": 750000, "city": "Mumbai"}],
+  ["rent 25000 a month and my basic is 60k a month, what HRA benefit do I get?", {"intent": "hra", "rent_monthly": 25000, "basic": 720000}],
   ["Should I buy the 3bhk I rent for 80 lakh with a 60 lakh home loan?", {"intent": "tool", "tool": "home"}],
   ["Can I afford a 15 to 17 lakh car with 1.83 lakh in hand?", {"intent": "tool", "tool": "car"}],
   ["35 with 4.6 crore net worth and 1.5 lakh monthly expenses, can I retire now?", {"intent": "tool", "tool": "retirement"}],
@@ -427,11 +449,14 @@ export const EXAMPLES = [
 ];
 
 // ---------------------------------------------------------------- the examples the AI is shown, per question
-const MODEL_INTENTS = ['salary', 'ctc_for_inhand', 'define', 'tool', 'topic', 'other'];
+const MODEL_INTENTS = ['salary', 'ctc_for_inhand', 'define', 'tool', 'topic', 'other', 'hra'];
+// the kinds every example set shows at least once; HRA is shown when the question is like one, not always
+const COVER = ['salary', 'ctc_for_inhand', 'define', 'tool', 'topic', 'other'];
 const LABEL_KEYS = ['ctc', 'monthly', 'bonus', 'bonus_on_top', 'employer_nps_pct', 'rent_monthly', 'hike_pct', 'focus', 'term', 'tool', 'topic'];
 /** A rules reading as the AI should give it (MODEL_SCHEMA fields only), or null for kinds the AI is not asked. */
 export function modelLabel(r) {
   if (!r || !MODEL_INTENTS.includes(r.intent) || r.topic === 'rule') return null;
+  if (r.intent === 'hra') return Object.fromEntries(Object.entries({ intent: 'hra', rent_monthly: r.rent ? Math.round(r.rent / 12) : null, basic: r.basic, hra_received: r.hra_received, ctc: r.ctc, city: r.city }).filter(([, v]) => v != null));
   const out = { intent: r.intent };
   for (const k of LABEL_KEYS) if (r[k] != null && r[k] !== false) out[k] = r[k];
   return out;
@@ -465,8 +490,8 @@ export function pickExamples(question, pool, k = 8) {
   scored.sort((a, b) => b.sc - a.sc || a.i - b.i);
   // the closest few that share a word, then the best of each kind of reading not yet shown, so the AI always
   // sees every kind it may answer with, and a question with no look-alike still gets a balanced set
-  const picked = scored.filter((x) => x.sc > 0).slice(0, Math.max(1, k - MODEL_INTENTS.length + 1));
-  for (const kind of MODEL_INTENTS) {
+  const picked = scored.filter((x) => x.sc > 0).slice(0, Math.max(1, k - COVER.length + 1));
+  for (const kind of COVER) {
     if (picked.length >= k) break;
     if (picked.some((x) => x.ex[1].intent === kind)) continue;
     const best = scored.find((x) => x.ex[1].intent === kind); if (best) picked.push(best);
@@ -484,6 +509,7 @@ Rules:
 - All money in whole rupees. 1 lakh = 100000, 1 crore = 10000000. "25 LPA", "25L", "25 lakh" all mean 2500000 a year.
 - intent "salary": the question gives a salary or CTC (yearly, or monthly times 12 into ctc) and asks about in-hand pay, tax, the regime, surcharge, a hike, or how to lower the tax. Put a bonus or variable pay in "bonus", and bonus_on_top true only if it is paid over and above the CTC.
 - focus: "inhand" (take-home, monthly salary), "tax" (how much tax), "regime" (old or new), "lower" (how to save or reduce tax, options left), "surcharge" (does a surcharge apply, crossing 50 lakh), "relief" (marginal relief), "hike" (a raise).
+- intent "hra": they ask how much HRA is exempt, or what the HRA benefit is, giving the rent they pay (rent_monthly, a month) and their Basic salary (basic, a year: a monthly Basic times 12), and if said the HRA they receive (hra_received, a year), their CTC (ctc) and city.
 - intent "ctc_for_inhand": they say the monthly take-home they want and ask what CTC that needs; put it in "monthly".
 - intent "topic": a general question with NO salary figure in it: whether one named deduction (HRA, 80C, 80D, home-loan interest, NPS, LTA) is allowed in the new or old regime (deduction_in_regime); how to save or reduce tax, what deductions are allowed in general (save_tax); old or new regime, which is better (which_regime); is income up to some limit tax free, the 87A rebate (tax_free); the tax slabs or rates (slabs); how capital gains are taxed (capital_gains).
 - intent "define": they ask what a tax or finance term means; put the term in "term".
@@ -529,11 +555,12 @@ export function fromModel(text, question, glossary) {
   const at = body.indexOf('{'), end = body.lastIndexOf('}');
   if (at < 0 || end < at) return null;
   let j; try { j = JSON.parse(body.slice(at, end + 1)); } catch { return null; }
-  const intent = ['salary', 'ctc_for_inhand', 'define', 'tool', 'topic', 'other'].includes(j.intent) ? j.intent : null;
+  const intent = ['salary', 'ctc_for_inhand', 'hra', 'define', 'tool', 'topic', 'other'].includes(j.intent) ? j.intent : null;
   if (!intent) return null;
   if (readQuestion(question, glossary).topic === 'rule') return { ...readQuestion(question, glossary), via: 'rules' };
-  // a gain, a taxable income, business receipts, a refusal or a question back is the rules' to decide
-  if (KINDS.includes(readQuestion(question, glossary).intent)) return { ...readQuestion(question, glossary), via: 'rules' };
+  // a gain, a taxable income, business receipts, HRA or a refusal is the rules' to decide; a question they could
+  // only ask back about is the AI's to read
+  if (FIRM_KINDS.includes(readQuestion(question, glossary).intent)) return { ...readQuestion(question, glossary), via: 'rules' };
   const amounts = amountsIn(question);
   const rules = () => ({ ...readQuestion(question, glossary), via: 'rules' });
   const ruled = readQuestion(question, glossary);
@@ -557,6 +584,17 @@ export function fromModel(text, question, glossary) {
     // "how to lower it" and "a hike" are said in so many words; the rules catch those and the models
     // sometimes answer the plainer question (in-hand, the surcharge) instead
     if (ruled.intent === 'salary' && ['lower', 'hike'].includes(ruled.focus) && ['inhand', 'tax', 'surcharge'].includes(out.focus)) out.focus = ruled.focus;
+  } else if (intent === 'hra') {
+    // every figure must be in the question: the rent a month, the Basic and the HRA a year (or a month, times 12)
+    for (const [k, v] of [['rent_monthly', n(j.rent_monthly)], ['basic', n(j.basic)], ['hra_received', n(j.hra_received)], ['ctc', n(j.ctc)]]) {
+      if (v == null) continue;
+      if (!written(v)) return rules();
+      out[k] = v;
+    }
+    if (!out.rent_monthly && !out.basic) return rules();
+    const r = { intent: 'hra', rent: out.rent_monthly ? out.rent_monthly * 12 : null, basic: out.basic || null, hra_received: out.hra_received || null, ctc: out.ctc || null };
+    const c = String(j.city || '').toLowerCase().match(/[a-z]{3,12}/); if (c) r.city = c[0];
+    return r;
   } else if (intent === 'ctc_for_inhand') {
     out.monthly = n(j.monthly);
     // ₹10 lakh a month in hand and up is a yearly package misread as a monthly wish

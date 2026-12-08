@@ -1,4 +1,6 @@
-{"_meta":{"purpose":"Worked examples for the AI that reads Ask questions; built by tools/build-ask-examples.mjs, never by hand.","count":121},"examples":[["Should I buy the 3bhk I rent for 80 lakh with a 60 lakh home loan?",{"intent":"tool","tool":"home"}],
+{"_meta":{"purpose":"Worked examples for the AI that reads Ask questions; built by tools/build-ask-examples.mjs, never by hand.","count":123},"examples":[["Paying 40k rent in Mumbai with basic 15 lakh and HRA 7.5 lakh a year, how much is exempt?",{"intent":"hra","rent_monthly":40000,"basic":1500000,"hra_received":750000,"city":"Mumbai"}],
+["rent 25000 a month and my basic is 60k a month, what HRA benefit do I get?",{"intent":"hra","rent_monthly":25000,"basic":720000}],
+["Should I buy the 3bhk I rent for 80 lakh with a 60 lakh home loan?",{"intent":"tool","tool":"home"}],
 ["Can I afford a 15 to 17 lakh car with 1.83 lakh in hand?",{"intent":"tool","tool":"car"}],
 ["35 with 4.6 crore net worth and 1.5 lakh monthly expenses, can I retire now?",{"intent":"tool","tool":"retirement"}],
 ["3.5 crore sitting in my IDFC savings account, is that safe?",{"intent":"tool","tool":"idle-money"}],

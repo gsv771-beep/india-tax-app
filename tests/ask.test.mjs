@@ -622,11 +622,11 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('examples: data/ask-examples.json is up to date with the bank', fresh);
   const kinds = (ex) => new Set(ex.map(([, a]) => a.intent)).size;
   let ex = pickExamples('wat is 80ccd2', pool);
-  ok('examples: a question with a near twin gets it first', ex[0][0] === 'what is 80CCD(2)' && ex.length === 8 && kinds(ex) === 6, ex.map(([q]) => q).join(' | '));
+  ok('examples: a question with a near twin gets it first', ex[0][0] === 'what is 80CCD(2)' && ex.length === 8 && kinds(ex) >= 6, ex.map(([q]) => q).join(' | '));
   ex = pickExamples('emi kitni banegi 40 lakh home loan 20 saal', pool);
-  ok('examples: an EMI question is shown EMI examples, and every kind of reading', /emi/i.test(ex[0][0]) && kinds(ex) === 6);
+  ok('examples: an EMI question is shown EMI examples, and every kind of reading', /emi/i.test(ex[0][0]) && kinds(ex) >= 6);
   ex = pickExamples('zzz qqq', pool);
-  ok('examples: a question like nothing still gets a balanced set', ex.length === 8 && kinds(ex) === 6);
+  ok('examples: a question like nothing still gets a balanced set', ex.length === 8 && kinds(ex) >= 6);
   ok('examples: without a pool, the fixed set', pickExamples('x', null) === EXAMPLES);
 }
 
@@ -756,6 +756,44 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('table: inside the band, more CTC means less take-home, said plainly', /^\*\*From ₹51 lakh to ₹52\.35 lakh CTC, take-home falls:\*\* ₹1\.35 lakh more CTC means ₹1,40,400 more tax, so ₹13,500 less in hand a year/.test(a.notes[0]), a.notes[0]);
   a = answerFor(readQuestion('would I get marginal relief on 30 lakh', glossary), all);
   ok('table: below it, the CTC where the surcharge starts (₹50,76,000)', JSON.stringify(a.table.head) === '["","Your CTC","Surcharge starts"]' && col(a, 'CTC')[2] === '₹50,76,000' && col(a, 'Surcharge 10%')[1] === '—');
+}
+
+
+// HRA: the least of three, the tax it saves with a CTC, the conversation, and the AI asked when the rules ask back
+{
+  const all = { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney };
+  let r = readQuestion('Paying rent of 70000 with basic of 28 lakh how much HRA benefit will I get', glossary);
+  ok('hra: rent a month, Basic a year, read as HRA (not "what is the ₹28 lakh?")', r.intent === 'hra' && r.rent === 840000 && r.basic === 2800000, JSON.stringify(r));
+  let a = answerFor(r, all);
+  ok('hra: ₹5,60,000 exempt, the rent limb, old regime only', /^\*\*HRA exemption: ₹5,60,000 a year\*\*, in the old regime only/.test(a.text) && JSON.stringify(a.table.rows) === JSON.stringify([['HRA you receive', '₹14,00,000'], ['40% of Basic', '₹11,20,000'], ['Rent less 10% of Basic', '₹5,60,000']]) && a.table.strong[0] === 2);
+  ok('hra: says what it assumed and asks for the CTC', /Assumed: HRA received as half of Basic; a city outside/.test(a.notes.join(' ')) && /Tell me your CTC/.test(a.notes.join(' ')));
+  let ctx = nextContext(null, r);
+  const q2 = 'It’s my basic CTC is 56 lakh';
+  r = followUp(readQuestion(q2, glossary), q2, ctx);
+  a = answerFor(r, all);
+  ok('hra chat: the CTC said next finishes the HRA answer: the old regime wins by ₹1,01,370', r.intent === 'hra' && r.ctc === 5600000 && /old regime is now cheaper by ₹1,01,370/.test(a.notes.join(' ')), JSON.stringify(r));
+  ctx = nextContext(ctx, r);
+  r = followUp(readQuestion('and if I live in Mumbai?', glossary), 'and if I live in Mumbai?', ctx);
+  ok('hra chat: a city changes the 40% limb to 50%', r.city === 'mumbai' && /50% of Basic \(Mumbai\)/.test(JSON.stringify(answerFor(r, all).table.rows)));
+  ctx = nextContext(ctx, r);
+  r = followUp(readQuestion('25 LPA, how much in hand?', glossary), '25 LPA, how much in hand?', ctx);
+  ok('hra chat: a salary question of its own starts over', r.intent === 'salary' && r.ctc === 2500000);
+  r = readQuestion('hra benefit on rent 15000, basic 30000', glossary);
+  ok('hra: a monthly Basic is read as a month', r.basic === 360000 && r.rent === 180000);
+  ok('hra: "what is HRA" is still the definition', readQuestion('What is HRA?', glossary).intent === 'define');
+  ok('hra: the AI may read it, with every figure checked against the question', fromModel('{"intent":"hra","rent_monthly":40000,"basic":1500000,"hra_received":750000,"city":"Mumbai"}', 'paying 40000 rent, basic is 15 lakh and hra 7.5 lakh, mumbai, exempt amount?', glossary).basic === 1500000);
+  ok('hra: a figure the AI invented sends it back to the rules', fromModel('{"intent":"hra","rent_monthly":45000,"basic":1500000}', 'paying 40000 rent, basic is 15 lakh, hra?', glossary).via === 'rules');
+  ok('hra: the AI cannot turn an HRA question into a CTC', fromModel('{"intent":"salary","ctc":2800000}', 'Paying rent of 70000 with basic of 28 lakh how much HRA benefit will I get', glossary).intent === 'hra');
+  // the AI is asked when the rules can only ask back
+  _resetLimits();
+  const files = { '/data/tax_rates.json': rates, '/data/glossary.json': glossary, '/data/deductions.json': deductions, '/data/capital_gains.json': capgains, '/data/rules.json': rulesData, '/data/loan_policy.json': loanPolicy, '/data/car_charges.json': carCharges, '/data/idle_money.json': idleMoney };
+  const ASSETS = { fetch: async (u) => new Response(JSON.stringify(files[new URL(u).pathname])) };
+  const realFetch = globalThis.fetch; let calls = 0;
+  try {
+    globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ choices: [{ message: { content: '{"intent":"other"}' } }] })); };
+    const res = await (await askPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify({ q: 'what is the 28 lakh figure in my offer for' }) }), env: { ASSETS, GROQ_API_KEY: 'k' } })).json();
+    ok('ai: a question the rules can only ask back about goes to the AI', calls === 1 && JSON.stringify(res.ai) === '["ok"]', JSON.stringify(res.ai));
+  } finally { globalThis.fetch = realFetch; }
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
