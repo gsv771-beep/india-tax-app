@@ -1,13 +1,42 @@
 /**
  * Ask: the chat the landing page opens on (#ask-hero, drawn in index.html). A question goes to /api/ask,
  * which reads it and answers from the site's own tax engine; the answer is added to the thread.
- * Questions asked before this script arrived (window.__tcAsk.queue) are sent first. The salary the
- * conversation is about goes back with each question, so a follow-up ("what about the old regime?") is about it.
+ * Questions asked before this script arrived (window.__tcAsk.queue) are sent first. The conversation's fact
+ * sheet (every figure given so far, and what is being worked out: js/ask-facts.js) goes with each question and
+ * comes back updated, so a follow-up ("with this CTC and above HRA, which regime?") is worked out on all of it.
+ * The sheet is kept in this browser (localStorage) so the figures are there next visit; "Start over" clears it.
  * The answer is drawn as text: **bold** and line breaks only, links only to pages on this site.
  * The screen switch (chat / calculator) lives in index.html, so it works before any script.
  */
 import { el, setChildren } from './util.js';
-import { nextContext } from './ask-context.js';
+
+// the fact sheet, kept in this browser only: figures, never the questions
+const STORE = 'taxcompass.ask.facts', KEEP_DAYS = 30;
+function loadFacts() {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORE) || 'null');
+    return v && v.facts && typeof v.facts === 'object' && Date.now() - (v.at || 0) < KEEP_DAYS * 864e5 ? v.facts : {};
+  } catch { return {}; }
+}
+function saveFacts(facts) {
+  try { if (facts && Object.keys(facts).length) localStorage.setItem(STORE, JSON.stringify({ facts, at: Date.now() })); else localStorage.removeItem(STORE); } catch { /* private window: kept for this page only */ }
+}
+// what the "Remembering" line says about each figure
+const LAKH = (v) => (v >= 1e7 ? `₹${+(v / 1e7).toFixed(2)} crore` : v >= 1e5 ? `₹${+(v / 1e5).toFixed(2)} lakh` : `₹${Math.round(v).toLocaleString('en-IN')}`);
+const SAYS = [
+  ['ctc', (v) => `CTC ${LAKH(v)}`], ['basic', (v) => `Basic ${LAKH(v)} a year`], ['hra_received', (v) => `HRA ${LAKH(v)} a year`],
+  ['rent_paid', (v) => `rent ${LAKH(v)} a month`], ['city', (v) => v.charAt(0).toUpperCase() + v.slice(1)], ['c80', (v) => `80C ${LAKH(v)}`],
+  ['health', (v) => `health insurance ${LAKH(v)}`], ['home_interest', (v) => `home-loan interest ${LAKH(v)}`], ['want_monthly', (v) => `in hand wanted ${LAKH(v)} a month`],
+  ['letout_interest', (v) => `let-out interest ${LAKH(v)}`], ['letout_rent', (v) => `rent received ${LAKH(v)} a month`], ['gain', (v) => `gain ${LAKH(v)}`],
+  ['taxable', (v) => `taxable income ${LAKH(v)}`], ['receipts', (v) => `receipts ${LAKH(v)}`], ['loan', (v) => `loan ${LAKH(v)}`], ['rate', (v) => `${v}% interest`],
+  ['tenure', (v) => `${v} years`], ['price', (v) => `home ${LAKH(v)}`], ['down', (v) => `down payment ${LAKH(v)}`], ['take_home', (v) => `take-home ${LAKH(v)} a month`],
+  ['car_price', (v) => `car ${LAKH(v)}`], ['sip', (v) => `SIP ${LAKH(v)} a month`], ['target', (v) => `goal ${LAKH(v)}`], ['corpus', (v) => `savings ${LAKH(v)}`],
+  ['spend', (v) => `expenses ${LAKH(v)} a month`], ['idle', (v) => `idle ${LAKH(v)}`],
+];
+export function factsLine(facts) {
+  const f = facts || {};
+  return SAYS.filter(([k]) => f[k] != null && f[k] !== '').map(([k, say]) => say(f[k])).slice(0, 6).join(' · ');
+}
 
 /** One line of the answer: text with **bold** runs, as nodes (never HTML). */
 function line(s) {
@@ -89,8 +118,8 @@ let engineP = null;
 function engine() {
   if (!engineP) {
     const files = ['tax_rates', 'glossary', 'deductions', 'capital_gains', 'rules', 'loan_policy', 'car_charges', 'idle_money'];
-    engineP = Promise.all([import('./ask-engine.js'), import('./ask-inputs.js'), ...files.map((f) => fetch(`/data/${f}.json`).then((r) => r.json()))])
-      .then(([engine, inputs, rates, glossary, deductions, capgains, rules, loanPolicy, car, idle]) => ({ engine, inputs, data: { rates, glossary, deductions, capgains, rules, loanPolicy, car, idle } }))
+    engineP = Promise.all([import('./ask-engine.js'), import('./ask-inputs.js'), import('./ask-facts.js'), ...files.map((f) => fetch(`/data/${f}.json`).then((r) => r.json()))])
+      .then(([engine, inputs, facts, rates, glossary, deductions, capgains, rules, loanPolicy, car, idle]) => ({ engine, inputs, facts, data: { rates, glossary, deductions, capgains, rules, loanPolicy, car, idle } }))
       .catch((e) => { engineP = null; throw e; });
   }
   return engineP;
@@ -105,8 +134,25 @@ export function initAsk() {
   const thread = hero.querySelector('#ask-thread');
   let busy = false, inputs = null;
   const waiting = [];
-  // the salary this conversation is about, from the last answer that had one: figures only, kept in this page
-  let context = null;
+  // the fact sheet: the figures from this browser's last visit, and what this conversation is working out
+  // (a new visit starts on a new subject, with the figures kept)
+  let facts = loadFacts(), subject = null;
+  const memory = el('p', { class: 'ask-memory muted small', hidden: true });
+  form.after(memory);
+  function remember(f, a) {
+    facts = f && typeof f === 'object' ? f : facts; subject = a === undefined ? subject : a;
+    saveFacts(facts);
+    const said = factsLine(facts);
+    memory.hidden = !said;
+    setChildren(memory, said ? [el('span', {}, `Remembering: ${said}`), ' ', el('button', { type: 'button', class: 'ask-forget', onclick: forget }, 'Start over')] : []);
+  }
+  function forget() {
+    facts = {}; subject = null; saveFacts(facts);
+    setChildren(thread, []); hero.classList.remove('has-thread');
+    memory.hidden = true; setChildren(memory, []);
+    input.focus({ preventScroll: true });
+  }
+  remember(facts, null);
 
   async function ask(q) {
     q = String(q || '').trim();
@@ -122,11 +168,11 @@ export function initAsk() {
     let body, answered = null;
     inputs = null;
     try {
-      const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, context }) });
+      const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, facts, ask: subject }) });
       const r = await res.json().catch(() => ({}));
       body = res.ok && r.answer ? renderAnswer(r.answer) : el('p', { class: 'muted' }, r.error || 'Could not answer that just now. Try again in a moment.');
       if (res.ok && r.answer) { answered = r.intent || {}; inputs = r.inputs || null; }
-      if (res.ok) remember(r.intent);
+      if (res.ok && r.facts) remember(r.facts, r.ask ?? null);
     } catch {
       body = el('p', { class: 'muted' }, 'Could not reach the server. Check your connection and try again.');
     }
@@ -136,9 +182,6 @@ export function initAsk() {
     if (waiting.length) ask(waiting.shift());
     else if (window.matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
   }
-
-  /** What the next question is about: worked out by nextContext() in ask-engine.js, which the tests cover. */
-  function remember(i) { if (i) context = nextContext(context, i); }
 
   /**
    * "Your numbers": the figures the answer used, each editable. Recalculate works the answer out again in this
@@ -216,7 +259,7 @@ export function initAsk() {
         const a = lib.engine.answerFor(next, lib.data);
         const reply = botReply(renderAnswer(a), next, lib.inputs.inputsFor(next, lib.data), `${q} (${mine.textContent})`);
         thread.append(mine, reply);
-        remember(next);
+        remember(lib.facts.mergeReading(facts, current, next), lib.facts.askOf(next) || subject);
         // this card stays as the answer above it was worked out; the new card is the one to change next
         // back to the figures the answer above used, so the card and its answer match
         for (const ctl of card.querySelectorAll('.ask-num-in')) {
@@ -238,6 +281,7 @@ export function initAsk() {
     try {
       const lib = await engine();
       const a = lib.engine.answerFor(x.reading, lib.data);
+      remember(lib.facts.mergeReading(facts, null, x.reading), lib.facts.askOf(x.reading) || subject);
       const mine = el('div', { class: 'ask-msg ask-me ask-change' }, x.label);
       thread.append(mine, botReply(renderAnswer(a), x.reading, lib.inputs.inputsFor(x.reading, lib.data), x.label));
       mine.scrollIntoView({ block: 'start', behavior: 'smooth' });
