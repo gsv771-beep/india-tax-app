@@ -574,6 +574,55 @@ export function fromModel(text, question, glossary) {
 // ---------------------------------------------------------------- the answer, from the engine
 
 const link = (href, label) => ({ href, label });
+
+// ---------------------------------------------------------------- the surcharge and its marginal relief, as a table
+/** One CTC's tax in one regime, line by line, from the same quick engine as the answer. */
+function taxLine(q, rates, regime, ctc) {
+  const a = quickAnswer({ ...q, ctc }, rates), r = a.cmp[regime];
+  return { ctc, taxable: r.income.slabIncome, slab: r.tax.slabTaxAfterRebate, sur: r.tax.surcharge || 0, relief: r.tax.surchargeRelief || 0, cess: r.tax.cess, total: r.tax.total, month: a.monthly[regime], rate: r.tax.scRate || 0 };
+}
+/** The largest CTC in [lo, hi] where ok() holds, to ₹1,000; ok(lo) holds and ok(hi) does not. */
+function lastCtc(lo, hi, ok) { while (hi - lo > 1000) { const m = Math.round((lo + hi) / 2); if (ok(m)) lo = m; else hi = m; } return lo; }
+/**
+ * The CTC asked about next to the CTC where it changes: where marginal relief ends (or the surcharge starts,
+ * below it), each worked out line by line in one regime. Returns the table and the two lines it rests on.
+ */
+export function surchargeTable(q, rates, regime) {
+  const me = taxLine(q, rates, regime, q.ctc);
+  const bands = rates.surcharge[regime === 'new' ? 'new_regime' : 'old_regime'];
+  const past = bands.filter((b) => me.taxable > b.income_above);
+  const T = past.length ? past[past.length - 1].income_above : bands[0].income_above;
+  const at = (c) => taxLine(q, rates, regime, c);
+  // whole thousands, on the right side of each line: the first CTC that pays a surcharge, the last that gets relief
+  let start = Math.ceil((lastCtc(Math.round(T * 0.5), T * 3, (c) => at(c).taxable <= T) + 1) / 1000) * 1000;
+  while (at(start).taxable <= T) start += 1000;
+  const endRaw = at(start).relief > 0 ? lastCtc(start, Math.round(start * 1.4), (c) => at(c).relief > 0) : null;
+  const end = endRaw == null ? null : Math.max(start, Math.floor(endRaw / 1000) * 1000);
+  let cols;
+  if (!me.sur) cols = [['Your CTC', me], ['Surcharge starts', at(start)]];
+  else if (me.relief > 0) cols = [['Your CTC', me], ['Relief ends', at(end || start)]];
+  else cols = [[end ? 'Relief ends' : 'Surcharge starts', at(end || start)], ['Your CTC', me]];
+  const pct = Math.round(100 * (me.rate || (bands.find((b) => b.income_above === T) || {}).rate || 0.1));
+  const money = (v) => inr(v), dash = (v) => (v > 0 ? inr(v) : '—');
+  const rows = [
+    ['CTC', ...cols.map(([, x]) => money(x.ctc))],
+    ['Taxable income', ...cols.map(([, x]) => money(x.taxable))],
+    ['Tax on the slabs', ...cols.map(([, x]) => money(x.slab))],
+    [`Surcharge ${pct}%`, ...cols.map(([, x]) => dash(x.sur))],
+    ['Marginal relief', ...cols.map(([, x]) => (x.relief > 0 ? `− ${inr(x.relief)}` : '—'))],
+    ['Cess 4%', ...cols.map(([, x]) => money(x.cess))],
+    ['Total tax', ...cols.map(([, x]) => money(x.total))],
+    ['In hand a month', ...cols.map(([, x]) => money(x.month))],
+  ];
+  // the lower CTC to the higher one: what the extra CTC brings, and whether take-home falls (inside the relief band it can)
+  const [a, b] = cols.map(([, x]) => x).sort((x, y) => x.ctc - y.ctc);
+  const dCtc = b.ctc - a.ctc, dTax = b.total - a.total, dHand = Math.round((b.month - a.month) * 12);
+  return { me, start: at(start), end: end ? at(end) : null, threshold: T, table: { caption: `${regime === 'new' ? 'New' : 'Old'} regime, FY 2026-27`, head: ['', ...cols.map(([h]) => h)], rows, strong: [6] },
+    gap: dCtc > 0 ? (dHand < 0
+      ? `**From ${words(a.ctc)} to ${words(b.ctc)} CTC, take-home falls:** ${words(dCtc)} more CTC means ${inr(dTax)} more tax, so ${inr(-dHand)} less in hand a year.`
+      : `From ${words(a.ctc)} to ${words(b.ctc)} CTC: ${words(dCtc)} more CTC means ${inr(dTax)} more tax and ${inr(dHand)} more in hand a year (${Math.round((100 * dTax) / dCtc)}% of the extra goes in tax).`) : null };
+}
+
 export function answerFor(intent, { rates, glossary, deductions, capgains, rules, loanPolicy, car, idle }) {
   const i = intent || { intent: 'other' };
   // figures that cannot be right together (₹4 lakh rent a month on an ₹18 lakh salary): ask, with what was probably meant
@@ -618,6 +667,7 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
       }
     }
     const pctOf = (x) => `${Math.round(x * 100)}%`;
+    let tableOut = null;   // the surcharge answer's line-by-line table, its notes and the old-regime button
     if (f === 'inhand') {
       lines.push(`${intro}, ${takeHome}.`); closing = null;
       if (npsLine) lines.push(npsLine);
@@ -636,8 +686,21 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
       const gain = h.inHand[h.better] - a.inHand[r];
       lines.push(`A ${pct}% hike on ${words(i.ctc)} (to ${words(Math.round(i.ctc * (1 + pct / 100)))}) adds about **${inr(gain / 12)} a month** in hand, ${inr(gain)} a year: ${(100 * gain / a.inHand[r]).toFixed(1)}% more after tax.`);
       closing = `Today ${takeHome}.`;
+    } else if ((f === 'surcharge' || f === 'relief') && i.view === 'old') {
+      // the same comparison in the old regime, asked for from the new-regime answer
+      const st = surchargeTable(q, rates, 'old');
+      const m = st.me;
+      lines.push(!m.sur ? `**In the old regime, no surcharge either** on ${words(i.ctc)}: taxable income is ${words(m.taxable)}.`
+        : m.relief > 0 ? `**In the old regime, marginal relief applies too: ${inr(m.relief)} off the surcharge.**`
+          : `**In the old regime, no relief at ${words(i.ctc)} either:** the full surcharge is ${inr(m.sur)} a year.`);
+      lines.push(`It counts ${oldCounts.replace('the old regime counting ', '')}; add rent, 80C or home-loan interest in Your numbers to see what they change.`);
+      return { kind: 'salary', text: lines.join('\n'), table: st.table, notes: st.gap ? [st.gap] : [], links: [] };
     } else if (f === 'surcharge' || f === 'relief') {
       const T = words(p.threshold || 5000000), tx = words(p.taxable), end = p.reliefEndsAt && words(p.reliefEndsAt.taxable);
+      // the table: this CTC next to the one where it changes, line by line; the old regime on request
+      const st = surchargeTable(q, rates, 'new');
+      closing = null;   // the table carries the take-home
+      tableOut = { table: st.table, notes: st.gap ? [st.gap] : [], actions: [{ label: 'Show the old regime too', reading: { ...i, view: 'old', focus: f } }] };
       if (!(p.surchargeGross > 0)) {
         lines.push(f === 'relief'
           ? `**No, and you do not need it.** ${intro}, taxable income is ${tx}, under ₹50 lakh, so there is no surcharge for marginal relief to reduce.`
@@ -651,8 +714,9 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
           ? `**No.** ${intro}, taxable income is ${tx}. Marginal relief only covers taxable income from ${T}${end ? ` to ${end}` : ' to a little above it'}, so you pay the full ${pctOf(p.surchargeRate)} surcharge: **${inr(p.surcharge)} a year**.`
           : `**Yes, a ${pctOf(p.surchargeRate)} surcharge applies: ${inr(p.surcharge)} a year.** ${intro}, taxable income is ${tx}, above ${T}.${end ? ` Marginal relief ended at ${end}, so none of it is cut.` : ''}`);
       }
-      if (p.tax > 0) lines.push(`Total tax is ${inr(p.tax)} a year, ${p.effectivePct.toFixed(1)}% of the salary; each extra ₹1 lakh costs ${inr(p.next)} (${p.nextPct.toFixed(2)}%).`);
-      if (p.surchargeGross > 0) lines.push('Ask “how can I lower it?” to see what still cuts it at this salary.');
+      // the CTC, not only the taxable income, where it changes: what an offer letter shows
+      if (st.end && st.me.sur > 0) lines.push(`That is a CTC of about **${words(st.end.ctc)}**${st.me.relief > 0 ? ': up to it, the relief keeps the surcharge from taking more than the extra income' : ''}.`);
+      else if (!st.me.sur) lines.push(`The surcharge starts at a CTC of about **${words(st.start.ctc)}**.`);
     } else if (f === 'lower') {
       const L = p.tax > 0 ? Object.fromEntries(levers(q, a, rates, { carMonthly: 30000, reimbMonthly: 3000 }).map((x) => [x.id, x])) : {};
       const opts = [];
@@ -667,7 +731,7 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
       if (p.tax > 0) lines.push(`Tax now is ${inr(p.tax)} a year${p.surcharge > 0 ? `, including a ${inr(p.surcharge)} surcharge` : ''}; each extra ₹1 lakh costs ${inr(p.next)} (${p.nextPct.toFixed(2)}%).`);
     }
     if (closing) lines.push(closing.charAt(0).toUpperCase() + closing.slice(1));
-    return { kind: 'salary', text: lines.join('\n'), links: [link(`/?ctc=${i.ctc}`, 'See it line by line'), ...(f === 'lower' || f === 'surcharge' || f === 'relief' ? [link(`/?ctc=${i.ctc}`, 'Try “Lower my tax” on the card')] : [])].slice(0, 1) };
+    return { kind: 'salary', text: lines.join('\n'), ...(tableOut || {}), links: [link(`/?ctc=${i.ctc}`, 'See it line by line'), ...(f === 'lower' || f === 'surcharge' || f === 'relief' ? [link(`/?ctc=${i.ctc}`, 'Try “Lower my tax” on the card')] : [])].slice(0, 1) };
   }
   if (i.intent === 'ctc_for_inhand') {
     if (!(i.monthly >= 10000)) return { kind: 'ask', text: 'How much do you want in hand each month? For example: “I want ₹1.5 lakh a month in hand, what CTC should I ask for?”', links: [] };

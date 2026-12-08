@@ -740,5 +740,23 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('check: take-home above the price of a car is flagged as a yearly figure', /enter ₹1,50,000 a month/.test((checkInputs({ intent: 'tool', tool: 'car', figures: { price: 1200000, salary: { monthly: 1800000 } } })[0] || {}).message || ''));
 }
 
+
+// the surcharge answer as a table: this CTC next to the one where it changes; the old regime on request
+{
+  const all = { rates, glossary };
+  let a = answerFor(readQuestion('57 lakh CTC, will I get marginal relief?', glossary), all);
+  const col = (a, label) => a.table.rows.find((r) => r[0] === label);
+  ok('table: 57 lakh next to the CTC where relief ends (₹52,35,000), new regime', JSON.stringify(a.table.head) === '["","Relief ends","Your CTC"]' && col(a, 'CTC')[1] === '₹52,35,000' && col(a, 'CTC')[2] === '₹57,00,000' && a.table.caption === 'New regime, FY 2026-27');
+  ok('table: each line, and the total that matches the answer', col(a, 'Total tax')[2] === '₹14,50,020' && col(a, 'Surcharge 10%')[2] === '₹1,26,750' && col(a, 'Marginal relief')[2] === '—' && col(a, 'Marginal relief')[1] === '− ₹800' && a.table.strong[0] === 6);
+  ok('table: the line under it and the old-regime button', /₹4\.65 lakh more CTC means ₹1,60,420 more tax/.test(a.notes[0]) && a.actions[0].label === 'Show the old regime too' && a.actions[0].reading.view === 'old');
+  ok('table: the text stays short (no repeated take-home line)', a.text.split('\n').length === 2 && /That is a CTC of about \*\*₹52\.35 lakh\*\*/.test(a.text));
+  const o = answerFor(a.actions[0].reading, all);
+  ok('table: the old regime, its own relief line (₹53,97,000 CTC) and what it counted', /^\*\*In the old regime, no relief at ₹57 lakh either:\*\* the full surcharge is ₹1,46,178/.test(o.text) && o.table.caption === 'Old regime, FY 2026-27' && /^₹53,9\d,000$/.test(col(o, 'CTC')[1]) && /only your PF as 80C/.test(o.text), o.text + ' ' + col(o, 'CTC')[1]);
+  a = answerFor(readQuestion('51 lakh salary marginal relief', glossary), all);
+  ok('table: inside the band, more CTC means less take-home, said plainly', /^\*\*From ₹51 lakh to ₹52\.35 lakh CTC, take-home falls:\*\* ₹1\.35 lakh more CTC means ₹1,40,400 more tax, so ₹13,500 less in hand a year/.test(a.notes[0]), a.notes[0]);
+  a = answerFor(readQuestion('would I get marginal relief on 30 lakh', glossary), all);
+  ok('table: below it, the CTC where the surcharge starts (₹50,76,000)', JSON.stringify(a.table.head) === '["","Your CTC","Surcharge starts"]' && col(a, 'CTC')[2] === '₹50,76,000' && col(a, 'Surcharge 10%')[1] === '—');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

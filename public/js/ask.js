@@ -22,11 +22,30 @@ const official = (href) => { try { const u = new URL(href); return u.protocol ==
 /** An answer link opens the calculator screen for this visit (the visitor's own choice is not changed). */
 const toCalc = () => document.documentElement.setAttribute('data-mode', 'calc');
 
+/** A worked comparison (the surcharge answer): a short table, columns of figures, the total in bold. */
+function answerTable(t) {
+  if (!t || !Array.isArray(t.head) || !Array.isArray(t.rows)) return null;
+  const strong = new Set(t.strong || []);
+  return el('div', { class: 'ask-table-wrap' }, [
+    t.caption ? el('p', { class: 'ask-table-cap muted small' }, t.caption) : null,
+    el('table', { class: 'ask-table' }, [
+      el('thead', {}, el('tr', {}, t.head.map((h, k) => el(k ? 'th' : 'td', k ? { scope: 'col' } : {}, String(h))))),
+      el('tbody', {}, t.rows.map((r, n) => el('tr', { class: strong.has(n) ? 'is-total' : null }, r.map((c, k) => el(k ? 'td' : 'th', k ? {} : { scope: 'row' }, String(c)))))),
+    ]),
+  ]);
+}
+// what an answer's buttons do ("Show the old regime too"): set by the chat, which owns the thread
+let onAction = null;
+
 export function renderAnswer(answer) {
   const text = String((answer && answer.text) || '');
   const links = ((answer && answer.links) || []).filter((l) => sameSite(l.href) || (l.external && official(l.href)));
+  const actions = ((answer && answer.actions) || []).filter((x) => x && x.label && x.reading);
   return [
     ...text.split('\n').filter(Boolean).map((s) => el('p', {}, line(s))),
+    answerTable(answer && answer.table),
+    ...((answer && answer.notes) || []).map((s) => el('p', { class: 'ask-note' }, line(String(s)))),
+    actions.length ? el('div', { class: 'ask-actions' }, actions.map((x) => el('button', { type: 'button', class: 'ask-action', onclick: (e) => { e.currentTarget.disabled = true; if (onAction) onAction(x); } }, x.label))) : null,
     links.length ? el('div', { class: 'ask-links' }, links.map((l) => sameSite(l.href)
       ? el('a', { href: l.href, class: 'ask-link', onclick: toCalc }, [l.label, el('span', { 'aria-hidden': 'true' }, ' →')])
       : el('a', { href: l.href, class: 'ask-link ask-source', target: '_blank', rel: 'noopener noreferrer' }, [l.label, el('span', { 'aria-hidden': 'true' }, ' ↗')]))) : null,
@@ -214,6 +233,16 @@ export function initAsk() {
     return card;
   }
 
+  // an answer's button (the old regime next to the new): worked out here, as a new turn, like a recalculation
+  onAction = async (x) => {
+    try {
+      const lib = await engine();
+      const a = lib.engine.answerFor(x.reading, lib.data);
+      const mine = el('div', { class: 'ask-msg ask-me ask-change' }, x.label);
+      thread.append(mine, botReply(renderAnswer(a), x.reading, lib.inputs.inputsFor(x.reading, lib.data), x.label));
+      mine.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    } catch { ask(x.label); }
+  };
   form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
   hero.addEventListener('click', (e) => { const c = e.target.closest('.ask-chip'); if (c) ask(c.textContent); });
   hero.setAttribute('data-live', '');
