@@ -1323,6 +1323,10 @@ html[data-mode="calc"] #ask-hero { display: none; }
 .ask-switch:hover span { text-decoration: underline; }
 .ask-alt { text-align: center; margin: 6px 0 0; }
 .ask-fine { text-wrap: balance; text-align: center; margin: 0; font-size: .78rem; color: var(--muted); }
+.ask-fine a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.ask-fine a:hover { color: var(--accent-2); }
+/* /about#privacy and the other About sections: the heading lands below the fixed header */
+.about-section { scroll-margin-top: calc(var(--header-h, 100px) + var(--staging-h, 0px) + 16px); }
 #tax > .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; }
 .ask-switch-back { color: var(--accent-2); font-weight: 600; font-size: .9rem; }
 

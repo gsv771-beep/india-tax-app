@@ -41,11 +41,11 @@ export function initAbout({ rates, schemes, capgains }) {
       el('ul', { class: 'sources' }, sources),
       el('p', {}, 'Other sources: PFRDA for NPS; AMFI for mutual fund NAV history; CBDT notifications for the Cost Inflation Index. Where the compiled data marks an item as corroborated rather than verified, the app says so in the relevant place.'),
     ]),
-    section('Privacy', [
+    section('Privacy policy', [
       el('ul', {}, [
         'We collect nothing about you. There are no accounts, no sign-up, and no form that asks for your name, email or phone number.',
         'Calculator entries stay in your own browser, in its local storage, and are never sent anywhere. Excel workbooks and the profile file are made in your browser and saved straight to your device.',
-        'Ask is the one exception. A question typed there is sent to our server, and to an AI service to be read (Groq, with its zero-data-retention setting on; Cloudflare’s Workers AI as a fallback), then answered from the same calculators as the rest of the site. We do not store the question; we keep only a count of how many were asked each day. The exception is your choice: under each answer, “Not right?” lets you send that question, how Ask read it and an optional note, so the answer can be fixed. That is kept for up to 90 days, with no IP address or anything else about you, and nothing is sent until you press Send. To stop one visitor using up everyone’s questions, the server remembers for ten minutes, in memory only, how many came from one connection (as a scrambled code, not the address); it is never written down.',
+        'Ask is the one exception. A question typed there is sent to our server, and to an AI service to be read (Groq, with its zero-data-retention setting on; Cloudflare’s Workers AI as a fallback), then answered from the same calculators as the rest of the site. We do not store the question; we keep only a count of how many were asked each day. The exception is your choice: under each answer, “Not right?” lets you send that question, how Ask read it and an optional note, so the answer can be fixed. That is kept for up to 90 days, with no IP address or anything else about you, and nothing is sent until you press Send. Please do not type your PAN, Aadhaar or account numbers into Ask; anything that looks like one is removed before a report is kept. Ask is in beta: it can misread a question, but every figure in its answers comes from the site’s calculators, and each answer says what it took your figures to be. To stop one visitor using up everyone’s questions, the server remembers for ten minutes, in memory only, how many came from one connection (as a scrambled code, not the address); it is never written down.',
         'The "Your profile" panel at the top of every page is that same local storage, shown in one place so every tool can start from the same figures. Download it as a small file to move it to another browser and restore it there, or wipe it with one click. TaxCompass keeps no copy.',
         'If you choose to send feedback, it is anonymous: we keep your message, the rating and the page you were on, and a first name only if you type one. Feedback appears under "What people say" only if you ticked the box allowing it. A simple counter records aggregate usage (visits, calculations, downloads); it stores numbers, not people.',
         'The site uses no advertising or tracking cookies. If aggregate visitor statistics are enabled, they come from Cloudflare Web Analytics, which does not use cookies or identify individuals.',
@@ -56,8 +56,19 @@ export function initAbout({ rates, schemes, capgains }) {
     ]),
     wallSlot,
   ]);
+  requestAnimationFrame(toSection);
 }
 
 function section(title, children) {
-  return el('div', { class: 'card about-section' }, [el('h2', { style: 'margin-top:0' }, title), ...children]);
+  // each section can be linked to: /about#privacy-policy, /about#what-this-is
+  const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return el('div', { class: 'card about-section', id }, [el('h2', { style: 'margin-top:0' }, title), ...children]);
 }
+/** /about#privacy (the chat's "Privacy policy" link): the privacy section, once the page is drawn. */
+function toSection() {
+  const want = { '#privacy': 'privacy-policy' }[location.hash] || location.hash.slice(1);
+  const target = want && document.getElementById(want);
+  if (target && target.classList.contains('about-section')) target.scrollIntoView({ block: 'start' });
+}
+// a later visit by an in-app link: navigate() scrolls to the top first, so this runs just after it
+window.addEventListener('taxcompass:navigate', (e) => { if (/^\/about#/.test((e.detail && e.detail.path) || '')) setTimeout(toSection, 60); });
