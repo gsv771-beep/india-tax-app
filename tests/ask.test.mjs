@@ -13,7 +13,7 @@ import { onRequestPost as askPost, _resetLimits } from '../functions/api/ask.js'
 import { istDay } from '../functions/_lib.js';
 import { onRequestPost as feedbackPost, scrub, cleanReading, _resetFeedbackLimits } from '../functions/api/ask-feedback.js';
 import { figuresIn } from '../public/js/ask-calc.js';
-import { inputsFor, applyInputs, parseAmount } from '../public/js/ask-inputs.js';
+import { inputsFor, applyInputs, parseAmount, checkInputs } from '../public/js/ask-inputs.js';
 import { nextContext } from '../public/js/ask-context.js';
 import { emiFor, principalForEmi } from '../public/engine/loan-eligibility.js';
 
@@ -724,6 +724,20 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('memory: back on the salary, the house is let go', cleanContext(ctx).ctc === 2500000 && !cleanContext(ctx).last);
   ok('memory: a topic clears the last calculation', nextContext({ ctc: 1, last: { intent: 'tool' } }, { intent: 'topic', topic: 'slabs' }).last === undefined);
   ok('memory: nothing becomes nothing', nextContext(null, null) === null);
+}
+
+
+// a figure that cannot be right is asked about, not worked out
+{
+  const all = { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney };
+  const r = applyInputs(readQuestion('Old or new regime at 18 lakh?', glossary), { rent_monthly: 400000 }, all);
+  const w = checkInputs(r);
+  ok('check: ₹4 lakh rent a month on an ₹18 lakh salary is flagged, with the monthly figure it probably meant', w.length === 1 && w[0].path === 'rent_monthly' && /enter ₹33,333 a month/.test(w[0].message), JSON.stringify(w));
+  ok('check: the answer asks instead of working it out', /^\*\*One figure looks off\.\*\*/.test(answerFor(r, all).text) && !/cheaper by/.test(answerFor(r, all).text));
+  ok('check: the same from a typed question', /One figure looks off/.test(answerFor(readQuestion('18 LPA, rent 4 lakh a month, which regime?', glossary), all).text));
+  ok('check: sensible figures pass', !checkInputs(applyInputs(readQuestion('Old or new regime at 18 lakh?', glossary), { rent_monthly: 33000, c80: 150000 }, all)).length);
+  ok('check: a rate of 85% and 60 years are flagged', checkInputs({ intent: 'tool', tool: 'emi', figures: { loan: 5000000, ratePct: 85, years: 60 } }).length === 2);
+  ok('check: take-home above the price of a car is flagged as a yearly figure', /enter ₹1,50,000 a month/.test((checkInputs({ intent: 'tool', tool: 'car', figures: { price: 1200000, salary: { monthly: 1800000 } } })[0] || {}).message || ''));
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
