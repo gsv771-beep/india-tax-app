@@ -9,6 +9,8 @@
 // A question's split ('train' or 'test') is fixed by its text (see split()): only 'train' questions may be
 // used as examples in the model's instructions; the score that counts is on 'test'.
 export const BANK = [
+  { src: 'variant', q: 'Paying 40k rent in Mumbai with basic 15 lakh and HRA 7.5 lakh a year, how much is exempt?', expect: { intent: 'hra', basic: 1500000, hra_received: 750000 } },
+  { src: 'variant', q: 'rent 25000 a month and my basic is 60k a month, what HRA benefit do I get?', expect: { intent: 'hra', basic: 720000 } },
   // ---------------------------------------------------------------- salary, in-hand, tax (reddit)
   { src: 'IndiaTax', q: 'My gross monthly salary went from 1,89,254 to 2,11,265 and my tax went up 28%. Why?', expect: { intent: 'salary', ctc: 2271048 } },
   { src: 'personalfinanceindia', q: '55.9 lakh income and 14.38 lakh tax. Any legal way to reduce it next year?', expect: { intent: 'salary', ctc: 5590000, focus: 'lower' } },

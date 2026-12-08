@@ -28,7 +28,7 @@
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext, pickExamples } from '../../public/js/ask-engine.js';
 import { figuresIn } from '../../public/js/ask-calc.js';
-import { KINDS } from '../../public/js/ask-kinds.js';
+import { FIRM_KINDS } from '../../public/js/ask-kinds.js';
 import { inputsFor } from '../../public/js/ask-inputs.js';
 
 // chosen on tools/ask-eval.mjs, Dec 2026: as accurate as any on Workers AI, 6 neurons a question (~1,600 a day free)
@@ -137,7 +137,7 @@ export async function onRequestPost({ request, env }) {
   // where fromModel would keep the rules' reading anyway (a sourced rule, a gain, a taxable income, a refusal, a
   // follow-up on the last calculation), the AI is not asked: it saves the free quota for questions it can help with
   const ruled = readQuestion(q, glossary), ruledNext = followUp(ruled, q, context);
-  const rulesDecide = ruled.topic === 'rule' || KINDS.includes(ruled.intent) || !!(ruledNext && ruledNext.follow && ruledNext !== ruled);
+  const rulesDecide = ruled.topic === 'rule' || FIRM_KINDS.includes(ruled.intent) || !!(ruledNext && ruledNext.follow && ruledNext !== ruled);
   const used = env.DB ? await usedSoFar(env.DB, now) : null;
   const aiAllowed = tried.length && !rulesDecide && dayCap > 0 && hourCap > 0
     && (!me || me.ai.length < MAX_AI)

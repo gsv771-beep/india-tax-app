@@ -16,8 +16,12 @@
  * Pure: no DOM, no network.
  */
 import { emptyInputs, compareRegimes } from './tax-engine.js';
+import { quickAnswer } from './quick-engine.js';
 
-export const KINDS = ['refuse', 'scope', 'clarify', 'explain', 'taxable', 'gains', 'trading', 'business', 'houseprop'];
+export const KINDS = ['refuse', 'scope', 'clarify', 'explain', 'taxable', 'gains', 'trading', 'business', 'houseprop', 'hra'];
+// the kinds the rules read for certain; a question they could only ask back about ('clarify') goes to the AI
+export const FIRM_KINDS = KINDS.filter((k) => k !== 'clarify');
+const METROS = ['delhi', 'mumbai', 'kolkata', 'chennai'];
 
 const has = (re, s) => re.test(s);
 const inr = (n) => '₹' + Math.round(n || 0).toLocaleString('en-IN');
@@ -104,6 +108,20 @@ export function readKind(question) {
     return { intent: 'trading', what: 'fno', audit: has(/audit/, s), loss: loss ? loss.value : null, salary: sal ? sal.value : null };
   }
   if (has(/intraday|day trad/, s)) return { intent: 'trading', what: 'intraday' };
+
+  // HRA: the rent, the Basic and, if said, the HRA received and the CTC; the exemption is the least of three
+  if (has(/\bhra\b|house rent allowance/, s) && figs.length && !has(/let.?out|rented.?out/, s)) {
+    const RENT = /\brent\b/, BASIC = /\bbasic\b/, HRA = /\bhra\b(?!\s*(benefit|exemption|exempt|claim|deduction))|house rent allowance/, CTC = /\bctc\b|package|\blpa\b|salary|gross/;
+    const pick = (re, rivals) => figFor(figs, re, rivals, 30);
+    const rentF = pick(RENT, [BASIC, HRA, CTC]), basicF = pick(BASIC, [RENT, HRA, CTC]);
+    const hraF = figFor(figs.filter((f) => f !== rentF && f !== basicF), HRA, [RENT, BASIC, CTC], 25), ctcF = figFor(figs.filter((f) => f !== rentF && f !== basicF && f !== hraF), CTC, [RENT, BASIC], 30);
+    // a month or a year: said, or a rent under ₹5 lakh is a month's; a Basic or HRA under ₹2 lakh is a month's
+    const perMonth = (f, small) => f && (/^\s*(a|per|\/|every)?\s*(month|pm\b|p\.m\.|monthly)/.test(f.after) || /(monthly|a month|per month)\s*(rent|basic|hra)?\s*(of|is|:)?\s*$/.test(f.before) || (!/year|annual|p\.?a\.?\b|lpa/.test(f.after.slice(0, 15)) && f.value < small));
+    const yearly = (f, small) => (f ? f.value * (perMonth(f, small) ? 12 : 1) : null);
+    const city = (s.match(/\b(delhi|mumbai|bombay|kolkata|calcutta|chennai|madras|bengaluru|bangalore|hyderabad|pune|ahmedabad|noida|gurgaon|gurugram)\b/) || [])[1] || null;
+    // with only a rent, it is the HRA rule (or rent without HRA, 80GG) that is asked about: the deduction answers say it
+    if ((basicF || hraF || ctcF) && !has(/without (receiving |getting |any )?hra|no hra|(don'?t|do not) (get|receive) hra/, s)) return { intent: 'hra', rent: yearly(rentF, 500000), basic: yearly(basicF, 200000), hra_received: yearly(hraF, 200000), ctc: ctcF ? ctcF.value : null, city };
+  }
 
   // a let-out house's home-loan interest (and its rent, and the salary): the set-off rules decide the tax
   if (has(/let.?out|rented.?out|rent(ed)? (it )?out|given on rent|on rent\b|rental (property|house|flat|home)|\btenant/, s) && has(/interest|home loan|housing loan|\bemi\b/, s) && figs.length) {
@@ -258,6 +276,37 @@ export function answerKind(i, { rates } = {}) {
     else lines.push('A loss can be set off against any income except salary, and carried forward 8 years against business income, if the return is filed on time.');
     if (i.audit) lines.push('**Whether an audit is needed turns on your F&O turnover, not your profit**, and on whether you declare less profit than the presumptive rate; the turnover is worked out from the trades, not the net. The capital gains calculator works out the turnover from your broker’s file.');
     return { kind: 'explain', text: lines.join('\n'), links: [link('/calculators/capital-gains', 'Capital gains calculator')] };
+  }
+
+  if (i.intent === 'hra') {
+    const city = i.city ? ({ bombay: 'mumbai', calcutta: 'kolkata', madras: 'chennai', bangalore: 'bengaluru', gurgaon: 'gurugram' }[i.city] || i.city) : null;
+    const metro = city ? METROS.includes(city) : false;
+    const cityName = city ? city[0].toUpperCase() + city.slice(1) : null;
+    if (!i.rent) return { kind: 'ask', text: 'How much rent do you pay a month? HRA is exempt only against rent you actually pay. For example: “rent 40k a month, basic 12 lakh, HRA benefit?”', links: [] };
+    // Basic: said, or half the CTC (the site's usual split); without either, ask
+    const basic = i.basic || (i.ctc ? Math.round(i.ctc * 0.5) : null);
+    if (!basic) return { kind: 'ask', text: `With ${inr(i.rent / 12)} a month rent, the exemption depends on your Basic salary. Tell me your Basic (or your CTC), for example “basic 12 lakh a year”.`, links: [] };
+    const hra = i.hra_received || Math.round(basic * 0.5);
+    const assumed = [!i.basic ? `Basic as half the ${words(i.ctc)} CTC` : null, !i.hra_received ? 'HRA received as half of Basic' : null, !city ? 'a city outside Delhi, Mumbai, Kolkata and Chennai (40% of Basic)' : null].filter(Boolean);
+    const limbs = [
+      ['HRA you receive', hra],
+      [`${metro ? '50' : '40'}% of Basic${cityName ? ` (${cityName})` : ''}`, Math.round(basic * (metro ? 0.5 : 0.4))],
+      ['Rent less 10% of Basic', Math.max(0, i.rent - Math.round(basic * 0.1))],
+    ];
+    const least = Math.min(...limbs.map(([, v]) => v));
+    lines.push(`**HRA exemption: ${inr(least)} a year**, in the old regime only; the new regime does not allow it.`);
+    lines.push(`It is the least of the three below, here ${limbs.find(([, v]) => v === least)[0].toLowerCase()}.`);
+    let notes = [];
+    if (i.ctc) {
+      const base = { ctc: i.ctc, basicPct: Math.min(100, (100 * basic) / i.ctc), hraPct: Math.min(100, (100 * hra) / basic), city: metro ? cityName : 'Other' };
+      const withRent = quickAnswer({ ...base, rentMonthly: Math.round(i.rent / 12) }, rates), noRent = quickAnswer(base, rates);
+      if (withRent && !withRent.error && noRent && !noRent.error) {
+        const saves = noRent.tax.old - withRent.tax.old, gap = withRent.tax.old - withRent.tax.new;
+        notes.push(`**In tax:** on a ${words(i.ctc)} CTC it cuts the old regime's tax by ${inr(saves)}, to ${inr(withRent.tax.old)}. The new regime is ${inr(withRent.tax.new)}, so the **${gap > 0 ? `new regime is still cheaper by ${inr(gap)}` : gap < 0 ? `old regime is now cheaper by ${inr(-gap)}` : 'two cost the same'}** a year${gap > 0 ? ', HRA included' : ''}.`);
+      }
+    } else notes.push(`Tell me your CTC and I will work out the tax it saves in the old regime, and whether that beats the new regime.`);
+    if (assumed.length) notes.push(`Assumed: ${assumed.join('; ')}. Change any in Your numbers below.`);
+    return { kind: 'calc', text: lines.join('\n'), table: { caption: 'HRA exemption: the least of', head: ['', 'A year'], rows: limbs.map(([l, v]) => [l, inr(v)]), strong: [limbs.findIndex(([, v]) => v === least)] }, notes, links: [link('/', 'Work it through in the detailed calculator')] };
   }
 
   if (i.intent === 'houseprop') {

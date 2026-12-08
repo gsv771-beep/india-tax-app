@@ -32,6 +32,12 @@ function specFor(i, data) {
     F('employer_nps_pct', 'Employer NPS, % of Basic', 'pct', { hint: 'both regimes', more: true }),
   ];
   if (i.intent === 'ctc_for_inhand') return [F('monthly', 'In-hand you want a month')];
+  if (i.intent === 'hra') return [
+    F('rent', 'Rent you pay a month', 'amount', { scale: 12 }), F('basic', 'Basic + DA a year'),
+    F('ctc', 'CTC a year', 'amount', { hint: 'for the tax it saves' }),
+    F('hra_received', 'HRA you receive a year', 'amount', { hint: 'empty: half of Basic', more: true }),
+    F('city', 'City', 'choice', { options: [['', 'other city (40%)'], ['delhi', 'Delhi (50%)'], ['mumbai', 'Mumbai (50%)'], ['kolkata', 'Kolkata (50%)'], ['chennai', 'Chennai (50%)']] }),
+  ];
   if (i.intent === 'houseprop') return [
     F('salary', 'Salary a year'), F('interest', 'Home-loan interest a year, let-out house'),
     F('rent', 'Rent you get a month', 'amount', { scale: 12 }),
