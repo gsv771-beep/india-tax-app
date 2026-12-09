@@ -3,6 +3,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { QUESTIONS } from './questions.mjs';
 import { SITE_GRADES } from './site-grades.mjs';
 import { GEMINI } from './gemini-grades.mjs';
+import { CHATGPT } from './chatgpt-grades.mjs';
 const site = JSON.parse(readFileSync(new URL('./site-answers.json', import.meta.url), 'utf8'));
 const w = (f, s) => writeFileSync(new URL(f, import.meta.url), s);
 w('01-questions-to-paste.md', `# TaxCompass benchmark: 50 questions
@@ -30,5 +31,5 @@ ${QUESTIONS.map((x) => { const a = site.find((y) => y.id === x.id), [g, note] = 
 `);
 const csv = (v) => `"${String(v).replace(/"/g, '""')}"`;
 w('04-scoring-sheet.csv', ['id,area,type,question,key,taxcompass (1 right / 0 wrong),taxcompass note,chatgpt answer,chatgpt (1/0),gemini answer,gemini (1/0)',
-  ...QUESTIONS.map((x) => [x.id, x.area, x.type, x.q, x.key, SITE_GRADES[x.id][0], SITE_GRADES[x.id][1], '', '', GEMINI[x.id][0], GEMINI[x.id][1]].map(csv).join(','))].join('\n') + '\n');
+  ...QUESTIONS.map((x) => [x.id, x.area, x.type, x.q, x.key, SITE_GRADES[x.id][0], SITE_GRADES[x.id][1], CHATGPT[x.id][0], CHATGPT[x.id][1], GEMINI[x.id][0], GEMINI[x.id][1]].map(csv).join(','))].join('\n') + '\n');
 console.log('written');
