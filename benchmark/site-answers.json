@@ -1,0 +1,402 @@
+[
+ {
+  "id": 1,
+  "answer": "On a ₹12.75 lakh CTC: **income tax of ₹0 a year** in the new regime, the cheaper one.\nTax a year  ₹0  ₹1,62,580\nIn hand a month  ₹99,675  ₹86,127\nOld regime counts: 80C ₹76,500 from your PF.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 2,
+  "answer": "On a ₹13 lakh CTC: **income tax of ₹26,000 a year** in the new regime, the cheaper one.\nTax a year  ₹26,000  ₹1,69,920\nIn hand a month  ₹99,467  ₹87,473\nOld regime counts: 80C ₹78,000 from your PF.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 3,
+  "answer": "On a ₹18 lakh CTC: **the new regime is cheaper by ₹1,65,760 a year.**\nTax a year  ₹1,50,800  ₹3,16,560\nIn hand a month  ₹1,28,233  ₹1,14,420\nOld regime counts: 80C ₹1.08 lakh from your PF.\nThe old regime would need ₹5.31 lakh more in deductions to win.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 4,
+  "answer": "On a ₹25 lakh CTC: **income tax of ₹3,19,800 a year** in the new regime, the cheaper one.\nTax a year  ₹3,19,800  ₹5,21,850\nIn hand a month  ₹1,68,983  ₹1,52,146\nOld regime counts: 80C ₹1.5 lakh from your PF.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 5,
+  "answer": "On a ₹40 lakh CTC: **income tax of ₹7,87,800 a year** in the new regime, the cheaper one.\nTax a year  ₹7,87,800  ₹9,89,850\nIn hand a month  ₹2,47,483  ₹2,30,646\nOld regime counts: 80C ₹1.5 lakh from your PF.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 6,
+  "answer": "On a taxable income of ₹12,10,000, the tax is **₹10,400** in the new regime and ₹1,82,520 in the old, cess included.\nThat includes marginal relief: just over ₹12 lakh, the tax before cess cannot exceed the income above ₹12 lakh (₹10,000), so it is ₹10,000 plus cess, not ₹61,500.\nThis is the tax on income after every deduction (taxable income). If that figure is your salary, say “salary” or “CTC” instead and I will take off the standard deduction and PF.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 7,
+  "answer": "On a ₹12 lakh CTC: **income tax of ₹0 a year** in the new regime, the cheaper one.\nTax a year  ₹0  ₹1,40,590\nIn hand a month  ₹93,800  ₹82,084\nOld regime counts: 80C ₹72,000 from your PF.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 8,
+  "answer": "On a ₹7 lakh CTC: **income tax of ₹0 a year** in the new regime, the cheaper one.\nTax a year  ₹0  ₹34,960\nIn hand a month  ₹54,633  ₹51,720\nOld regime counts: 80C ₹42,000 from your PF.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 9,
+  "answer": "On a taxable income of ₹50,50,000, the tax is **₹11,75,200** in the new regime and ₹14,17,000 in the old, cess included.\nIt includes marginal relief on the surcharge: ₹74,500 off.\nThis is the tax on income after every deduction (taxable income). If that figure is your salary, say “salary” or “CTC” instead and I will take off the standard deduction and PF.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 10,
+  "answer": "On a taxable income of ₹55,00,000, the tax is **₹14,07,120** in the new regime and ₹16,73,100 in the old, cess included.\nThat includes a 10% surcharge of ₹1,23,000.\nThis is the tax on income after every deduction (taxable income). If that figure is your salary, say “salary” or “CTC” instead and I will take off the standard deduction and PF.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 11,
+  "answer": "**New regime (FY 2026-27), same for every age:**\nup to ₹4 lakh: **nil** · ₹4 lakh to ₹8 lakh: **5%** · ₹8 lakh to ₹12 lakh: **10%** · ₹12 lakh to ₹16 lakh: **15%** · ₹16 lakh to ₹20 lakh: **20%** · ₹20 lakh to ₹24 lakh: **25%** · above ₹24 lakh: **30%**\n**Old regime, below 60:**\nup to ₹2.5 lakh: **nil** · ₹2.5 lakh to ₹5 lakh: **5%** · ₹5 lakh to ₹10 lakh: **20%** · above ₹10 lakh: **30%**\nThen a 4% cess on the tax, and a surcharge on high incomes (new regime: 10% above ₹50 lakh, 15% above ₹1 crore, 25% above ₹2 crore).\nSalary also gets a standard deduction of ₹75,000 (new) or ₹50,000 (old), and in the new regime there is no tax up to ₹12 lakh of taxable income.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 12,
+  "answer": "On a taxable income of ₹52,00,000, the tax is **₹13,04,160** in the new regime and ₹15,70,140 in the old, cess included.\nThat includes a 10% surcharge of ₹1,14,000.\nThis is the tax on income after every deduction (taxable income). If that figure is your salary, say “salary” or “CTC” instead and I will take off the standard deduction and PF.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 13,
+  "answer": "On a taxable income of ₹1,01,00,000, the tax is **₹30,55,520** in the new regime and ₹33,21,500 in the old, cess included.\nIt includes marginal relief on the surcharge: ₹63,500 off.\nThis is the tax on income after every deduction (taxable income). If that figure is your salary, say “salary” or “CTC” instead and I will take off the standard deduction and PF.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 14,
+  "answer": "On a taxable income of ₹55,00,000, the tax is **₹14,07,120** in the new regime and ₹16,73,100 in the old, cess included.\nThat includes a 10% surcharge of ₹1,46,250.\nThis is the tax on income after every deduction (taxable income). If that figure is your salary, say “salary” or “CTC” instead and I will take off the standard deduction and PF.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 15,
+  "answer": "**HRA exemption: ₹1,80,000 a year**, in the old regime only; the new regime does not allow it.\nIt is the least of the three below, here rent less 10% of basic.\nHRA you receive  ₹3,00,000\n50% of Basic (Delhi)  ₹3,00,000\nRent less 10% of Basic  ₹1,80,000\nTell me your CTC and I will work out the tax it saves in the old regime, and whether that beats the new regime.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 16,
+  "answer": "**HRA exemption: ₹4,80,000 a year**, in the old regime only; the new regime does not allow it.\nIt is the least of the three below, here rent less 10% of basic.\nHRA you receive  ₹6,00,000\n50% of Basic (Mumbai)  ₹6,00,000\nRent less 10% of Basic  ₹4,80,000\nTell me your CTC and I will work out the tax it saves in the old regime, and whether that beats the new regime.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 17,
+  "answer": "**HRA exemption: ₹1,20,000 a year**, in the old regime only; the new regime does not allow it.\nIt is the least of the three below, here rent less 10% of basic.\nHRA you receive  ₹3,00,000\n40% of Basic  ₹2,40,000\nRent less 10% of Basic  ₹1,20,000\nTell me your CTC and I will work out the tax it saves in the old regime, and whether that beats the new regime.\nAssumed: a city outside Delhi, Mumbai, Kolkata and Chennai (40% of Basic). Change any in Your numbers below.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 18,
+  "answer": "**HRA exemption: ₹2,10,000 a year**, in the old regime only; the new regime does not allow it.\nIt is the least of the three below, here rent less 10% of basic.\nHRA you receive  ₹4,50,000\n50% of Basic (Mumbai)  ₹4,50,000\nRent less 10% of Basic  ₹2,10,000\n**In tax:** on a ₹18 lakh CTC it cuts the old regime's tax by ₹65,520, to ₹2,51,040. The new regime is ₹1,50,800, so the **new regime is still cheaper by ₹1,00,240** a year, HRA included.\nAssumed: Basic as half the ₹18 lakh CTC; HRA received as half of Basic. Change any in Your numbers below.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 19,
+  "answer": "**No, not in the new regime.** HRA counts only in the old regime: exempt up to the least of the HRA you get, 50% of Basic (40% outside the metros), and rent minus 10% of Basic.\nIn the new regime only a few things still lower the tax: corporate NPS, the standard deduction, bills reimbursed, an employer-leased car. Ask “how to save tax in the new regime?” for those, or tell me your CTC and what you claim to compare the two regimes.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 20,
+  "answer": "On a ₹25 lakh CTC with the let-out house (rent ₹25,000 a month): **the new regime is cheaper by ₹1,39,650 a year.**\nTax a year  ₹3,19,800  ₹4,59,450\nThe ₹6 lakh interest saves  ₹65,520  ₹1,27,920\nIn hand a month  ₹1,68,983  ₹1,57,346\nOld regime counts: 80C ₹1.5 lakh from your PF · house loss ₹2 lakh (₹1.9 lakh more carried forward). New regime: ₹3.9 lakh of the house's loss is lost.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 21,
+  "answer": "**Yes, but it rarely helps a salary in the new regime.** Interest on a let-out house's loan is deductible in both regimes, with no cap, but in the new regime it can only bring that house's rental income down to nil: the loss cannot be set off against your salary, and it cannot be carried forward. In the old regime up to ₹2,00,000 of the loss comes off your other income each year.\nIn the new regime only a few things still lower the tax: corporate NPS, the standard deduction, bills reimbursed, an employer-leased car. Ask “how to save tax in the new regime?” for those, or tell me your CTC and what you claim to compare the two regimes.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 22,
+  "answer": "**No, not in the new regime.** Home-loan interest on the house you live in counts only in the old regime: up to ₹2,00,000.\nIn the new regime only a few things still lower the tax: corporate NPS, the standard deduction, bills reimbursed, an employer-leased car. Ask “how to save tax in the new regime?” for those, or tell me your CTC and what you claim to compare the two regimes.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 23,
+  "answer": "**Yes, but it rarely helps a salary in the new regime.** Interest on a let-out house's loan is deductible in both regimes, with no cap, but in the new regime it can only bring that house's rental income down to nil: the loss cannot be set off against your salary, and it cannot be carried forward. In the old regime up to ₹2,00,000 of the loss comes off your other income each year.\nIn the new regime only a few things still lower the tax: corporate NPS, the standard deduction, bills reimbursed, an employer-leased car. Ask “how to save tax in the new regime?” for those, or tell me your CTC and what you claim to compare the two regimes.",
+  "via": "rules",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 24,
+  "answer": "**Held over a year (long term): ₹22,750 tax** on ₹3,00,000, 12.5% on the gain above ₹1,25,000 a year, plus 4% cess.\nIf this is your only income, it is ₹0: a resident can set the unused basic exemption (₹4 lakh in the new regime) against the gain.\nThe rebate never reduces tax on these gains, and the rates are the same in both regimes. This is for listed shares and equity funds; property, gold and debt funds follow other rules.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 25,
+  "answer": "**Held a year or less (short term): the gain adds ₹41,600** to your tax in the new regime (total ₹5,17,400 on a ₹30 lakh salary with it, against ₹4,75,800 without).\nThe rebate never reduces tax on these gains, and the rates are the same in both regimes. This is for listed shares and equity funds; property, gold and debt funds follow other rules.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 26,
+  "answer": "**Held a year or less (short term): the gain adds ₹20,800** to your tax in the new regime (total ₹20,800 on a ₹10 lakh salary with it, against ₹0 without).\nThe rebate never reduces tax on these gains, and the rates are the same in both regimes. This is for listed shares and equity funds; property, gold and debt funds follow other rules.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 27,
+  "answer": "**Held over a year (long term): ₹0 tax** on ₹1,20,000, 12.5% on the gain above ₹1,25,000 a year, plus 4% cess.\nThe rebate never reduces tax on these gains, and the rates are the same in both regimes. This is for listed shares and equity funds; property, gold and debt funds follow other rules.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 28,
+  "answer": "**Crypto gains are taxed at a flat 30% plus cess, whatever your slab and however long you held it.** No deduction except the cost of buying it.\n**A loss on one coin cannot be set off against a gain on another**, or against any other income, and it cannot be carried forward. So ₹5 lakh gained on one and ₹3 lakh lost on another is taxed on the full ₹5 lakh: ₹1,56,000.\nThe rebate does not cover it, in either regime.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 29,
+  "answer": "That is a question for the capital gains calculator: the tax when you sell shares, funds or property.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 30,
+  "answer": "That is a question for the capital gains calculator: the tax when you sell shares, funds or property.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 31,
+  "answer": "**Receipts of ₹60 lakh are above the ₹50 lakh limit** for the presumptive scheme (₹75 lakh if cash is at most 5% of receipts), so tax is on actual profit from your books, and an audit may apply. Tell me your expenses and I will work it out.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 32,
+  "answer": "**Under the presumptive scheme, profit is taken as 6% of turnover received digitally and 8% of the rest** (taking it all as received digitally). On ₹2,50,00,000 the tax is **₹1,09,200** in the new regime and ₹2,73,000 in the old, cess included.\nThe scheme is for resident individuals, HUFs and firms other than LLPs, and not for commission, brokerage or agency business.\nWith business income you may leave the new regime only once, and come back only once.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 33,
+  "answer": "**Receipts of ₹80 lakh are above the ₹75 lakh limit** for the presumptive scheme, so tax is on actual profit from your books, and an audit may apply. Tell me your expenses and I will work it out.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 34,
+  "answer": "**Only listed professions can use the 50%-of-receipts scheme**: legal, medical, engineering, architecture, accountancy, technical consultancy, interior decoration, IT, company secretary, and others the Board notifies. If your work is one of them, this is the figure.\n**Under the presumptive scheme, half of ₹8,00,000 is taken as income**: ₹4,00,000. The tax is **₹0** in the new regime and ₹0 in the old, cess included.\nThe scheme is for residents, as an individual or a firm that is not an LLP, in a listed profession; no expenses are claimed on top, and you may declare a higher real profit.\nWith business income you may leave the new regime only once, and come back only once.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 35,
+  "answer": "**44ADA is now section 58 (Table item 3) of the Income-tax Act, 2025**: presumptive income: listed professions (50% of receipts) (checked against the Act).\nThe Income-tax Act, 2025 applies from 1 April 2026 (FY 2026-27). The rules carried over with new numbers; deductions such as 80C and HRA still count, in the old regime only, as before. Most people will keep calling them by the old numbers, and so does this site, with the new one alongside.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 36,
+  "answer": "**Gratuity: ₹4,32,692.** ₹75,000 ÷ 26 × 15 = ₹43,269 for each year, × 10 years.\n**All of it is tax-free**, in both regimes, if your employer is covered by the Payment of Gratuity Act: the exemption is the Act's formula amount, capped at ₹20 lakh.\nThis takes ₹75,000 as your last monthly Basic + DA: gratuity is worked on those two only, not HRA, special allowance or the CTC. If your employer is not covered by the Act, the tax-free part is the least of the gratuity, ₹20 lakh over your working life, and half a month's average salary for each completed year, so it can be lower.\n**Source:** Payment of Gratuity Act, 1972: s.4(1), s.4(2), 4(3); Income-tax Act, 2025: s.19(1) Table item 5, 6; s.19(2), s.202(2)(a); Code on Social Security, 2020: s.53(1), 53(2).\n**Source:** Madras High Court, *G. Srinivasan v. Union of India*, W.P. No. 33725 of 2019 (01.12.2020), para 3. It binds courts in Tamil Nadu and Puducherry; elsewhere it is persuasive.\n_Sources read at the official site on 07.12.2026. General information about the law, not legal advice. For a dispute, speak to a lawyer._",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 37,
+  "answer": "**Gratuity: ₹5,19,231.** ₹1,00,000 ÷ 26 × 15 = ₹57,692 for each year, × 9 years (8 years 7 months: the part year over six months counts as a full year).\n**All of it is tax-free**, in both regimes, if your employer is covered by the Payment of Gratuity Act: the exemption is the Act's formula amount, capped at ₹20 lakh.\nThis takes ₹1,00,000 as your last monthly Basic + DA: gratuity is worked on those two only, not HRA, special allowance or the CTC. If your employer is not covered by the Act, the tax-free part is the least of the gratuity, ₹20 lakh over your working life, and half a month's average salary for each completed year, so it can be lower.\n**Source:** Payment of Gratuity Act, 1972: s.4(1), s.4(2), 4(3); Income-tax Act, 2025: s.19(1) Table item 5, 6; s.19(2), s.202(2)(a); Code on Social Security, 2020: s.53(1), 53(2).\n**Source:** Madras High Court, *G. Srinivasan v. Union of India*, W.P. No. 33725 of 2019 (01.12.2020), para 3. It binds courts in Tamil Nadu and Puducherry; elsewhere it is persuasive.\n_Sources read at the official site on 07.12.2026. General information about the law, not legal advice. For a dispute, speak to a lawyer._",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 38,
+  "answer": "**Section 80CCD(2)**: Deduction for your EMPLOYER'S contribution to your NPS account. Available in BOTH regimes. Capped at 14% of Basic+DA in the new regime for every employer; 10% for private employers in the old regime. The single most valuable new-regime deduction.",
+  "via": "rules",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 39,
+  "answer": "**Held a year or less (short term): ₹12,480 tax** on ₹60,000, 20% of the gain, plus 4% cess.\nIf this is your only income, it is ₹0: a resident can set the unused basic exemption (₹4 lakh in the new regime) against the gain.\nThe rebate never reduces tax on these gains, and the rates are the same in both regimes. This is for listed shares and equity funds; property, gold and debt funds follow other rules.",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 40,
+  "answer": "**Standard Deduction**: A flat deduction from salary or pension requiring no proof or bills. Rs 75,000 in the new regime, Rs 50,000 in the old.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 41,
+  "answer": "**Income-tax return: 31 July** after the tax year ends, for most people, including salaried people. **31 October** if your accounts must be audited.\n**Advance tax**, if your tax for the year after TDS is ₹10,000 or more: **15 June** (15% of it), **15 September** (45%), **15 December** (75%) and **15 March** (all of it). Residents aged 60 or more with no business income do not pay advance tax.\nIf you hold any asset outside India (US shares, a foreign bank account), you must file a return every year, whatever your income.\n**Source:** Income-tax Act, 2025: s.263(1), s.408(1), s.404.\n_Sources read at the official site on 06.12.2026. General information about the law, not legal advice. For a dispute, speak to a lawyer._",
+  "via": "rules",
+  "ai": [
+   "not-needed"
+  ]
+ },
+ {
+  "id": 42,
+  "answer": "**No, not in the new regime.** HRA counts only in the old regime: exempt up to the least of the HRA you get, 50% of Basic (40% outside the metros), and rent minus 10% of Basic.\nIn the new regime only a few things still lower the tax: corporate NPS, the standard deduction, bills reimbursed, an employer-leased car. Ask “how to save tax in the new regime?” for those, or tell me your CTC and what you claim to compare the two regimes.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 43,
+  "answer": "**EMI about ₹43,391 a month** on a ₹50 lakh loan at 8.5% for 20 years.\nInterest over the loan: **₹54.14 lakh**, on top of the ₹50 lakh borrowed.\nRate, tenure and loan share are assumptions where not given; whether prices rise or fall is a forecast, not part of this.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 44,
+  "answer": "**EMI about ₹30,428 a month** on a ₹30 lakh loan at 9% for 15 years.\nInterest over the loan: **₹24.77 lakh**, on top of the ₹30 lakh borrowed.\nRate, tenure and loan share are assumptions where not given; whether prices rise or fall is a forecast, not part of this.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 45,
+  "answer": "**About ₹50.46 lakh** from ₹10,000 a month for 15 years at 12% a year: you put in ₹18 lakh, the rest is growth. That counts each instalment at the start of its month.\nThe return is an assumption, not a promise; equity returns swing a lot from year to year, and gains are taxed when you sell.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 46,
+  "answer": "**About ₹504.58 crore** from ₹1,00,00,000 a month for 15 years at 12% a year: you put in ₹180 crore, the rest is growth. That counts each instalment at the start of its month.\nThe return is an assumption, not a promise; equity returns swing a lot from year to year, and gains are taxed when you sell.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 47,
+  "answer": "**EMI about ₹43,391 a month** on a ₹50 lakh loan at 8.5% for 20 years.\nInterest over the loan: **₹54.14 lakh**, on top of the ₹50 lakh borrowed.\nRate, tenure and loan share are assumptions where not given; whether prices rise or fall is a forecast, not part of this.",
+  "via": "rules",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 48,
+  "answer": "On a ₹25 lakh CTC: **₹1,68,983 a month in hand** in the new regime.\nTax a year  ₹3,19,800  ₹5,21,850\nIn hand a month  ₹1,68,983  ₹1,52,146\nOld regime counts: 80C ₹1.5 lakh from your PF.",
+  "via": "model",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 49,
+  "answer": "For **₹1,50,000 a month** in hand, ask for a CTC of about **₹21.64 lakh** (₹21,64,000) in the new regime.\nIn the old regime you would need ₹24.61 lakh.\nThat assumes Basic at 50% of the CTC, employer PF on top, no bonus.",
+  "via": "rules",
+  "ai": [
+   "ok"
+  ]
+ },
+ {
+  "id": 50,
+  "answer": "On a ₹30 lakh CTC: **the new regime is cheaper by ₹2,02,050 a year.**\nTax a year  ₹4,75,800  ₹6,77,850\nIn hand a month  ₹1,95,150  ₹1,78,313\nOld regime counts: 80C ₹1.5 lakh from your PF.\nThe old regime would need ₹6.48 lakh more in deductions to win.",
+  "via": "model",
+  "ai": [
+   "groq:429"
+  ]
+ }
+]
