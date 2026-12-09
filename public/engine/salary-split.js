@@ -45,7 +45,7 @@ export function salaryBreakdown(p, rates) {
     employer: { npsContribution: employerNps, isGovernment: false, totalRetirementContribution: employerPf + employerNps },
     deductions: { includeEpf: true, epfEmployee: employeePf, s80c: +p.other80c || 0, nps1b: +p.nps1b || 0, healthSelf: +p.healthSelf || 0 },
     // not asked on this page; carried from the profile so the regime chosen here matches the tax page
-    houseProperty: { selfOccupiedInterest: Math.max(0, +p.homeLoanInterest || 0), letOut: { rent: 0, municipalTax: 0, interest: 0 } },
+    houseProperty: { selfOccupiedInterest: Math.max(0, +p.homeLoanInterest || 0), letOut: { rent: Math.max(0, +p.letOutRent || 0), municipalTax: 0, interest: Math.max(0, +p.letOutInterest || 0) } },
   };
   const cmp = compareRegimes(inputs, rates);
   const regime = p.regime === 'old' || p.regime === 'new' ? p.regime : (cmp.better === 'old' ? 'old' : 'new');

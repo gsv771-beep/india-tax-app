@@ -2,7 +2,8 @@
  * The one-number answer: a CTC in, the monthly in-hand pay and old-vs-new regime out, plus how far the
  * old regime is from winning and what the deductions a person actually has do to that.
  *
- *   quickAnswer({ ctc, basicPct, city, rentMonthly, homeLoanInterest, other80c, healthSelf, nps1b, variable, payoutPct }, rates)
+ *   quickAnswer({ ctc, basicPct, city, rentMonthly, homeLoanInterest, other80c, healthSelf, nps1b, variable, payoutPct, letOutRent, letOutInterest }, rates)
+ *     letOutRent, letOutInterest: a let-out house's rent and home-loan interest, a year each
  *     variable: the target bonus inside the CTC (from the payslip or tax form); payoutPct: what is actually
  *     paid, % of it; employerNpsPct: corporate NPS through payroll, % of Basic, carved out of the CTC
  *     (80CCD(2), deductible in both regimes); pfInCtc: the offer letter counts employer PF (12% of Basic)
@@ -42,7 +43,7 @@ export function quickAnswer(q, rates) {
     conveyance: 0, variable: num(q.variable), variablePayoutPct: q.payoutPct == null ? 100 : q.payoutPct, variableMonthly: 'yearly', variableInCtc: q.onTop ? 'top' : 'ctc', includeEmployerPf: !!q.pfInCtc, includeGratuity: !!q.gratuityInCtc, employerNpsPct: Math.min(30, num(q.employerNpsPct)),
     professionalTax: q.professionalTax != null ? num(q.professionalTax) : QUICK_DEFAULTS.professionalTax,
     city: q.city || QUICK_DEFAULTS.city, rentPaid: 12 * num(q.rentMonthly),
-    other80c: num(q.other80c), nps1b: num(q.nps1b), healthSelf: num(q.healthSelf), homeLoanInterest: num(q.homeLoanInterest), ageBand: q.ageBand || 'below_60', regime: 'best',
+    other80c: num(q.other80c), nps1b: num(q.nps1b), healthSelf: num(q.healthSelf), homeLoanInterest: num(q.homeLoanInterest), letOutRent: num(q.letOutRent), letOutInterest: num(q.letOutInterest), ageBand: q.ageBand || 'below_60', regime: 'best',
   };
   const pay = salaryBreakdown(store, rates);
   if (pay.error) return { error: pay.error };

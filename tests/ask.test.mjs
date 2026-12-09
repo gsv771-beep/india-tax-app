@@ -68,11 +68,11 @@ for (const { q, expect } of QUESTIONS) {
   ok('surcharge at 40L: "No surcharge."', /^\*\*No surcharge\.\*\*/.test(t));
   t = ans('would I get marginal relief on 30 lakh');
   ok('relief at 30L: no surcharge, so no relief needed', /^\*\*No, and you do not need it\.\*\*/.test(t), t.split('\n')[0]);
-  ok('tax question opens with the tax', /^On a ₹40 lakh CTC, income tax is \*\*₹7,87,800 a year\*\*/.test(ans('tax on 40 lakh')));
-  ok('regime question opens with the regime', /^On a ₹22 lakh CTC, the \*\*new regime is cheaper/.test(ans('Old or new regime for 22 lakh?')));
+  ok('tax question opens with the tax', /^On a ₹40 lakh CTC: \*\*income tax of ₹7,87,800 a year\*\*/.test(ans('tax on 40 lakh')));
+  ok('regime question opens with the regime', /^On a ₹22 lakh CTC: \*\*the new regime is cheaper by ₹1,93,370/.test(ans('Old or new regime for 22 lakh?')));
   ok('hike question opens with the hike', /^A 15% hike on ₹18 lakh/.test(ans('I make 18 lakh, what does a 15% hike mean in hand?')));
   ok('"any options left" opens with the options', /^On a ₹53 lakh CTC, what still lowers the tax/.test(ans('Bonus pushed my salary to ₹53L — hit by the 10% surcharge under the New Regime. Any options left?')));
-  ok('take-home is said once, at the end, when not the question', (ans('tax on 40 lakh').match(/take home/g) || []).length === 1 && /You take home about/.test(ans('tax on 40 lakh').split('\n').pop()));
+  ok('short form: one line of text that answers, the take-home in the table', ans('tax on 40 lakh').split('\n').length === 1 && /In hand a month/.test(answerFor(readQuestion('tax on 40 lakh', glossary), { rates, glossary }).table.rows.at(-1)[0]));
 }
 {
   const a = ask('I want 2 lakh per month in hand, what CTC should I ask for?');
@@ -184,7 +184,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('context: a figure out of range is dropped', cleanContext({ ctc: 1e13 }) === null && cleanContext({ ctc: 'abc' }) === null && cleanContext({ ctc: 2500000, employer_nps_pct: 90 }).employer_nps_pct === undefined);
   const a = answerFor(f('what if employer gives 14% NPS?'), { rates, glossary });
   ok('follow-up answer: says it is the same salary and what NPS saves', /^Still on a ₹25 lakh CTC with corporate NPS at 14% of Basic/.test(a.text) && /takes ₹[\d,]+ a year off the tax/.test(a.text), a.text.slice(0, 160));
-  ok('follow-up answer: rent named', /with ₹30,000 a month rent/.test(answerFor(f('and if I pay 30k rent?'), { rates, glossary }).text));
+  ok('follow-up answer: rent named', /with ₹30,000 rent a month/.test(answerFor(f('and if I pay 30k rent?'), { rates, glossary }).text));
 }
 
 // /api/ask: context and limits
@@ -415,13 +415,13 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok(`held-out set 2: at least 28/${FRESH2.length} (first run ${FIRST_RUN.score})`, got >= 28, `${got}/${FRESH2.length}`);
 
   const all = { rates, glossary, deductions, capgains, rules: rulesData, loanPolicy, car: carCharges, idle: idleMoney };
-  const A = (q) => answerFor(readQuestion(q, glossary), all).text;
+  const A = (q) => { const x = answerFor(readQuestion(q, glossary), all); return [x.text, ...(x.notes || [])].join('\n'); };
   const has = (q, re) => { const t = A(q); ok(`answer: ${q} -> ${re}`, re.test(t), t.split('\n')[0].slice(0, 160)); };
   // the reviewers' benchmarks, each worked out independently by them, and by hand here
-  has('My gross salary is ₹12.75 lakh. Do I pay tax?', /income tax is \*\*₹0 a year\*\* in the new regime/);
-  has('My gross salary is ₹12.80 lakh. Calculate my tax.', /\*\*₹5,200 a year\*\* in the new regime/);
-  has('My gross salary is 15 lakh, what is my tax?', /\*\*₹97,500 a year\*\* in the new regime/);
-  has('My gross salary is 18 lakh, what is my tax?', /\*\*₹1,50,800 a year\*\* in the new regime/);
+  has('My gross salary is ₹12.75 lakh. Do I pay tax?', /income tax of ₹0 a year\*\* in the new regime/);
+  has('My gross salary is ₹12.80 lakh. Calculate my tax.', /income tax of ₹5,200 a year\*\* in the new regime/);
+  has('My gross salary is 15 lakh, what is my tax?', /income tax of ₹97,500 a year\*\* in the new regime/);
+  has('My gross salary is 18 lakh, what is my tax?', /income tax of ₹1,50,800 a year\*\* in the new regime/);
   has('I made ₹2 lakh long-term profit from shares. Calculate tax.', /₹9,750 tax\*\* on ₹2,00,000/);
   has('I made ₹5 lakh short-term profit from shares.', /₹1,04,000 tax\*\* on ₹5,00,000/);
   has('EMI on 50 lakh home loan at 8% for 20 years', /EMI about ₹41,822 a month/);
@@ -450,7 +450,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   has('How much should I invest to accumulate ₹5 crore in 15 years?', /a month\*\* for 15 years reaches ₹5 crore/);
   // say what was read and what was assumed
   has('I earn ₹1.5 lakh per month. What is my tax?', /^On ₹1\.5 lakh a month \(₹18 lakh a year\)/);
-  has('My gross salary is 15 lakh, what is my tax?', /the old regime counting only your PF as 80C/);
+  has('My gross salary is 15 lakh, what is my tax?', /Old regime counts: 80C ₹90,000 from your PF\./);
   has('sip 5000 per month for 20 years', /start of its month/);
   // the 2025 Act's numbers, and the site's HRA cities
   has('Under the Income-tax Act, 2025 what happened to Section 80C?', /80C is now section 123/);
@@ -662,7 +662,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
     let ctx = null; const out = [];
     for (const q of qs) {
       const i = followUp(readQuestion(q, glossary), q, ctx);
-      out.push(answerFor(i, all).text.split('\n').slice(0, 2).join(' '));
+      { const x = answerFor(i, all); out.push([x.text, ...(x.notes || []), ...((x.table && x.table.rows) || []).map((r) => r.join(' '))].join(' ')); }
       if (i.intent === 'salary' && i.ctc) ctx = { ...(ctx || {}), ctc: i.ctc };
       if (['tool', 'gains', 'taxable', 'business', 'houseprop'].includes(i.intent)) { const { follow, ...rest } = i; ctx = { ...(ctx || {}), last: rest }; }
       else if (i.intent === 'salary' && ctx) delete ctx.last;
@@ -670,9 +670,9 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
     return out;
   };
   let a = chat(['25 LPA, how much in hand?', 'So if I pay 6 lakh as interest for let out home what will be my tax liabilities', 'and rent is 25k a month', 'what if interest is 3 lakh']);
-  ok('let-out: ₹6 lakh interest on ₹25 lakh salary: old saves ₹62,400 (₹2 lakh set off, ₹4 lakh carried), new nothing', /cuts your tax by ₹62,400/.test(a[1]) && /the other ₹4,00,000 is carried forward/.test(a[1]) && /New regime: it cuts nothing/.test(a[1]), a[1]);
-  ok('let-out: with ₹25,000 a month rent, the new regime saves only the tax on the rent (₹65,520)', /₹1,90,000 is carried forward/.test(a[2]) && /it cuts ₹65,520, only by wiping out the tax on the rent/.test(a[2]), a[2]);
-  ok('let-out: then a new interest figure keeps the rent and the salary', /the ₹3 lakh interest cuts your tax by ₹93,600/.test(a[3]), a[3]);
+  ok('let-out: ₹6 lakh interest on ₹25 lakh salary: old saves ₹62,400 (₹2 lakh set off, ₹4 lakh carried), new nothing', /interest saves — ₹62,400/.test(a[1]) && /₹4 lakh more carried forward/.test(a[1]) && /New regime: ₹6 lakh of the house's loss is lost/.test(a[1]), a[1]);
+  ok('let-out: with ₹25,000 a month rent, the new regime saves only the tax on the rent (₹65,520)', /₹1\.9 lakh more carried forward/.test(a[2]) && /interest saves ₹65,520 ₹1,27,920/.test(a[2]), a[2]);
+  ok('let-out: then a new interest figure keeps the rent and the salary', /₹3 lakh interest saves ₹65,520 ₹93,600/.test(a[3]), a[3]);
   a = chat(['So if I pay 6 lakh as interest for let out home what will be my tax liabilities']);
   ok('let-out: without a salary, the rules and a question back', /Tell me your salary/.test(answerFor(readQuestion('So if I pay 6 lakh as interest for let out home what will be my tax liabilities', glossary), all).text));
   a = chat(['25 LPA, how much in hand?', 'EMI on 50 lakh home loan for 20 years', 'and at 9%?', 'what about the old regime?']);
@@ -689,7 +689,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   let f = inputsFor(r, all).fields;
   ok('card: a salary shows the CTC said and the old-regime figures left to fill', f[0].path === 'ctc' && f[0].value === 2500000 && f[0].from === 'you' && f.some((x) => x.path === 'rent_monthly' && x.value == null) && f.some((x) => x.path === 'c80'));
   const r2 = applyInputs(r, { rent_monthly: 40000, c80: 150000, home_interest: 200000 }, all);
-  ok('card: filled figures change the answer, and the answer says what it counted', /₹40,000 a month rent, ₹1\.5 lakh of 80C and ₹2 lakh home-loan interest/.test(answerFor(r2, all).text) && /counting your PF as 80C, your other 80C, HRA on the rent and the home-loan interest/.test(answerFor({ ...r2, focus: 'tax' }, all).text));
+  ok('card: filled figures change the answer, and the answer says what it counted', /₹40,000 rent a month/.test(answerFor(r2, all).text) && /HRA ₹3\.55 lakh · 80C ₹1\.5 lakh \(PF fills it; your ₹1\.5 lakh adds nothing\) · home-loan interest ₹2 lakh/.test(answerFor({ ...r2, focus: 'tax' }, all).notes[0]));
   ok('card: the same figures from the question as from the card', answerFor(readQuestion('25 LPA, rent 40k a month, 1.5 lakh in PPF, home loan interest 2 lakh, which regime?', glossary), all).text.split('\n')[0] === answerFor({ ...r2, focus: 'regime' }, all).text.split('\n')[0]);
   r = readQuestion('Should I buy a house?', glossary);
   ok('card: a question without figures asks for them in the card', /fill in your numbers below/.test(answerFor(r, all).text) && inputsFor(r, all).fields.find((x) => x.path === 'figures.ratePct').from === 'assumed');
@@ -698,7 +698,7 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   r = readQuestion('So if I pay 6 lakh as interest for let out home what will be my tax liabilities', glossary);
   f = inputsFor(r, all).fields;
   ok('card: a let-out house asks for the salary and the rent a month', f.find((x) => x.path === 'salary').value == null && f.find((x) => x.path === 'rent').scale === 12);
-  ok('card: rent typed a month is counted a year', /₹65,520, only by wiping out the tax on the rent/.test(answerFor(applyInputs(r, { salary: 2500000, rent: 25000 }, all), all).text));
+  ok('card: rent typed a month is counted a year', answerFor(applyInputs(r, { salary: 2500000, rent: 25000 }, all), all).table.rows[1][1] === '₹65,520');
   const g = readQuestion('gratuity for 8 years', glossary);
   ok('card: gratuity with the years asks for the Basic', /^\*\*Gratuity: ₹6,23,077/.test(answerFor(applyInputs(g, { 'figures.basic': 135000 }, all), all).text));
   ok('card: a bad or negative figure is not applied', applyInputs({ intent: 'taxable', income: 1215000 }, { income: -5 }, all).income === undefined);
@@ -841,12 +841,12 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   // a figure the single-question reader takes as a CTC, named by its words as 80C, is 80C
   const { converse: conv } = await import('../tools/ask-converse.mjs');
   const c80 = conv(['10 LPA in hand?', 'add 80C of 1.5 lakh']);
-  ok('turn: "add 80C of 1.5 lakh" after 10 LPA keeps the CTC', /₹10 lakh CTC/.test(c80[1]) && /₹1\.5 lakh of 80C/.test(c80[1]), c80[1].slice(0, 120));
+  ok('turn: "add 80C of 1.5 lakh" after 10 LPA keeps the CTC', /₹10 lakh CTC/.test(c80[1]) && /your ₹1\.5 lakh/.test(c80[1]), c80[1].slice(0, 120));
   // found by probing before shipping: "how much HRA" with a salary known, and a bare "tax?"
   const hraQ = conv(['My CTC is 45 lakh and I pay 60k rent in Delhi', 'how much HRA']);
   ok('turn: "how much HRA" after a CTC, rent and city works it out', /HRA exemption: ₹4,95,000/.test(hraQ[1]));
   const taxQ = conv(['30 lpa', 'monthly in hand?', 'tax?']);
-  ok('turn: a bare "tax?" gives the tax', /income tax is \*\*₹4,75,800 a year\*\*/.test(taxQ[2]));
+  ok('turn: a bare "tax?" gives the tax', /income tax of ₹4,75,800 a year\*\*/.test(taxQ[2]));
   // a new visit: the figures kept, the subject not
   const back = turn('how much tax will I pay', { facts: t.facts, ask: null }, null, data);
   ok('turn: on a new visit the remembered CTC answers "how much tax"', back.ask === 'tax' && back.reading.ctc === 6500000);
@@ -864,6 +864,12 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   const AI = { run: async () => { called++; return { response: '{"intent":"other"}' }; } };
   r = await post({ q: 'and at 9%?', facts: r.facts, ask: r.ask }, { ASSETS, AI });
   ok('api: a follow-up is worked out on the sheet, without the AI', /₹44,986/.test(r.answer.text) && r.facts.rate === 9 && called === 0 && r.ai[0] === 'not-needed');
+  r = await post({ q: 'With CTC of 65 lakh and rent of 70k a month is old scheme better or new scheme' });
+  ok('api: the regime question in the short form', r.ask === 'regime' && /the new regime is cheaper by ₹45,510 a year/.test(r.answer.text) && r.answer.table.head[1] === 'New ✓');
+  r = await post({ q: 'and 50k 80C and 50k health insurance', facts: r.facts, ask: r.ask });
+  ok('api: a changed figure says what the answer was before', r.answer.was === 'new regime cheaper by ₹45,510 a year' && /cheaper by ₹36,930/.test(r.answer.text), JSON.stringify(r.answer.was));
+  r = await post({ q: 'So if rent is 80k and I have a let out house that requires 8 lakh interest then', facts: r.facts, ask: r.ask });
+  ok('api: "if rent is 80k" with a let-out house is the rent paid; the house is worked out with everything known', r.facts.rent_paid === 80000 && !r.facts.letout_rent && r.ask === 'letout' && /old regime is cheaper by ₹72,900/.test(r.answer.text) && /HRA ₹6\.35 lakh/.test(r.answer.notes[0]), r.answer.text);
   r = await post({ q: 'and at 9%?', facts: { loan: 'x', evil: 1 }, ask: '<b>' });
   ok('api: a junk sheet is cleaned, not trusted', !('evil' in r.facts) && r.facts.loan === undefined && !/<b>/.test(JSON.stringify(r)));
 }

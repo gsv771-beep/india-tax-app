@@ -82,7 +82,8 @@ export function readingToFacts(r) {
       break;
     case 'ctc_for_inhand': put(f, 'want_monthly', r.monthly); break;
     case 'hra': put(f, 'rent_paid', r.rent ? Math.round(r.rent / 12) : null); put(f, 'basic', r.basic); put(f, 'hra_received', r.hra_received); put(f, 'ctc', r.ctc); put(f, 'city', r.city); break;
-    case 'houseprop': put(f, 'letout_interest', r.interest); put(f, 'letout_rent', r.rent ? Math.round(r.rent / 12) : null); put(f, 'ctc', r.salary); break;
+    case 'houseprop': put(f, 'letout_interest', r.interest); put(f, 'letout_rent', r.rent ? Math.round(r.rent / 12) : null); put(f, 'ctc', r.salary);
+      put(f, 'rent_paid', r.rent_monthly); put(f, 'c80', r.c80); put(f, 'health', r.health); put(f, 'home_interest', r.home_interest); put(f, 'city', r.city); break;
     case 'gains': put(f, 'gain', r.gain); put(f, 'gain_term', r.term); put(f, 'ctc', r.salary); break;
     case 'taxable': put(f, 'taxable', r.income); break;
     case 'business': put(f, 'receipts', r.receipts); put(f, 'expenses', r.expenses); put(f, 'cash_pct', r.cashPct); put(f, 'ctc', r.salary); put(f, 'biz_kind', r.kind); put(f, 'profession', r.profession); break;
@@ -123,6 +124,7 @@ export function factsToReading(ask, F) {
     put(r, 'ctc', f.ctc); put(r, 'rent_monthly', f.rent_paid); put(r, 'c80', f.c80); put(r, 'health', f.health); put(r, 'home_interest', f.home_interest);
     put(r, 'employer_nps_pct', f.nps_pct); put(r, 'bonus', f.bonus); if (f.bonus) r.bonus_on_top = !!f.bonus_on_top; put(r, 'hike_pct', f.hike_pct);
     put(r, 'basic', f.basic); put(r, 'hra_received', f.hra_received); put(r, 'city', f.city);
+    put(r, 'letout_interest', f.letout_interest); if (f.letout_interest) put(r, 'letout_rent', f.letout_rent);
     if (f.monthly_said && f.ctc && Math.abs(f.monthly_said * 12 - f.ctc) < 2) { r.basis = 'monthly'; r.said = f.monthly_said; }
     return r;
   }
@@ -130,7 +132,11 @@ export function factsToReading(ask, F) {
   switch (ask) {
     case 'ctc_for': return { intent: 'ctc_for_inhand', monthly: f.want_monthly };
     case 'hra': return { intent: 'hra', rent: f.rent_paid ? f.rent_paid * 12 : null, basic: f.basic || null, hra_received: f.hra_received || null, ctc: f.ctc || null, city: f.city || null };
-    case 'letout': return { intent: 'houseprop', interest: f.letout_interest, rent: f.letout_rent ? f.letout_rent * 12 : null, salary: f.ctc || null };
+    case 'letout': {
+      const r = { intent: 'houseprop', interest: f.letout_interest, rent: f.letout_rent ? f.letout_rent * 12 : null, salary: f.ctc || null };
+      put(r, 'rent_monthly', f.rent_paid); put(r, 'c80', f.c80); put(r, 'health', f.health); put(r, 'home_interest', f.home_interest); put(r, 'city', f.city);
+      return r;
+    }
     case 'gains': return { intent: 'gains', gain: f.gain, term: f.gain_term || null, salary: f.ctc || null };
     case 'taxable': return { intent: 'taxable', income: f.taxable, regime: null };
     case 'business': return { intent: 'business', receipts: f.receipts, expenses: f.expenses ?? null, salary: f.ctc || null, kind: f.biz_kind || 'profession', profession: f.profession || 'unknown', cashPct: f.cash_pct ?? null };
@@ -321,8 +327,8 @@ export function turn(question, state, reading, data) {
   } else if (said) {
     if (said !== prevAsk && !sameDomain(said, prevAsk, r) && (follow || r.intent === 'salary') && fitsPrev()) ask = prevAsk;
     else if (r.intent === 'salary' && SALARY_ASKS.includes(prevAsk) && !words) ask = prevAsk;
-    // "how much HRA" said with a salary: HRA, worked out on it
-    else if (words === 'hra' && SALARY_ASKS.includes(said)) ask = 'hra';
+    // "how much HRA" said with a salary: HRA, worked out on it; "is old scheme better" with one: the regime
+    else if (words && SALARY_ASKS.includes(said) && (words === 'hra' || SALARY_ASKS.includes(words))) ask = words;
     else ask = said;
   } else if (prevAsk) {
     ask = onto(words);
@@ -339,6 +345,11 @@ export function turn(question, state, reading, data) {
   const own = said && (said === ask || sameDomain(said, ask, r));
   const fromWords = factsSaid(q, ask);
   const fromReading = own ? readingToFacts(r) : {};
+  // "if rent is 80k and I have a let-out house": with the rent you pay already known and nothing saying this rent
+  // is received, it is the rent you pay
+  if (r.intent === 'houseprop' && r.rent && facts.rent_paid && !/\b(get|gets|getting|receive|received|earn|earns|rental income|tenant|rent from|fetch|fetches|gives?)\b/.test(s)) {
+    delete fromReading.letout_rent; fromReading.rent_paid = Math.round(r.rent / 12);
+  }
   // a figure the reading took as one thing ("add 80C of 1.5 lakh" read as a ₹1.5 lakh CTC) that its own words
   // name as another is that other thing
   const moved = new Set();

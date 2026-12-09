@@ -89,7 +89,7 @@ export const CONVOS = [
     ['what if I take a 10 lakh car', { has: [/₹10 lakh/] }],
   ]],
   ['a let-out house, then its rent, then the regime', [
-    ['I pay 6 lakh home loan interest on a let-out flat and my salary is 30 lakh, tax?', { has: [/cuts your tax/] }],
+    ['I pay 6 lakh home loan interest on a let-out flat and my salary is 30 lakh, tax?', { has: [/interest saves/] }],
     ['rent I get is 25k a month', { has: [/₹65,520|wiping out/] }],
     ['so which regime should I choose?', { has: [/(old|new) regime/, /₹30 lakh/], not: [/₹10 lakh CTC: more than/] }],
   ]],
@@ -159,7 +159,7 @@ export const CONVOS = [
     ['my CTC is 18 lakh, take home?', { has: [/₹18 lakh CTC/], not: [/SIP/] }],
   ]],
   ['a let-out house, then a definition', [
-    ['Let-out house interest 3 lakh, salary 20 lakh', { has: [/cuts your tax/] }],
+    ['Let-out house interest 3 lakh, salary 20 lakh', { has: [/interest saves/] }],
     ['What is marginal relief?', { has: [/[Mm]arginal [Rr]elief/], not: [/house's loss/] }],
   ]],
 ];

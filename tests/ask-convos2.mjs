@@ -50,7 +50,7 @@ export const CONVOS2 = [
     ['I earn 1 lakh a month', { has: [/a month all in/] }],
   ]],
   ['a let-out house, then a different interest', [
-    ['let out property, home loan interest 4 lakh, salary 25 lakh', { has: [/cuts your tax/] }],
+    ['let out property, home loan interest 4 lakh, salary 25 lakh', { has: [/interest saves/] }],
     ['what if interest is 2.5 lakh', { has: [/₹2,50,000|₹2\.5 lakh/] }],
   ]],
   // ---------------------------------------------------------------- investments

@@ -1356,6 +1356,7 @@ html[data-mode="calc"] #ask-hero { display: none; }
 .ask-table tbody th { text-align: left; font-weight: 400; color: var(--muted); white-space: normal; padding-left: 0; }
 .ask-table tr.is-total td, .ask-table tr.is-total th { font-weight: 700; color: inherit; }
 .ask-note { font-size: .92rem; }
+.ask-was { margin: 0 0 6px; font-size: .8rem; color: var(--muted); }
 .ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .ask-action { font: inherit; font-size: .86rem; font-weight: 600; color: var(--accent-2); background: transparent; border: 1px solid var(--accent-2); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
 .ask-action:disabled { opacity: .5; cursor: default; }

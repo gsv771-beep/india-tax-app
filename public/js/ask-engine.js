@@ -14,6 +14,7 @@
  *   answerFor(intent, { rates, glossary }) -> { text, links, kind }
  */
 import { quickAnswer, ctcForInHand, LIMIT_80C } from './quick-engine.js';
+import { regimeTable, counted as countedLine, verdict, quickCity } from './ask-short.js';
 import { taxPicture, levers, NO_HELP } from './tax-levers.js';
 import { formatIndian } from './tax-engine.js';
 import { topicFor, answerTopic, deductionsAsked, ruleFor, TOPIC_IDS } from './ask-topics.js';
@@ -670,7 +671,8 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
   if (i.intent === 'salary') {
     if (!(i.ctc >= 100000)) return { kind: 'ask', text: 'What is your annual CTC? For example: “18 lakh CTC, how much in hand?”', links: [] };
     const q = { ctc: i.ctc, variable: i.bonus || 0, onTop: !!i.bonus_on_top, employerNpsPct: i.employer_nps_pct || 0, rentMonthly: i.rent_monthly || 0,
-      other80c: i.c80 || 0, healthSelf: i.health || 0, homeLoanInterest: i.home_interest || 0 };
+      other80c: i.c80 || 0, healthSelf: i.health || 0, homeLoanInterest: i.home_interest || 0,
+      letOutInterest: i.letout_interest || 0, letOutRent: (i.letout_rent || 0) * 12, ...(i.city ? { city: quickCity(i.city) } : {}) };
     const a = quickAnswer(q, rates);
     if (!a || a.error) return { kind: 'error', text: a && a.error ? a.error : 'I could not work that out. Try the calculator.', links: [link(`/?ctc=${i.ctc}`, 'Open the calculator')] };
     const r = a.better, o = r === 'new' ? 'old' : 'new';
@@ -686,6 +688,7 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
     const joined = extras.length > 1 ? `${extras.slice(0, -1).join(', ')} and ${extras[extras.length - 1]}` : extras[0];
     const said = i.basis === 'gross' ? `a ${words(i.ctc)} gross salary` : i.basis === 'monthly' && i.said ? `${words(i.said)} a month (${words(i.ctc)} a year)` : `a ${words(i.ctc)} CTC`;
     const intro = `${i.follow ? 'Still on' : 'On'} ${said}${joined ? ` with ${joined}` : ''}`;
+    const shortExtras = [i.rent_monthly ? `${inr(i.rent_monthly)} rent a month` : null, i.bonus ? `a ${words(i.bonus)} bonus ${i.bonus_on_top ? 'on top' : 'inside it'}` : null, i.employer_nps_pct ? `corporate NPS at ${i.employer_nps_pct}% of Basic` : null, i.letout_interest ? 'the let-out house' : null].filter(Boolean).join(' and ');
     // the old regime here counts only what the question gave: PF as 80C, and HRA when a rent was said
     const counted = ['your PF as 80C', i.c80 ? 'your other 80C' : null, i.rent_monthly ? 'HRA on the rent' : null, i.home_interest ? 'the home-loan interest' : null, i.health ? '80D' : null].filter(Boolean);
     const oldCounts = `the old regime counting ${counted.length > 1 ? `${counted.slice(0, -1).join(', ')} and ${counted[counted.length - 1]}` : 'only your PF as 80C'}`;
@@ -706,18 +709,17 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
     }
     const pctOf = (x) => `${Math.round(x * 100)}%`;
     let tableOut = null;   // the surcharge answer's line-by-line table, its notes and the old-regime button
-    if (f === 'inhand') {
-      lines.push(`${intro}, ${takeHome}.`); closing = null;
-      if (npsLine) lines.push(npsLine);
-      lines.push(`Income tax is ${inr(a.tax[r])} a year (${inr(a.tax[r] / 12)} a month); your PF is ${inr(a.pay.employeePf / 12)} a month. The ${o} regime would leave ${inr(a.monthly[o])} a month${o === 'old' ? ` (${oldCounts})` : ''}.`);
-    } else if (f === 'tax') {
-      lines.push(`${intro}, income tax is **${inr(a.tax.new)} a year** in the new regime and ${inr(a.tax.old)} in the old (${oldCounts}), cess included.`);
-      if (npsLine) lines.push(npsLine);
-      if (p.tax > 0) lines.push(`Each extra ₹1 lakh costs ${inr(p.next)} in tax (${p.nextPct.toFixed(2)}%); overall ${p.effectivePct.toFixed(1)}% of the salary goes in tax.`);
-    } else if (f === 'regime') {
-      lines.push(a.same ? `${intro}, both regimes cost the same.` : `${intro}, the **${r} regime is cheaper by ${inr(a.saves)} a year**.`);
-      if (npsLine) lines.push(npsLine);
-      if (r === 'new' && a.needed) lines.push(`The old regime would win only with more than ${inr(a.needed)} of old-regime deductions (HRA, 80C including your PF, home-loan interest, 80D, NPS).`);
+    if (f === 'inhand' || f === 'tax' || f === 'regime') {
+      // the short form: one line that answers, new and old side by side, and what the old regime counted
+      closing = null;
+      const lead = `${i.follow ? 'Still on' : 'On'} ${said}${shortExtras ? ` with ${shortExtras}` : ''}`;
+      if (f === 'inhand') lines.push(`${lead}: **${inr(a.monthly[r])} a month in hand** in the ${r} regime${a.bonus.paid > 0 ? ', before the bonus' : ''}.`);
+      else if (f === 'tax') lines.push(`${lead}: **income tax of ${inr(a.tax[r])} a year** in the ${r} regime${a.same ? '' : ', the cheaper one'}.`);
+      else lines.push(a.same ? `${lead}: **both regimes cost the same.**` : `${lead}: **the ${r} regime is cheaper by ${inr(a.saves)} a year.**`);
+      const notes = [countedLine(a, i)].filter(Boolean);
+      if (f === 'regime' && r === 'new' && a.needed && a.needed > a.claimed.total) notes.push(`The old regime would need ${words(a.needed - a.claimed.total)} more in deductions to win.`);
+      if (npsLine) notes.push(npsLine);
+      tableOut = { table: regimeTable(a), notes, key: f === 'inhand' ? `${inr(a.monthly[r])} a month in hand` : f === 'tax' ? `tax ${inr(a.tax[r])} a year` : verdict(a) };
     } else if (f === 'hike') {
       const pct = i.hike_pct || 10;
       const h = quickAnswer({ ...q, ctc: Math.round(i.ctc * (1 + pct / 100)) }, rates);
@@ -769,8 +771,9 @@ export function answerFor(intent, { rates, glossary, deductions, capgains, rules
       if (p.tax > 0) lines.push(`Tax now is ${inr(p.tax)} a year${p.surcharge > 0 ? `, including a ${inr(p.surcharge)} surcharge` : ''}; each extra ₹1 lakh costs ${inr(p.next)} (${p.nextPct.toFixed(2)}%).`);
     }
     if (closing) lines.push(closing.charAt(0).toUpperCase() + closing.slice(1));
-    // 80C said, but the PF already uses the limit: say so, rather than show a figure that did not move
-    if (i.c80 && a.claimed && a.room80c != null) {
+    // 80C said, but the PF already uses the limit: say so, rather than show a figure that did not move (the short
+    // form says it in its counted line)
+    if (i.c80 && a.claimed && a.room80c != null && !(tableOut && tableOut.key)) {
       if (a.room80c <= 0) lines.push(`Your PF (${inr(a.claimed.epf)} a year) already fills the ${words(LIMIT_80C)} 80C limit, so the ${words(i.c80)} of 80C lowers no tax.`);
       else if (i.c80 > a.room80c) lines.push(`Only ${inr(a.room80c)} of the 80C counts: your PF already uses ${inr(a.claimed.epf)} of the ${words(LIMIT_80C)} limit.`);
     }

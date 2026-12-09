@@ -17,6 +17,7 @@
  */
 import { emptyInputs, compareRegimes } from './tax-engine.js';
 import { quickAnswer } from './quick-engine.js';
+import { regimeTable, counted as countedLine, verdict, quickCity } from './ask-short.js';
 
 export const KINDS = ['refuse', 'scope', 'clarify', 'explain', 'taxable', 'gains', 'trading', 'business', 'houseprop', 'hra'];
 // the kinds the rules read for certain; a question they could only ask back about ('clarify') goes to the AI
@@ -130,7 +131,8 @@ export function readKind(question) {
     const rentFig = figFor(figs.filter((f) => f !== interest), RENT, [INT, SAL], 30);
     const sal = figFor(figs.filter((f) => f !== interest && f !== rentFig), SAL, [], 40);
     if (interest) {
-      const monthlyRent = rentFig && /^\s*(a|per|\/)?\s*(month|pm\b|p\.m\.)|^\s*monthly/.test(rentFig.after);
+      // a month's rent when said so, or when under ₹1 lakh with no year said ("rent is 80k")
+      const monthlyRent = rentFig && (/^\s*(a|per|\/)?\s*(month|pm\b|p\.m\.)|^\s*monthly/.test(rentFig.after) || (rentFig.value < 100000 && !/year|annual|p\.?a\.?\b/.test(rentFig.after.slice(0, 15))));
       return { intent: 'houseprop', interest: interest.value, rent: rentFig ? rentFig.value * (monthlyRent ? 12 : 1) : null, salary: sal ? sal.value : null };
     }
   }
@@ -316,16 +318,16 @@ export function answerKind(i, { rates } = {}) {
       `**New regime:** the interest can only bring this house's rent down to nil. A loss beyond that cannot be set off against your salary and cannot be carried forward: it is lost.`,
     ];
     if (!i.salary) return { kind: 'ask', text: [`On ${inr(i.interest)} of interest on a let-out house:`, ...rule, `Tell me your salary (and the rent, if any), for example “salary 25 lakh, rent 30k a month”, and I will work out the tax in both regimes.`].join('\n'), links: [link('/', 'Work it through in the detailed calculator')] };
-    const run = (interest) => engine(rates, (x) => { x.salary.gross = i.salary; x.houseProperty.letOut.rent = rent; x.houseProperty.letOut.interest = interest; });
-    const w = run(i.interest), wo = run(0);
-    const saveOld = wo.old.tax.total - w.old.tax.total, saveNew = wo.new.tax.total - w.new.tax.total;
-    const setOff = w.old.income.hpLossSetOff || 0, carried = w.old.income.hpLossCarried || 0, lost = w.new.income.hpLossExtinguished || 0;
-    lines.push(`**Old regime: the ${words(i.interest)} interest cuts your tax by ${inr(saveOld)} a year.**${setOff ? ` ${inr(setOff)} of the house's loss comes off your salary${carried ? `; the other ${inr(carried)} is carried forward for up to 8 years` : ''}.` : ''}`);
-    lines.push(`**New regime: it cuts ${saveNew > 0 ? `${inr(saveNew)}, only by wiping out the tax on the rent` : 'nothing'}.**${lost ? ` The loss of ${inr(lost)} beyond the rent cannot touch your salary and is not carried forward.` : ''}`);
-    const better = w.new.tax.total <= w.old.tax.total ? 'new' : 'old';
-    lines.push(`With the house, tax is **${inr(w.new.tax.total)}** in the new regime and **${inr(w.old.tax.total)}** in the old, so the **${better} regime is cheaper** by ${inr(Math.abs(w.new.tax.total - w.old.tax.total))}, on a ${words(i.salary)} salary${rent ? ` and ${inr(rent)} a year of rent` : ''}.`);
-    lines.push(`${rent ? 'The rent is counted after its 30% standard deduction' : 'No rent was given, so it is taken as nil; tell me the rent and I will include it'}. The salary is taken as gross, with no other deductions; the old regime may save more with 80C, HRA and the rest.`);
-    return { kind: 'calc', text: lines.join('\n'), links: [link('/', 'Work it through in the detailed calculator')] };
+    // worked out on the whole salary (the CTC split as in every salary answer) with everything else known: the rent
+    // you pay, 80C, health insurance; with the interest and without it, so its effect in each regime shows
+    const base = { ctc: i.salary, rentMonthly: i.rent_monthly || 0, other80c: i.c80 || 0, healthSelf: i.health || 0, homeLoanInterest: i.home_interest || 0, city: quickCity(i.city), letOutRent: rent };
+    const w = quickAnswer({ ...base, letOutInterest: i.interest }, rates), wo = quickAnswer({ ...base, letOutInterest: 0 }, rates);
+    if (!w || w.error || !wo || wo.error) return { kind: 'error', text: (w && w.error) || 'I could not work that out. Try the detailed calculator.', links: [link('/', 'Work it through in the detailed calculator')] };
+    const cut = (x) => wo.tax[x] - w.tax[x];
+    lines.push(`${i.follow ? 'Still on' : 'On'} a ${words(i.salary)} CTC${i.rent_monthly ? `, paying ${inr(i.rent_monthly)} rent a month,` : ''} with the let-out house${rent ? ` (rent ${inr(rent / 12)} a month)` : ''}: **the ${w.better} regime is cheaper by ${inr(w.saves)} a year.**`);
+    const notes = [countedLine(w, { ...i, letout_interest: i.interest })];
+    if (!rent) notes.push('No rent from the house was given, so it is taken as nil.');
+    return { kind: 'calc', text: lines.join('\n'), table: regimeTable(w, [[`The ${words(i.interest)} interest saves`, cut('new') > 0 ? inr(cut('new')) : '—', cut('old') > 0 ? inr(cut('old')) : '—']]), notes: notes.filter(Boolean), key: verdict(w), links: [link('/', 'Work it through in the detailed calculator')] };
   }
 
   if (i.intent === 'business') {
