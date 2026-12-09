@@ -70,7 +70,9 @@ export function renderAnswer(answer) {
   const text = String((answer && answer.text) || '');
   const links = ((answer && answer.links) || []).filter((l) => sameSite(l.href) || (l.external && official(l.href)));
   const actions = ((answer && answer.actions) || []).filter((x) => x && x.label && x.reading);
+  const was = answer && typeof answer.was === 'string' ? answer.was : null;
   return [
+    was ? el('p', { class: 'ask-was' }, was === 'same' ? 'No change from the last answer.' : `Before: ${was}.`) : null,
     ...text.split('\n').filter(Boolean).map((s) => el('p', {}, line(s))),
     answerTable(answer && answer.table),
     ...((answer && answer.notes) || []).map((s) => el('p', { class: 'ask-note' }, line(String(s)))),
@@ -190,6 +192,8 @@ export function initAsk() {
    */
   /** One answer in the thread: the text, "Your numbers" when it worked something out, and "Not right?". */
   function botReply(body, reading, spec, q) {
+    // one card at a time: the newest answer's; an older one would only be figures already answered
+    if (spec) for (const old of thread.querySelectorAll('.ask-nums')) old.remove();
     const reply = el('div', { class: 'ask-msg ask-bot' });
     reply.append(el('div', { class: 'ask-body' }, [].concat(body)));
     if (reading && spec) reply.append(numbersCard(spec, reading, q));
@@ -215,7 +219,10 @@ export function initAsk() {
         el('label', { for: id }, [f.label, f.hint ? el('small', {}, f.hint) : null]), el('div', { class: 'ask-num-ctl' }, [ctl, tag]),
       ]);
     };
-    for (const f of spec.fields) (f.more ? moreRows : rows).push(fieldEl(f));
+    // the figures the answer used first; the empty ones (add one to see what it changes) under More
+    // (a card with nothing filled yet shows every field: those are what to fill in)
+    const anyFilled = spec.fields.some((f) => f.value != null);
+    for (const f of spec.fields) (f.more || (anyFilled && f.value == null) ? moreRows : rows).push(fieldEl(f));
     const status = el('span', { class: 'ask-num-status muted small', 'aria-live': 'polite' });
     const go = el('button', { type: 'button', class: 'ask-num-go', onclick: () => recalc() }, 'Recalculate');
     const moreBox = moreRows.length ? el('div', { class: 'ask-num-more', hidden: true }, moreRows) : null;
@@ -257,6 +264,8 @@ export function initAsk() {
           .map((f) => `${f.label.replace(/\s*\(.*?\)/g, '').replace(/,.*$/, '')}: ${values[f.path] === '' ? 'removed' : f.kind === 'amount' ? '₹' + Math.round(values[f.path]).toLocaleString('en-IN') : f.kind === 'pct' ? values[f.path] + '%' : f.kind === 'choice' ? (f.options.find(([v]) => v === values[f.path]) || [, values[f.path]])[1] : values[f.path]}`);
         const mine = el('div', { class: 'ask-msg ask-me ask-change' }, changed.length ? `Changed: ${changed.join('; ')}` : 'Recalculated');
         const a = lib.engine.answerFor(next, lib.data);
+        const before = lib.engine.answerFor(current, lib.data);
+        if (a.key && before && before.key) a.was = before.key === a.key ? 'same' : before.key;
         const reply = botReply(renderAnswer(a), next, lib.inputs.inputsFor(next, lib.data), `${q} (${mine.textContent})`);
         thread.append(mine, reply);
         remember(lib.facts.mergeReading(facts, current, next), lib.facts.askOf(next) || subject);

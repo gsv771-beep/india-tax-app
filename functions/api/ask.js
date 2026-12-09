@@ -29,7 +29,7 @@
  */
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { readQuestion, extractionMessages, modelInput, replyText, fromModel, answerFor, followUp, cleanContext, pickExamples } from '../../public/js/ask-engine.js';
-import { turn, cleanFacts, cleanAsk } from '../../public/js/ask-facts.js';
+import { turn, cleanFacts, cleanAsk, factsToReading } from '../../public/js/ask-facts.js';
 import { figuresIn } from '../../public/js/ask-calc.js';
 import { FIRM_KINDS } from '../../public/js/ask-kinds.js';
 import { inputsFor } from '../../public/js/ask-inputs.js';
@@ -188,6 +188,12 @@ export async function onRequestPost({ request, env }) {
   if (sheet) { after = turn(q, state, intent, d); intent = after.reading; } else intent = followUp(intent, q, context);
 
   const answer = answerFor(intent, d);
+  // the same question with a figure changed: what the answer was before, so the change is the first thing read
+  if (after && state.ask && after.ask === state.ask && answer.key && JSON.stringify(state.facts) !== JSON.stringify(after.facts)) {
+    const before = factsToReading(state.ask, state.facts);
+    const was = before ? answerFor(before, d) : null;
+    if (was && was.key) answer.was = was.key === answer.key ? 'same' : was.key;
+  }
   const groqLeft = quota.size ? Object.fromEntries([...quota].map(([m, v]) => [m, v])) : undefined;
   return json({ answer, intent, inputs: inputsFor(intent, d), ...(after ? { facts: after.facts, ask: after.ask } : {}), via, model: via === 'model' ? model : null, quota: groqLeft, ai: !tried.length ? ['off'] : rulesDecide ? ['not-needed'] : !aiAllowed ? ['capped'] : aiNote.length ? aiNote : ['ok'] });
 }
