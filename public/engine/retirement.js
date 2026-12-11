@@ -5,7 +5,9 @@
  * assumptions you can see.
  *
  * retirement({ age, retireAt, planUntil, monthlyExpenses, expensesAfterPct, saved, monthlyInvesting,
- *              stepUpPct, inflationPct, growBeforePct, growAfterPct })
+ *              stepUpPct, inflationPct, growBeforePct, growAfterPct, growAfterSeq })
+ *   growAfterSeq (optional): the return in each year after retiring, in %, repeated if shorter than the plan;
+ *   used instead of growAfterPct for the drawdown, to show what the order of good and bad years does
  *   -> { lastsUntil, shortfallAt, corpusAtRetirement, corpusNeeded, gapSip, years[], ... }
  */
 
@@ -30,10 +32,11 @@ export function retirement(o) {
   const corpusAtRetirement = corpus;
   const firstYearSpend = spend * after;
 
-  // drawdown: spend rises with inflation; the pot earns gAfter on what is left
+  // drawdown: spend rises with inflation; the pot earns gAfter (or that year's return) on what is left
+  const seq = Array.isArray(o.growAfterSeq) && o.growAfterSeq.length ? o.growAfterSeq.map((x) => num(x) / 100) : null;
   let s = firstYearSpend;
   for (let a = retireAt; a < planUntil; a++) {
-    corpus = (corpus - s) * (1 + gAfter);
+    corpus = (corpus - s) * (1 + (seq ? seq[(a - retireAt) % seq.length] : gAfter));
     years.push({ age: a + 1, corpus: Math.max(0, corpus), phase: 'spending', spent: s });
     if (corpus <= 0 && lastsUntil == null && a + 1 < planUntil) { lastsUntil = a + 1; shortfallAt = a + 1; }
     s *= 1 + infl;

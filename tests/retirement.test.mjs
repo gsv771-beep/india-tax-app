@@ -45,5 +45,15 @@ const base = { age: 35, retireAt: 60, planUntil: 85, monthlyExpenses: 80000, exp
   ok('a small pot fills the cash bucket first and has no growth bucket', small.buckets[0].amount === 3000000 && small.buckets[2].amount === 0);
 }
 
+// year-by-year returns after retiring: a steady list matches the single rate; the order of good and bad years matters
+{
+  const base = { age: 60, retireAt: 60, planUntil: 100, monthlyExpenses: 60000, saved: 10000000, inflationPct: 6, growAfterPct: 12 };
+  const flat = retirement(base), same = retirement({ ...base, growAfterSeq: [12] });
+  ok('growAfterSeq of a steady 12% matches growAfterPct 12', flat.lastsUntil === same.lastsUntil && Math.abs(flat.years.at(-1).corpus - same.years.at(-1).corpus) < 1);
+  const seq = [-25, 35, 18, 20, 10, 22, 14, 12, 17, 15];
+  const early = retirement({ ...base, growAfterSeq: seq }), late = retirement({ ...base, growAfterSeq: [...seq.slice(1), seq[0]] });
+  ok('the same returns, a crash in year 1 runs out years before a crash in year 10', early.lastsUntil < late.lastsUntil - 5, `${early.lastsUntil} vs ${late.lastsUntil}`);
+}
+
 console.log(failures === 0 ? '\nAll retirement tests passed.' : `\n${failures} retirement test(s) FAILED.`);
 process.exit(failures === 0 ? 0 : 1);
