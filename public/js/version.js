@@ -1,2 +1,2 @@
 // Written by tools/stamp.mjs; do not edit. Must equal <meta name="tc-build"> in index.html.
-export const BUILD = '9ed8ec9857';
+export const BUILD = '69ac1e0ce5';
