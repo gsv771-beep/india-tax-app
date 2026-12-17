@@ -25,7 +25,7 @@ export function renderSalary(data) {
   // The shared profile wins over this calculator's own memory whenever it has anything in it.
   const profile = getProfile();
   const fromProfile = isEmptyProfile(profile) || isBlankAfterReset('salary') ? {} : toSalaryStore(profile);
-  const st = { ctc: '', basicPct: 50, hraPct: 50, conveyance: 0, variable: 0, variableInCtc: 'ctc', variablePayoutPct: 100, variableMonthly: 'yearly', includeEmployerPf: false, includeGratuity: false, employerNpsPct: 0, professionalTax: 2400, city: 'Other', rentPaid: 0, other80c: 0, nps1b: 0, healthSelf: 0, ageBand: 'below_60', regime: 'best', ...saved, ...fromProfile };
+  const st = { ctc: '', basicPct: 50, hraPct: 50, conveyance: 0, variable: 0, variableInCtc: 'ctc', variablePayoutPct: 100, variableMonthly: 'yearly', includeEmployerPf: true, includeGratuity: false, employerNpsPct: 0, professionalTax: 2400, city: 'Other', rentPaid: 0, other80c: 0, nps1b: 0, healthSelf: 0, ageBand: 'below_60', regime: 'best', ...saved, ...fromProfile };
   // a link with ?ctc= (Ask, the salary pages, the tax page) opens at that CTC; nothing is saved until an edit
   const urlCtc = ctcFromUrl();
   if (urlCtc) st.ctc = urlCtc;

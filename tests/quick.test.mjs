@@ -19,7 +19,7 @@ ok('no CTC -> no answer', quickAnswer({ ctc: 0 }, rates) === null);
 // agrees with the in-hand salary calculator at its own defaults, so the link from one to the other shows the same figure
 {
   const a = quickAnswer({ ctc: 1800000 }, rates);
-  const s = salaryBreakdown({ ctc: 1800000, basicPct: 50, hraPct: 50, conveyance: 0, variable: 0, variableInCtc: 'ctc', variableMonthly: 'yearly', includeEmployerPf: false, includeGratuity: false, employerNpsPct: 0, professionalTax: 2400, city: 'Other', rentPaid: 0, other80c: 0, nps1b: 0, healthSelf: 0, ageBand: 'below_60', regime: 'best' }, rates);
+  const s = salaryBreakdown({ ctc: 1800000, basicPct: 50, hraPct: 50, conveyance: 0, variable: 0, variableInCtc: 'ctc', variableMonthly: 'yearly', includeEmployerPf: true, includeGratuity: false, employerNpsPct: 0, professionalTax: 2400, city: 'Other', rentPaid: 0, other80c: 0, nps1b: 0, healthSelf: 0, ageBand: 'below_60', regime: 'best' }, rates);
   near('18L: monthly in-hand equals the salary calculator', a.monthly.best, s.monthly);
   near('18L: new-regime tax equals the salary calculator', a.tax.new, s.cmp.new.tax.total);
   ok('18L with nothing but PF: the new regime wins', a.better === 'new' && a.saves > 0, `saves ${a.saves}`);
@@ -109,10 +109,10 @@ ok('Basic of 80% with PF and gratuity: components exceed CTC is reported', !!qui
 {
   const plain = quickAnswer({ ctc: 2500000 }, rates), nps = quickAnswer({ ctc: 2500000, employerNpsPct: 10 }, rates);
   near('25L with 10% employer NPS: ₹1,25,000 goes to NPS', nps.pay.employerNps, 125000);
-  near('... new-regime tax falls to ₹2,86,000 (taxable ₹23 lakh)', nps.tax.new, 286000);
-  near('... and ₹1,61,383 a month reaches the bank', nps.monthly.new, 1936600 / 12);
+  near('... new-regime tax falls to ₹2,47,000 (taxable ₹21.5 lakh: ₹25 lakh less ₹1.5 lakh employer PF, less the ₹75,000 standard deduction)', nps.tax.new, 247000);
+  near('... and ₹1,52,133 a month reaches the bank', nps.monthly.new, 1825600 / 12);
   ok('... the old-regime tax falls too', nps.tax.old < plain.tax.old);
-  ok('... CTC = NPS + PF + professional tax + tax + in hand', Math.abs(2500000 - nps.pay.employerNps - nps.pay.employeePf - nps.pay.professionalTax - nps.tax.new - nps.inHand.new) < 1);
+  ok('... CTC = NPS + employer PF + your PF + professional tax + tax + in hand', Math.abs(2500000 - nps.pay.employerNps - nps.pay.employerPf - nps.pay.employeePf - nps.pay.professionalTax - nps.tax.new - nps.inHand.new) < 1);
   const over = quickAnswer({ ctc: 2500000, employerNpsPct: 20 }, rates), cap14 = quickAnswer({ ctc: 2500000, employerNpsPct: 14 }, rates);
   ok('above 14% of Basic the new regime gives no more relief: the tax stays the same', over.tax.new === cap14.tax.new, `${over.tax.new} vs ${cap14.tax.new}`);
   near('... while the extra 6% of Basic still leaves the monthly pay', cap14.monthly.new - over.monthly.new, 0.06 * 1250000 / 12);
@@ -126,7 +126,7 @@ ok('Basic of 80% with PF and gratuity: components exceed CTC is reported', !!qui
     ok(`₹${want} a month: the named CTC reaches it, ₹1,000 less does not (new regime)`, n.a.monthly.new >= want - 0.5 && below.monthly.new < want, `ctc ${n.ctc} gives ${Math.round(n.a.monthly.new)}, ${n.ctc - 1000} gives ${Math.round(below.monthly.new)}`);
     ok(`₹${want} a month: the old regime needs at least as much CTC with no deductions`, r.old.ctc >= r.new.ctc && r.best === 'new');
   }
-  ok('round trip: ₹1,68,983 a month asks for ₹25 lakh', ctcForInHand(168983, {}, rates).new.ctc === 2500000);
+  ok('round trip: ₹1,59,842 a month asks for ₹25 lakh', ctcForInHand(159842, {}, rates).new.ctc === 2500000);
   const withBonus = ctcForInHand(150000, { variable: 300000 }, rates), plain = ctcForInHand(150000, {}, rates);
   ok('a bonus inside the CTC raises the CTC to ask for, by about the bonus', withBonus.new.ctc > plain.new.ctc + 250000 && withBonus.new.a.monthly.new >= 149999.5);
   const deductions = { rentMonthly: 40000, city: 'Mumbai', other80c: 150000, homeLoanInterest: 200000, healthSelf: 25000, nps1b: 50000 };
@@ -135,22 +135,42 @@ ok('Basic of 80% with PF and gratuity: components exceed CTC is reported', !!qui
   ok('nothing wanted, no answer', ctcForInHand(0, {}, rates) === null);
 }
 
-// ---- employer PF and gratuity inside the CTC, each on its own ----
+// ---- employer PF and gratuity: PF inside the CTC by default (most offer letters), gratuity only when ticked ----
 {
-  const out = quickAnswer({ ctc: 2500000 }, rates);
-  const pfOnly = quickAnswer({ ctc: 2500000, pfInCtc: true }, rates);
-  near('PF inside the CTC: employer PF is 12% of the ₹12.5 lakh Basic', pfOnly.pay.employerPf, 150000);
-  ok('... gratuity is not taken off unless it is ticked too', pfOnly.pay.gratuity === 0);
-  near('... so ₹23,50,000 is paid as salary', pfOnly.pay.grossSalary, 2350000);
-  const gratOnly = quickAnswer({ ctc: 2500000, gratuityInCtc: true }, rates);
+  const d = quickAnswer({ ctc: 2500000 }, rates);
+  near('default: employer PF is inside the CTC, 12% of the ₹12.5 lakh Basic', d.pay.employerPf, 150000);
+  near('... so ₹23,50,000 is paid as salary', d.pay.grossSalary, 2350000);
+  ok('... gratuity is not taken off unless it is ticked', d.pay.gratuity === 0);
+  // the benchmark's independent key (benchmark/key.mjs): 25 LPA, employer PF inside, ₹2,400 professional tax
+  near('25 LPA: new-regime tax ₹2,79,500', d.tax.new, 279500);
+  near('25 LPA: ₹1,59,842 a month in hand', d.monthly.new, 1918100 / 12);
+  const top = quickAnswer({ ctc: 2500000, pfInCtc: false }, rates);
+  ok('PF on top when unticked: nothing taken off for it', top.pay.employerPf === 0);
+  near('... so all ₹25 lakh is paid as salary', top.pay.grossSalary, 2500000);
+  near('... ₹1,68,983 a month in hand, as before December 2026', top.monthly.new, 168983, 1);
+  const gratOnly = quickAnswer({ ctc: 2500000, pfInCtc: false, gratuityInCtc: true }, rates);
   near('gratuity alone inside the CTC: 4.81% of Basic', gratOnly.pay.gratuity, 60125);
   ok('... with employer PF on top', gratOnly.pay.employerPf === 0);
   near('... so ₹24,39,875 is paid as salary', gratOnly.pay.grossSalary, 2439875);
-  const both = quickAnswer({ ctc: 2500000, pfInCtc: true, gratuityInCtc: true }, rates);
+  const both = quickAnswer({ ctc: 2500000, gratuityInCtc: true }, rates);
   near('both inside: ₹22,89,875 is paid as salary', both.pay.grossSalary, 2289875);
-  ok('... each one in the CTC leaves less in hand', both.monthly.best < pfOnly.monthly.best && pfOnly.monthly.best < out.monthly.best && gratOnly.monthly.best < out.monthly.best);
+  ok('... each one in the CTC leaves less in hand', both.monthly.best < d.monthly.best && d.monthly.best < top.monthly.best && gratOnly.monthly.best < top.monthly.best);
   ok('... CTC = employer PF + gratuity + your PF + professional tax + tax + in hand', Math.abs(2500000 - both.pay.employerPf - both.pay.gratuity - both.pay.employeePf - both.pay.professionalTax - both.tax.new - both.inHand.new) < 1);
-  ok('... and the CTC to ask for rises with each', ctcForInHand(150000, { pfInCtc: true, gratuityInCtc: true }, rates).new.ctc > ctcForInHand(150000, { pfInCtc: true }, rates).new.ctc && ctcForInHand(150000, { pfInCtc: true }, rates).new.ctc > ctcForInHand(150000, {}, rates).new.ctc);
+  ok('... and the CTC to ask for rises with each', ctcForInHand(150000, { gratuityInCtc: true }, rates).new.ctc > ctcForInHand(150000, {}, rates).new.ctc && ctcForInHand(150000, {}, rates).new.ctc > ctcForInHand(150000, { pfInCtc: false }, rates).new.ctc);
+}
+
+// ---- a large variable part inside the CTC: the largest Basic that fits, never an error, never a jump ----
+{
+  let prev = Infinity, smooth = true, all = true;
+  for (let v = 10; v <= 40; v++) {
+    const a = quickAnswer({ ctc: 2500000, variable: 25000 * v }, rates);
+    if (!a || a.error) { all = false; break; }
+    if (a.monthly.new > prev + 0.5) smooth = false;
+    prev = a.monthly.new;
+  }
+  ok('10% to 40% variable inside the CTC: every one works', all);
+  ok('... and the monthly pay falls steadily as the variable part grows', smooth);
+  ok('a Basic you typed that does not fit still says so', !!quickAnswer({ ctc: 2500000, variable: 625000, basicPct: 60 }, rates).error);
 }
 
 console.log(failures ? `\n${failures} failure(s)` : '\nAll quick-answer tests passed');

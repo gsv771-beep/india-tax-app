@@ -19,9 +19,10 @@ const slab = (t) => [[400000, 0], [800000, 0.05], [1200000, 0.1], [1600000, 0.15
   .reduce((s, [to, r], i, a) => { const from = i ? a[i - 1][0] : 0; return s + Math.max(0, Math.min(t, to) - from) * r; }, 0);
 
 // ---- the Reddit case: ₹53 lakh of salary, after the employer's NPS, taxed in the new regime ----
+// (these cases are a salary paid in full, so employer PF is set as on top of it: pfInCtc false)
 // Basic 0 and no employer contributions, so the gross is exactly the salary
 {
-  const a = quickAnswer({ ctc: 5300000, basicPct: 10, professionalTax: 0 }, rates);
+  const a = quickAnswer({ ctc: 5300000, basicPct: 10, professionalTax: 0, pfInCtc: false }, rates);
   const p = taxPicture(a, rates);
   ok('new regime', p.regime === 'new');
   near('taxable: ₹53 lakh less the ₹75,000 standard deduction', p.taxable, 5225000);
@@ -38,7 +39,7 @@ const slab = (t) => [[400000, 0], [800000, 0.05], [1200000, 0.1], [1600000, 0.15
 
 // ---- inside the marginal relief: taxable ₹51 lakh ----
 {
-  const a = quickAnswer({ ctc: 5175000, basicPct: 10, professionalTax: 0 }, rates);
+  const a = quickAnswer({ ctc: 5175000, basicPct: 10, professionalTax: 0, pfInCtc: false }, rates);
   const p = taxPicture(a, rates);
   near('taxable ₹51 lakh', p.taxable, 5100000);
   // the tax and surcharge may exceed the tax at ₹50 lakh by no more than the ₹1 lakh above it
@@ -49,20 +50,20 @@ const slab = (t) => [[400000, 0], [800000, 0.05], [1200000, 0.1], [1600000, 0.15
 }
 {
   // ₹50.25 lakh taxable: the next ₹1 lakh stays inside the relief, so all of it goes in tax, and 4% cess on top
-  const p = taxPicture(quickAnswer({ ctc: 5100000, basicPct: 10, professionalTax: 0 }, rates), rates);
+  const p = taxPicture(quickAnswer({ ctc: 5100000, basicPct: 10, professionalTax: 0, pfInCtc: false }, rates), rates);
   near('inside the relief the next ₹1 lakh costs ₹1,04,000: every rupee, plus cess', p.next, 104000, 1);
 }
 
 // ---- just below the line ----
 {
-  const p = taxPicture(quickAnswer({ ctc: 4900000, basicPct: 10, professionalTax: 0 }, rates), rates);
+  const p = taxPicture(quickAnswer({ ctc: 4900000, basicPct: 10, professionalTax: 0, pfInCtc: false }, rates), rates);
   ok('₹48.25 lakh taxable: no surcharge, and ₹1.75 lakh to go before it starts', p.surcharge === 0 && Math.abs(p.toNext - 175000) < 1 && p.nextThreshold === 5000000, String(p.toNext));
   ok('far below: nothing said about the line', taxPicture(quickAnswer({ ctc: 2500000 }, rates), rates).toNext === null);
 }
 
 // ---- what still lowers it ----
 {
-  const q = { ctc: 6000000, basicPct: 50, professionalTax: 0 };
+  const q = { ctc: 6000000, basicPct: 50, professionalTax: 0, pfInCtc: false };
   const a = quickAnswer(q, rates);
   const L = Object.fromEntries(levers(q, a, rates, { carMonthly: 40000, reimbMonthly: 4000 }).map((l) => [l.id, l]));
   // corporate NPS at 14% of ₹30 lakh Basic: ₹4.2 lakh off taxable income, at 34.32% (above every line here)

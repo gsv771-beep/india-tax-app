@@ -67,3 +67,17 @@ export function salaryBreakdown(p, rates) {
     inputs,
   };
 }
+
+/**
+ * The largest Basic (as % of the CTC, at most `cap`) whose split still fits inside the CTC, or null if none does:
+ * used when the default Basic leaves no room once variable pay and employer PF are inside the CTC, so the special
+ * allowance goes to nil instead of the answer failing, and nothing jumps as the variable part grows.
+ */
+export function fittingBasicPct(p, rates, cap = 50) {
+  const fits = (pct) => !salaryBreakdown({ ...p, basicPct: pct }, rates).error;
+  if (fits(cap)) return cap;
+  if (!fits(1)) return null;
+  let lo = 1, hi = cap;
+  for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+  return lo;
+}
