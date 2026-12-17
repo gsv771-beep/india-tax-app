@@ -82,6 +82,7 @@ export function salaryPageHtml(m) {
   <h1>${esc(m.w)} salary: ${inr(m.a.monthly.best)} in hand a month</h1>
   <p class="sp-answer">${esc(m.answer)}</p>
   <p class="sp-nav"><a href="/salary">Every salary</a>${m.nearby.length ? ' · ' + m.nearby.map(link).join(' · ') : ''}</p>
+  <button type="button" class="share-btn" data-share>Share</button>
 </div>
 <section class="card sp-block">
   <h2>The ${esc(m.w)} CTC, month by month</h2>
@@ -124,6 +125,7 @@ export function salaryIndexHtml(rates) {
   <span class="eyebrow">In-hand salary · FY 2026-27</span>
   <h1>In-hand salary for every CTC, ₹3 lakh to ₹2 crore</h1>
   <p class="sp-answer">What each CTC pays in hand a month, the income tax in each regime, and which one is cheaper with no deductions beyond PF. Open any salary for the full breakup and the deductions at which the old regime wins, or <a href="/calculators/salary">type your own CTC</a>.</p>
+  <button type="button" class="share-btn" data-share>Share</button>
 </div>
 <div class="table-wrap"><table class="compare sp-table sp-index">
   <thead><tr><th>CTC</th><th>In hand a month</th><th>Tax, new regime</th><th>Tax, old regime</th><th>Cheaper regime</th></tr></thead>

@@ -107,6 +107,8 @@ document.addEventListener('click', (e) => {
   navigate(href);
 });
 window.addEventListener('popstate', route);
+// the Share button on every calculator (its markup is in index.html and the salary pages); not needed for the first paint
+import('./share.js').catch((e) => console.error(e));
 
 // Some browsers change a focused number input's value on scroll-wheel. On a tax form that
 // silently corrupts inputs, so blur the field instead and let the page scroll.
