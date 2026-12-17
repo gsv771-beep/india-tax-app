@@ -1,0 +1,122 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The counter · TaxCompass</title>
+<!-- The site's own counts, read from /api/counter (counts only: no cookies, no identifiers, nothing typed). Not for
+     search engines and not linked from the menu: it is the owner's page. The edge leaves it alone (functions/_middleware.js). -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f8e8da">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(/fonts/source-serif-4-latin-wght-normal-v5.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-latin-v20.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-rupee-v20.woff2) format("woff2");unicode-range:U+20B9}
+:root{--paper:#f8e8da;--sheet:#fcf3eb;--ink:#1b2a41;--muted:#5f6672;--rule:#d8b99f;--line:#ead3bf;--ox:#7a1f2b;--ok:#2f5d3a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px 40px}
+header{text-align:center;padding:18px 0 10px;border-bottom:3px double var(--ink)}
+header a{font-family:"Source Serif 4",Georgia,serif;font-weight:700;font-size:2rem;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+header a span{color:var(--ox)}
+header p{margin:2px 0 0;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:"Source Serif 4",Georgia,serif;font-size:1.8rem;margin:22px 0 4px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:.88rem}
+.flag{display:inline-block;margin:26px 0 10px;padding:3px 9px 2px;background:var(--ink);color:var(--paper);font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:nowrap;padding-left:0}
+thead th{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--ink);vertical-align:bottom}
+tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+@media (max-width:420px){table{font-size:.84rem}th,td{padding:7px 4px}}
+.test{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:620px){.test{grid-template-columns:1fr}}
+.gauge{background:var(--sheet);border:1px solid var(--rule);border-top:3px solid var(--ink);padding:12px 14px}
+.gauge b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:1.7rem;line-height:1.1}
+.gauge small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.bar{height:6px;background:var(--line);margin-top:10px}.bar i{display:block;height:100%;background:var(--ox)}
+.gauge.met{border-top-color:var(--ok)}.gauge.met .bar i{background:var(--ok)}
+.verdict{margin:12px 0 0;font-family:"Source Serif 4",Georgia,serif;font-size:1.08rem;font-weight:700}
+.note{color:var(--muted);font-size:.8rem;margin:10px 0 0}
+.me{margin-top:26px;padding:12px 14px;border:1px dashed var(--rule);font-size:.86rem}
+.me button{font:inherit;font-weight:600;padding:7px 12px;border:1px solid var(--ink);border-radius:4px;background:var(--sheet);color:var(--ink);cursor:pointer;margin-left:6px}
+.err{color:var(--ox)}
+a{color:var(--ox)}
+</style></head><body>
+<div class="wrap">
+<header><a href="/">Tax<span>Compass</span></a><p>The counter · counts only, nothing about who</p></header>
+<h1>How the site is doing</h1>
+<p class="sub" id="asof">Loading the counts…</p>
+
+<span class="flag">The content test</span>
+<div class="test" id="test"></div>
+<p class="verdict" id="verdict"></p>
+
+<span class="flag">Articles</span>
+<div class="scroll"><table id="articles"><thead><tr><th>Article</th><th>Reads</th><th>Box</th><th>Rate</th><th>Shares</th></tr></thead><tbody></tbody></table></div>
+
+<span class="flag">Shares by way out</span>
+<table id="shares"><tbody></tbody></table>
+
+<span class="flag">The last 14 days</span>
+<div class="scroll"><table id="days"><thead><tr><th>Day</th><th>Visits</th><th>Reads</th><th>Box</th><th>Shares</th><th>Calcs</th></tr></thead><tbody></tbody></table></div>
+
+<span class="flag">Calculators</span>
+<table id="calcs"><thead><tr><th>Calculator</th><th>Uses</th></tr></thead><tbody></tbody></table>
+
+<div class="me" id="me"></div>
+<p class="note">Each event counts once per browser tab. Counts start from when each counter was added (article reads and shares from 17 December 2026; days are Indian time). The raw figures are at <a href="/api/counter?days=30">/api/counter</a>.</p>
+</div>
+<script type="module">
+// the content test agreed when the first article went out: within four weeks, 2,000 article reads and 10% of readers using the box
+const TEST = { start: '2026-12-17', end: '2027-01-14', reads: 2000, boxRate: 0.10 };
+// every article the counter knows (functions/api/counter.js ARTICLES); tests/articles.test.mjs keeps the two lists together
+const ARTICLES = { 'flat-cost': ['The ₹1 crore flat', 'The ₹1 crore flat that needs ₹40.38 lakh on day one'], 'tax-regime': ['Old vs new regime', 'Without rent, the old tax regime can’t win'] };
+const CALCS = { salary: 'Salary in hand', budget: 'Monthly budget', emi: 'EMI', sip: 'SIP', home: 'Buying a home', 'capital-gains': 'Capital gains', retirement: 'Retirement', goal: 'Saving for a goal', debt: 'Which loan first', offer: 'Job offers', car: 'Which car', 'idle-money': 'Idle money', compare: 'Compare (retired)', insurance: 'Insurance (retired)' };
+const NETS = { whatsapp: 'WhatsApp', linkedin: 'LinkedIn', x: 'X', facebook: 'Facebook', copy: 'Copy link' };
+const NOCOUNT = 'taxcompass.nocount.v1';
+const $ = (id) => document.getElementById(id);
+const n = (x) => (x || 0).toLocaleString('en-IN');
+const pct = (x) => (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const rows = (id, list) => { $(id).querySelector('tbody').innerHTML = list.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join(''); };
+const istToday = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+function me() {
+  let off = false; try { off = !!localStorage.getItem(NOCOUNT); } catch {}
+  $('me').innerHTML = off
+    ? 'This browser is <b>not counted</b>: your own visits, reads and shares are left out. <button type="button" id="me-btn">Count this browser again</button>'
+    : 'This browser <b>is counted</b>. If it is yours, leave yourself out of the numbers: <button type="button" id="me-btn">Don’t count this browser</button>';
+  $('me-btn').onclick = () => { try { if (off) localStorage.removeItem(NOCOUNT); else localStorage.setItem(NOCOUNT, '1'); } catch {} me(); };
+}
+me();
+
+try {
+  const d = await fetch('/api/counter?days=30', { cache: 'no-store' }).then((r) => r.json());
+  if (!d.available) throw new Error('the counter is not available');
+  const arts = d.articles || {};
+  const tot = Object.keys(ARTICLES).reduce((t, s) => { const a = arts[s] || {}; t.reads += a.reads || 0; t.runs += a.runs || 0; t.shares += a.shares || 0; return t; }, { reads: 0, runs: 0, shares: 0 });
+  const today = istToday(), elapsed = Math.max(0, Math.min(28, daysBetween(TEST.start, today))), left = Math.max(0, daysBetween(today, TEST.end));
+  $('asof').textContent = `Counts as of ${new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. ${n(d.counts.visits)} visits and ${n(d.counts.calculations)} calculations since launch.`;
+  const rate = tot.reads ? tot.runs / tot.reads : 0;
+  const gauge = (big, small, frac, met) => `<div class="gauge${met ? ' met' : ''}"><b>${big}</b><small>${small}</small><div class="bar"><i style="width:${Math.min(100, Math.round(frac * 100))}%"></i></div></div>`;
+  $('test').innerHTML = gauge(n(tot.reads), `article reads of the ${n(TEST.reads)} needed`, tot.reads / TEST.reads, tot.reads >= TEST.reads)
+    + gauge(tot.reads ? pct(rate) : '–', `of readers used the box (needs ${pct(TEST.boxRate)})`, tot.reads ? rate / TEST.boxRate : 0, tot.reads > 0 && rate >= TEST.boxRate)
+    + gauge(String(left), `days left, to ${new Date(TEST.end).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`, elapsed / 28, false);
+  // on pace: at least the share of 2,000 that the days so far would need on a straight line; and the daily rate from here
+  const dayNo = Math.min(28, elapsed + 1), pace = Math.round(TEST.reads * dayNo / 28), perDay = Math.ceil(Math.max(0, TEST.reads - tot.reads) / Math.max(1, left));
+  $('verdict').textContent = left === 0
+    ? (tot.reads >= TEST.reads && rate >= TEST.boxRate ? 'The test is over, and both lines were cleared.' : 'The test is over. The lines were not cleared.')
+    : `Day ${dayNo} of 28: ${n(tot.reads)} reads, against ${n(pace)} on a straight line to ${n(TEST.reads)}, so ${tot.reads >= pace ? 'on pace' : 'behind'}. From here, about ${n(perDay)} reads a day.`;
+  rows('articles', Object.entries(ARTICLES).map(([s, [short, full]]) => { const a = arts[s] || {}; return [`<a href="/articles/${s}/" title="${esc(full)}">${esc(short)}</a>`, n(a.reads), n(a.runs), a.reads ? pct((a.runs || 0) / a.reads) : '–', n(a.shares)]; }));
+  $('articles').insertAdjacentHTML('beforeend', `<tfoot><tr><td>All articles</td><td>${n(tot.reads)}</td><td>${n(tot.runs)}</td><td>${tot.reads ? pct(rate) : '–'}</td><td>${n(tot.shares)}</td></tr></tfoot>`);
+  const sh = d.shares || {};
+  rows('shares', Object.entries(NETS).map(([k, t]) => [t, n(sh[k])]));
+  const sumKeys = (row, re) => Object.entries(row).filter(([k]) => re.test(k)).reduce((t, [, v]) => t + v, 0);
+  const dayLabel = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  rows('days', (d.days || []).slice(-14).reverse().map((r) => [dayLabel(r.day), n(r.visits), n(sumKeys(r, /^read:/)), n(sumKeys(r, /^run:/)), n(sumKeys(r, /^share:/)), n(r.calculations)]));
+  rows('calcs', Object.entries(d.calculators || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [esc(CALCS[k] || k), n(v)]));
+} catch (e) {
+  $('asof').innerHTML = '<span class="err">The counts could not be loaded (' + esc(e.message) + '). Try again in a minute.</span>';
+}
+</script>
+</body></html>

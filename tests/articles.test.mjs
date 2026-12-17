@@ -60,6 +60,20 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   for (const slug of rebuilt) ok(`${slug}: the committed page is what its build makes today`, readFileSync(path.join(out, slug, 'index.html'), 'utf8') === pub(`articles/${slug}/index.html`));
 }
 
+// ---- /stats: the counter page ----
+{
+  const html = pub('stats/index.html');
+  const counter = readFileSync(new URL('../functions/api/counter.js', import.meta.url), 'utf8');
+  const slugs = (counter.match(/ARTICLES = \[([^\]]*)\]/)[1].match(/'([^']+)'/g) || []).map((x) => x.slice(1, -1));
+  ok('stats: names every article the counter counts', slugs.length > 0 && slugs.every((s) => html.includes(`'${s}':`)), slugs.join(' '));
+  ok('stats: kept out of search, and left alone by the edge and the app', html.includes('<meta name="robots" content="noindex, nofollow">') && pub('robots.txt').includes('Disallow: /stats') && !isAppLink('/stats'));
+  const page = new Response('<html><head><title>x</title></head></html>', { headers: { 'content-type': 'text/html' } });
+  ok('stats: the edge serves it as it is', (await onRequest({ request: new Request('https://taxcompass.org/stats/'), next: async () => page, env: {} })) === page);
+  ok('stats: the content test is the agreed one (2,000 reads and 10% box use by 14 January 2027)', /TEST = \{ start: '2026-12-17', end: '2027-01-14', reads: 2000, boxRate: 0\.10 \}/.test(html));
+  const art = pub('articles/tax-regime/index.html'), share = readFileSync(new URL('../public/js/share.js', import.meta.url), 'utf8');
+  ok('stats: a browser left out is not counted by articles or the Share box', art.includes("localStorage.getItem('taxcompass.nocount.v1')") && share.includes("localStorage.getItem('taxcompass.nocount.v1')") && html.includes("const NOCOUNT = 'taxcompass.nocount.v1'"));
+}
+
 // ---- /articles/tax-regime: the figures the home page quotes are the article's own ----
 {
   const html = pub('articles/tax-regime/index.html'), home = pub('index.html');

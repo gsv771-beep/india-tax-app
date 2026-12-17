@@ -64,7 +64,7 @@ export const ALIASES = { schemes: 'nps', decide: 'calculators', decisions: 'calc
 export const REMOVED = { '/calculators/lumpsum': '/calculators/sip', '/calculators/advance-tax': '/', '/calculators/insurance': '/calculators', '/calculators/compare': '/calculators', '/tax': '/calculators/salary', '/glossary': '/about' };
 
 /** Pages of their own, outside the app: a link to one loads it in full instead of being drawn in this page. */
-export const OWN_PAGES = ['/articles/'];
+export const OWN_PAGES = ['/articles/', '/stats'];
 export function isAppLink(href) {
   return typeof href === 'string' && href.startsWith('/') && !href.startsWith('//') && !OWN_PAGES.some((p) => href.startsWith(p));
 }
