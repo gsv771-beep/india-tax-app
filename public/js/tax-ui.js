@@ -8,6 +8,10 @@ import { saveFileCard } from './save-card.js';
 import { lineChart, shortINR } from './charts.js';
 import { shareCard } from './share-card.js';
 import { termify } from './tooltips.js';
+import { cite as citeFor } from './sections.js';
+// the year being worked out decides which Act a citation names first; set by render() before anything is drawn
+let citeYear = 'FY2026-27';
+const cite = (key) => citeFor(key, citeYear);
 import { countEvent } from './feedback.js';
 import { getProfile, updateProfile, onProfileChange } from './profile-store.js';
 import { toTaxInputs, fromTaxInputs, isEmptyProfile, clearSalary } from '../engine/profile.js';
@@ -315,6 +319,7 @@ function restore(form) {
 }
 
 function render(inputs, rates, flags) {
+  citeYear = inputs.fy || 'FY2026-27';
   lastInputs = inputs;
   const result = compareRegimes(inputs, rates, flags);
   // a comparison counts only when the person is on this page; re-renders from profile edits elsewhere do not
@@ -360,7 +365,8 @@ function slabWorking(regimeKey, r, rates) {
   }
 
   const rr = t.rebateRule;
-  group(`Rebate under s.87A / s.156 (total income up to ${inr(rr.threshold)})`);
+  group(`Rebate (total income up to ${inr(rr.threshold)})`);
+  rows.push(el('tr', {}, [el('td', { colspan: 2, class: 'muted small' }, cite('rebate'))]));
   if (!rr.eligibleResident) {
     row('Rebate', 0, '', 'Not available: the rebate is for resident individuals only.');
   } else if (t.rebate > 0) {
@@ -395,7 +401,7 @@ function slabWorking(regimeKey, r, rates) {
 
   group('Health and education cess');
   row(`Cess at 4% of ${inr(t.taxPlusSurcharge)}`, t.cess, '', 'Cess is charged on tax plus surcharge, after every rebate and relief.');
-  row('Total tax payable', t.total, 'total');
+  row('Total tax payable', t.total, 'total', `Rounded to the nearest ₹10. ${cite('rounding')}`);
 
   return el('div', { class: 'working-col' }, [
     el('h4', { class: `working-head ${regimeKey}` }, regimeKey === 'old' ? 'Old regime' : 'New regime'),
@@ -418,7 +424,7 @@ function hraWorking(cmp) {
   const taxable = Math.max(0, w.limbs[0].value - w.exempt);
   return el('details', { class: 'working-details hra-card' }, [
     el('summary', {}, [`HRA exemption, step by step: ${inr(w.exempt)} exempt in the old regime`]),
-    el('p', { class: 'muted small' }, `Section 10(13A) of the 1961 Act, s.11 read with Schedule III of the 2025 Act. Exempt HRA is the least of three amounts. "Salary" here means Basic + DA, ${inr(w.basicDa)}. ${w.city} counts as ${w.metro ? 'a metro' : 'a non-metro'} city, so limb (b) uses ${Math.round(w.pct * 100)}%.`),
+    el('p', { class: 'muted small' }, `${cite('hra')} Exempt HRA is the least of three amounts. "Salary" here means Basic + DA, ${inr(w.basicDa)}. ${w.city} counts as ${w.metro ? 'a metro' : 'a non-metro'} city, so limb (b) uses ${Math.round(w.pct * 100)}%.`),
     el('div', { class: 'table-wrap' }, el('table', { class: 'compare working' }, [el('tbody', {}, [
       ...rows,
       el('tr', { class: 'total' }, [el('td', {}, 'Exempt HRA (old regime)'), el('td', {}, inr(w.exempt))]),
@@ -513,7 +519,7 @@ function renderInsights(inputs, cmp, rates, flags) {
   renderResult();
 
   const rows = hr.items.map((it) => el('tr', {}, [
-    el('td', {}, [termify(it.label), it.schemesFilter ? el('a', { href: '/nps', class: 'tag-link' }, 'how NPS works') : null]),
+    el('td', {}, [termify(it.label), it.schemesFilter ? el('a', { href: '/nps', class: 'tag-link' }, 'how NPS works') : null, it.sec ? el('div', { class: 'muted small' }, cite(it.sec)) : null]),
     el('td', {}, fmt(it.room)),
     el('td', {}, it.regime === 'both' ? [fmt(it.saving), el('div', { class: 'muted small' }, `new regime · old: ${fmt(it.savingOld)}`)] : fmt(it.saving)),
     el('td', {}, it.regime === 'both' ? 'Both' : 'Old only'),
@@ -567,7 +573,7 @@ function driversCard(inputs, r, rates, flags) {
     const share = it.kind === 'income' && !onlyOther ? ' of tax' : '';
     return el('div', { class: 'driver' + (onlyOther ? ' only-other' : '') }, [
       el('div', { class: 'driver-head' }, [
-        el('span', { class: 'driver-label' }, [termify(it.label), el('small', { class: 'muted' }, ` ${fmt(it.amount)}`)]),
+        el('span', { class: 'driver-label', title: it.sec ? cite(it.sec) : null }, [termify(it.label), el('small', { class: 'muted' }, ` ${fmt(it.amount)}`)]),
         el('span', { class: 'driver-eff ' + (it.kind === 'income' ? 'adds' : 'cuts') }, [`${it.kind === 'income' ? '' : 'saves '}${fmt(eff)}`, el('small', {}, onlyOther ? ` ${other} regime only` : share)]),
       ]),
       el('div', { class: 'driver-bar' }, el('span', { class: it.kind === 'income' ? 'adds' : 'cuts', style: `width:${Math.max(2, Math.round(eff / scale * 100))}%` })),
@@ -672,7 +678,8 @@ function renderTable(r) {
   const line = (label, ov, nv, cls = '', opts = {}) => {
     const tdO = money(ov, { na: opts.naOld });
     const tdN = money(nv, { na: opts.naNew });
-    rows.push(el('tr', { class: cls }, [el('td', {}, termify(label)), tdO, tdN]));
+    // plain English in the label, the section numbers (2025 Act, and the 1961 one people know) in the help under it
+    rows.push(el('tr', { class: cls }, [el('td', {}, opts.help ? [termify(label), el('div', { class: 'muted small' }, opts.help)] : termify(label)), tdO, tdN]));
   };
 
   // Income lines, merged by id in the order they appear in the old regime
@@ -687,7 +694,7 @@ function renderTable(r) {
       const ov = oL[id] ? oL[id].amount : 0;
       const nv = nL[id] ? nL[id].amount : 0;
       if (ov === 0 && nv === 0 && !l.subtotal) continue;
-      line(l.label, ov, nv, l.subtotal ? 'subtotal' : '', { naNew: l.unavailableIn === 'new' && nv === 0 && ov !== 0 });
+      line(l.label, ov, nv, l.subtotal ? 'subtotal' : '', { naNew: l.unavailableIn === 'new' && nv === 0 && ov !== 0, help: l.sec ? cite(l.sec) : null });
     }
   }
 
@@ -695,10 +702,10 @@ function renderTable(r) {
   const oV = byId(o.income.via), nV = byId(n.income.via);
   const vIds = [...new Set([...o.income.via.map((v) => v.id), ...n.income.via.map((v) => v.id)])];
   if (vIds.length) {
-    group('Chapter VI-A deductions');
+    group('Deductions');
     for (const id of vIds) {
       const v = oV[id] || nV[id];
-      line(v.label, -(oV[id] ? oV[id].amount : 0), -(nV[id] ? nV[id].amount : 0), '', { naNew: !nV[id] });
+      line(v.label, -(oV[id] ? oV[id].amount : 0), -(nV[id] ? nV[id].amount : 0), '', { naNew: !nV[id], help: v.sec ? cite(v.sec) : null });
     }
     line('Total deductions', -o.income.viaTotal, -n.income.viaTotal, 'subtotal');
   }
@@ -710,14 +717,14 @@ function renderTable(r) {
   line('Total income', ot.totalIncome, nt.totalIncome, 'subtotal');
   line('Tax at slab rates', ot.slabTax, nt.slabTax);
   if (ot.specialTax || nt.specialTax) line('Tax on special-rate income', ot.specialTax, nt.specialTax);
-  if (ot.rebate || nt.rebate) line('Less: rebate u/s 87A / s.156', -ot.rebate, -nt.rebate);
+  if (ot.rebate || nt.rebate) line('Less: rebate', -ot.rebate, -nt.rebate, '', { help: cite('rebate') });
   if (ot.rebateRelief || nt.rebateRelief) line('Less: marginal relief on rebate', -ot.rebateRelief, -nt.rebateRelief);
   if (ot.surcharge || nt.surcharge) {
     line(`Surcharge (${Math.round(ot.scRate * 100)}% / ${Math.round(nt.scRate * 100)}%)`, ot.surcharge, nt.surcharge);
     if (ot.surchargeRelief || nt.surchargeRelief) line('Less: marginal relief on surcharge', -ot.surchargeRelief, -nt.surchargeRelief);
   }
   line('Health and education cess (4%)', ot.cess, nt.cess);
-  line('Total tax payable', ot.total, nt.total, 'total');
+  line('Total tax payable', ot.total, nt.total, 'total', { help: `Rounded to the nearest ₹10. ${cite('rounding')}` });
 
   const table = el('table', { class: 'compare' }, [
     el('thead', {}, el('tr', {}, [el('th', {}, 'Line'), el('th', {}, 'Old regime'), el('th', {}, 'New regime')])),

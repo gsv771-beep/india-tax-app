@@ -265,7 +265,7 @@
       "metro_list_upto_fy2025_26": ["Delhi", "Mumbai", "Kolkata", "Chennai"],
       "metro_list_from_fy2026_27": ["Delhi", "Mumbai", "Kolkata", "Chennai", "Bengaluru", "Hyderabad", "Pune", "Ahmedabad"],
       "metro_expansion_confidence": "verified",
-      "metro_expansion_source": "Income-tax Rules, 2026 (Notification 22/2026, G.S.R. 198(E), 20 March 2026), in force from 1 April 2026: Bengaluru, Hyderabad, Pune and Ahmedabad join Delhi, Mumbai, Kolkata and Chennai at 50% of Basic. Confirmed against the Rules on incometaxindia.gov.in in December 2026; KPMG (Flash Alert 2026-081) reports the same. FY 2025-26 keeps the four cities.",
+      "metro_expansion_source": "Rule 279 of the Income-tax Rules, 2026 (Notification 22/2026, G.S.R. 198(E), 20 March 2026), in force from 1 April 2026: Bengaluru, Hyderabad, Pune and Ahmedabad join Delhi, Mumbai, Kolkata and Chennai at 50% of Basic. Confirmed against the Rules on incometaxindia.gov.in in December 2026; KPMG (Flash Alert 2026-081) reports the same. FY 2025-26 keeps the four cities.",
       "landlord_pan": "Mandatory if annual rent exceeds Rs 1,00,000. If the landlord has no PAN, a self-declaration is required (Circular 8/2013).",
       "rent_to_family": "Permitted but needs a genuine payment trail; heavily scrutinised.",
       "hra_plus_home_loan": "Can be claimed together if genuinely renting (e.g. own house let out, or in another city).",

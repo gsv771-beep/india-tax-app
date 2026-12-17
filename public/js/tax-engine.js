@@ -29,8 +29,8 @@ export const AGE_BANDS = {
 };
 
 export const DEFAULT_FLAGS = {
-  // HRA at 50% of Basic in eight cities from FY 2026-27 (Income-tax Rules, 2026, Notification 22/2026, G.S.R. 198(E),
-  // 20 March 2026): Bengaluru, Hyderabad, Pune and Ahmedabad join the four. Confirmed against the Rules on
+  // HRA at 50% of Basic in eight cities from FY 2026-27 (rule 279 of the Income-tax Rules, 2026, Notification 22/2026,
+  // G.S.R. 198(E), 20 March 2026): Bengaluru, Hyderabad, Pune and Ahmedabad join the four. Confirmed against the Rules on
   // incometaxindia.gov.in in December 2026 (docs/VERIFY_BEFORE_LAUNCH.md item 2). Off: the four cities only, every year.
   hraEightCityMetro: true,
   // docs/VERIFY_BEFORE_LAUNCH.md item 3. Pack models the old-regime rebate as a hard cliff.
@@ -232,7 +232,7 @@ export function computeIncome(inputsIn, regime, rates, flags = DEFAULT_FLAGS) {
     // standard deduction
     const stdCap = isNew ? rates.standard_deductions.salary.new_regime : rates.standard_deductions.salary.old_regime;
     const std = Math.min(stdCap, salary);
-    push('std_deduction', 'Less: standard deduction', -std);
+    push('std_deduction', 'Less: standard deduction', -std, { sec: 'standardDeduction' });
     salary -= std;
 
     // professional tax (old regime only)
@@ -334,7 +334,7 @@ export function computeIncome(inputsIn, regime, rates, flags = DEFAULT_FLAGS) {
   if (empNps > 0 && gross > 0) {
     const pct = inp.employer.isGovernment || isNew ? 0.14 : 0.10;
     const cap = pct * basicDa;
-    addVia('80ccd2', `80CCD(2) / s.124 employer NPS (cap ${Math.round(pct * 100)}% of Basic+DA)`, Math.min(empNps, cap));
+    addVia('80ccd2', `Your employer’s NPS contribution (up to ${Math.round(pct * 100)}% of Basic + DA)`, Math.min(empNps, cap), { sec: 'employerNps' });
     if (empNps > cap) notes.push(`Employer NPS of Rs ${fmtNum(empNps)} exceeds the ${Math.round(pct * 100)}% cap in the ${regime} regime; only Rs ${fmtNum(cap)} is deductible.`);
   }
 
@@ -348,35 +348,35 @@ export function computeIncome(inputsIn, regime, rates, flags = DEFAULT_FLAGS) {
     if (num(d.nps1) > nps1Cap && nps1Cap >= 0) notes.push(`Own NPS under 80CCD(1) is capped at Rs ${fmtNum(nps1Cap)} (${gross > 0 ? '10% of Basic + DA' : '20% of gross total income'}); the rest is not deductible there.`);
     const s80c = Math.min(num(d.s80c) + epf + nps1, 150000);
     const parts = [epf > 0 ? `EPF ${fmtNum(epf)}` : null, nps1 > 0 ? `own NPS ${fmtNum(nps1)}` : null].filter(Boolean);
-    addVia('80c', parts.length ? `80C / s.123 investments incl. ${parts.join(' and ')} (cap Rs 1.5L)` : '80C / s.123 investments (cap Rs 1.5L)', s80c, { epf, nps1 });
-    addVia('80ccd1b', '80CCD(1B) / s.124 own NPS (cap Rs 50,000)', Math.min(num(d.nps1b), 50000));
+    addVia('80c', parts.length ? `Investments, incl. ${parts.join(' and ')} (up to ₹1.5 lakh)` : 'Investments such as PPF, ELSS and life cover (up to ₹1.5 lakh)', s80c, { epf, nps1, sec: 'investments' });
+    addVia('80ccd1b', 'Your own NPS, the extra ₹50,000', Math.min(num(d.nps1b), 50000), { sec: 'ownNps' });
 
     const selfSenior = inp.ageBand !== AGE_BANDS.below_60;
     const selfCap = selfSenior ? 50000 : 25000;
     const parentsCap = d.parentsSenior ? 50000 : 25000;
-    addVia('80d', '80D / s.126 health insurance', Math.min(num(d.healthSelf), selfCap) + Math.min(num(d.healthParents), parentsCap));
+    addVia('80d', 'Health insurance', Math.min(num(d.healthSelf), selfCap) + Math.min(num(d.healthParents), parentsCap), { sec: 'healthInsurance' });
 
-    addVia('80e', '80E / s.129 education loan interest (uncapped)', num(d.educationLoanInterest));
+    addVia('80e', 'Education loan interest (no cap)', num(d.educationLoanInterest), { sec: 'educationLoan' });
 
     const don = num(d.donations);
     if (don > 0) {
       const rate = d.donationCategory === 'A' || d.donationCategory === 'C' ? 1 : 0.5;
       const limited = d.donationCategory === 'C' || d.donationCategory === 'D';
       const qualifying = limited ? Math.min(don, 0.1 * slabGti) : don;
-      addVia('80g', `80G / s.133 donations (${Math.round(rate * 100)}%${limited ? ', within 10% of income' : ''})`, qualifying * rate);
+      addVia('80g', `Donations (${Math.round(rate * 100)}%${limited ? ', within 10% of income' : ''})`, qualifying * rate, { sec: 'donations' });
     }
 
     if (inp.ageBand === AGE_BANDS.below_60) {
-      addVia('80tta', '80TTA / s.153 savings interest (cap Rs 10,000)', Math.min(savings, 10000));
+      addVia('80tta', 'Savings account interest (up to ₹10,000)', Math.min(savings, 10000), { sec: 'savingsInterest' });
     } else {
-      addVia('80ttb', '80TTB / s.153 deposit interest, seniors (cap Rs 50,000)', Math.min(savings + deposits, 50000));
+      addVia('80ttb', 'Interest on deposits, seniors (up to ₹50,000)', Math.min(savings + deposits, 50000), { sec: 'depositInterestSenior' });
     }
 
     const dis = d.disability;
-    if (dis === 'self_40') addVia('80u', '80U / s.154 self disability', 75000);
-    if (dis === 'self_80') addVia('80u', '80U / s.154 self severe disability', 125000);
-    if (dis === 'dependant_40') addVia('80dd', '80DD / s.127 disabled dependant', 75000);
-    if (dis === 'dependant_80') addVia('80dd', '80DD / s.127 severely disabled dependant', 125000);
+    if (dis === 'self_40') addVia('80u', 'Your own disability', 75000, { sec: 'ownDisability' });
+    if (dis === 'self_80') addVia('80u', 'Your own severe disability', 125000, { sec: 'ownDisability' });
+    if (dis === 'dependant_40') addVia('80dd', 'A disabled dependant', 75000, { sec: 'disabledDependant' });
+    if (dis === 'dependant_80') addVia('80dd', 'A severely disabled dependant', 125000, { sec: 'disabledDependant' });
   }
 
   // 80GG: rent paid with no HRA, old regime. Least of Rs 60,000; 25% of adjusted total income; rent less 10% of it.
@@ -385,7 +385,7 @@ export function computeIncome(inputsIn, regime, rates, flags = DEFAULT_FLAGS) {
     const ati = clamp0(slabGti - via.reduce((s, x) => s + x.amount, 0));
     const rent = num(inp.salary.rentPaid);
     const ded = Math.max(0, Math.min(g.cap_per_year, g.pct_of_adjusted_total_income * ati, rent - g.rent_less_pct_of_adjusted_total_income * ati));
-    addVia('80gg', '80GG / s.134 rent paid, no HRA (least of three)', Math.round(ded));
+    addVia('80gg', 'Rent paid without HRA (the least of three)', Math.round(ded), { sec: 'rentNoHra' });
   }
 
   // Chapter VI-A can never reduce slab income below zero and never touches special-rate income.
@@ -552,7 +552,7 @@ export function compareRegimes(inputs, rates, flags = DEFAULT_FLAGS) {
     warnings.push('You have business or professional income: you may opt out of the new regime only once, and return to it only once. After that the old regime is permanently unavailable. Form 10-IEA is required by the original due date.');
   }
   if (!inp.resident) {
-    warnings.push('Non-residents do not get the s.87A / s.156 rebate in either regime.');
+    warnings.push('Non-residents do not get the rebate (section 156 of the Income-tax Act, 2025; formerly 87A) in either regime.');
   }
   return {
     old: oldR,
@@ -594,14 +594,14 @@ export function businessIncome(inp, rates) {
     const digital = clamp0(Math.min(100, num(b.digitalSharePct))) / 100;
     const limit = digital >= r.digital_share_for_higher_limit ? r.receipts_limit_if_digital : r.receipts_limit;
     income = receipts * r.deemed_income_rate;
-    lines.push({ id: 'business_deemed', label: `Less: deemed expenses under 44ADA (${Math.round((1 - r.deemed_income_rate) * 100)}% of receipts)`, amount: -(receipts - income) });
+    lines.push({ id: 'business_deemed', label: `Less: deemed expenses, presumptive scheme for professionals (${Math.round((1 - r.deemed_income_rate) * 100)}% of receipts)`, amount: -(receipts - income), sec: 'presumptiveProfession' });
     if (receipts > limit) notes.push(`Receipts of Rs ${fmtNum(receipts)} exceed the 44ADA limit of Rs ${fmtNum(limit)}; the presumptive scheme is not available and books of account (and a tax audit) are needed. The figure here still uses 50%.`);
   } else if (presumptive) {
     const r = bi.presumptive_business || { deemed_rate: 0.08, deemed_rate_digital: 0.06, turnover_limit: 20000000, turnover_limit_if_digital: 30000000, digital_share_for_higher_limit: 0.95 };
     const digital = clamp0(Math.min(100, num(b.digitalSharePct))) / 100;
     const limit = digital >= r.digital_share_for_higher_limit ? r.turnover_limit_if_digital : r.turnover_limit;
     income = receipts * (digital * r.deemed_rate_digital + (1 - digital) * r.deemed_rate);
-    lines.push({ id: 'business_deemed', label: `Less: deemed expenses under 44AD (income taken as ${Math.round(r.deemed_rate_digital * 100)}% of digital and ${Math.round(r.deemed_rate * 100)}% of other turnover)`, amount: -(receipts - income) });
+    lines.push({ id: 'business_deemed', label: `Less: deemed expenses, presumptive scheme for businesses (income taken as ${Math.round(r.deemed_rate_digital * 100)}% of digital and ${Math.round(r.deemed_rate * 100)}% of other turnover)`, amount: -(receipts - income), sec: 'presumptiveBusiness' });
     if (receipts > limit) notes.push(`Turnover of Rs ${fmtNum(receipts)} exceeds the 44AD limit of Rs ${fmtNum(limit)}; the presumptive scheme is not available and books of account (and a tax audit) are needed.`);
   } else {
     const expenses = clamp0(num(b.expenses));

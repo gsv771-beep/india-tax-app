@@ -82,7 +82,7 @@ const via = (r, id) => (r.income.via.find((v) => v.id === id) || {}).amount;
 // drivers know about business
 {
   const d = taxDrivers({ incomeType: 'business', business: { receipts: 3000000, kind: 'profession', presumptive: true }, salary: { rentPaid: 300000 } }, rates);
-  ok('drivers: professional receipts is the income line, 80GG the relief', d.items[0].id === 'business' && /receipts/i.test(d.items[0].label) && d.items.some((i) => i.id === 'hra' && /80GG/.test(i.label)));
+  ok('drivers: professional receipts is the income line, 80GG the relief', d.items[0].id === 'business' && /receipts/i.test(d.items[0].label) && d.items.some((i) => i.id === 'hra' && /rent paid without HRA/i.test(i.label) && i.sec === 'rentNoHra'));
 }
 
 console.log(failures ? `\n${failures} failure(s)` : '\nAll business tests passed');

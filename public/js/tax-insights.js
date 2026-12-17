@@ -65,18 +65,18 @@ export function headroom(inputs, rates, flags = DEFAULT_FLAGS) {
   const oldTotal = cmp.old.tax.total, newTotal = cmp.new.tax.total;
   const d = inp.deductions;
   const items = [];
-  const oldItem = (id, label, room, schemesFilter) => {
+  const oldItem = (id, label, room, schemesFilter, sec) => {
     if (room <= 0) return;
     const usable = Math.min(room, oi.slabIncome);
     const after = taxAtSlab(oi, oi.slabIncome - usable, rates, flags);
-    items.push({ id, label, regime: 'old', room, saving: oldTotal - after, oldAfter: after, flipsToOld: after < newTotal && oldTotal >= newTotal, schemesFilter });
+    items.push({ id, label, sec, regime: 'old', room, saving: oldTotal - after, oldAfter: after, flipsToOld: after < newTotal && oldTotal >= newTotal, schemesFilter });
   };
   const used80c = (oi.via.find((v) => v.id === '80c') || { amount: 0 }).amount;
-  oldItem('80c', 'Section 80C investments beyond EPF (PPF, ELSS, NSC, SSY, life insurance, home loan principal, tuition)', 150000 - Math.min(used80c, 150000), null);
-  oldItem('nps1b', 'Own NPS contribution under 80CCD(1B), over and above 80C', 50000 - Math.min(+d.nps1b || 0, 50000), 'nps');
+  oldItem('80c', 'Investments beyond your EPF (PPF, ELSS, NSC, SSY, life insurance, home loan principal, tuition)', 150000 - Math.min(used80c, 150000), null, 'investments');
+  oldItem('nps1b', 'Your own NPS, the extra ₹50,000 on top of investments', 50000 - Math.min(+d.nps1b || 0, 50000), 'nps', 'ownNps');
   const selfCap = inp.ageBand !== AGE_BANDS.below_60 ? 50000 : 25000;
   const parentsCap = d.parentsSenior ? 50000 : 25000;
-  oldItem('80d', 'Health insurance premium under 80D (self, family and parents)', (selfCap - Math.min(+d.healthSelf || 0, selfCap)) + (parentsCap - Math.min(+d.healthParents || 0, parentsCap)), null);
+  oldItem('80d', 'Health insurance premium (self, family and parents)', (selfCap - Math.min(+d.healthSelf || 0, selfCap)) + (parentsCap - Math.min(+d.healthParents || 0, parentsCap)), null, 'healthInsurance');
 
   const basicDa = +inp.salary.basicDa || 0, empNps = +inp.employer.npsContribution || 0;
   if ((+inp.salary.gross || 0) > 0 && basicDa > 0) {
@@ -85,7 +85,7 @@ export function headroom(inputs, rates, flags = DEFAULT_FLAGS) {
     if (roomNew > 0 || roomOld > 0) {
       const newAfter = taxAtSlab(ni, ni.slabIncome - Math.min(roomNew, ni.slabIncome), rates, flags);
       const oldAfter = taxAtSlab(oi, oi.slabIncome - Math.min(roomOld, oi.slabIncome), rates, flags);
-      items.push({ id: 'emp_nps', label: 'Employer NPS contribution under 80CCD(2), if your employer restructures your salary', regime: 'both', room: roomNew, roomOld, saving: newTotal - newAfter, savingOld: oldTotal - oldAfter, schemesFilter: 'nps' });
+      items.push({ id: 'emp_nps', label: 'Your employer’s NPS contribution, if your employer restructures your salary', sec: 'employerNps', regime: 'both', room: roomNew, roomOld, saving: newTotal - newAfter, savingOld: oldTotal - oldAfter, schemesFilter: 'nps' });
     }
   }
   return { items, cmp };
@@ -134,21 +134,21 @@ export function taxDrivers(inputs, rates, flags = DEFAULT_FLAGS) {
     { id: 'rent', label: 'Rent from property', kind: 'income', amount: num(inp.houseProperty.letOut.rent), mutate: (m) => { m.houseProperty.letOut = { rent: 0, municipalTax: 0, interest: 0 }; } },
     { id: 'other', label: 'Interest, dividends and other income', kind: 'income', amount: sum(inp.otherIncome.savingsInterest, inp.otherIncome.depositInterest, inp.otherIncome.dividends, inp.otherIncome.other), mutate: (m) => { m.otherIncome = { savingsInterest: 0, depositInterest: 0, dividends: 0, other: 0 }; } },
     { id: 'capgains', label: 'Capital gains', kind: 'income', amount: sum(inp.capitalGains.stcgEquity, inp.capitalGains.ltcgEquity, inp.capitalGains.ltcgOther, inp.capitalGains.lottery), mutate: (m) => { m.capitalGains = { stcgEquity: 0, ltcgEquity: 0, ltcgOther: 0, lottery: 0 }; } },
-    { id: 'hra', label: num(inp.salary.hraReceived) > 0 ? 'HRA exemption (rent paid)' : 'Rent paid (80GG)', kind: 'relief', amount: num(inp.salary.rentPaid), mutate: (m) => { m.salary.rentPaid = 0; } },
-    { id: 'homeloan', label: 'Home loan interest, self-occupied (24(b))', kind: 'relief', amount: num(inp.houseProperty.selfOccupiedInterest), mutate: (m) => { m.houseProperty.selfOccupiedInterest = 0; } },
-    { id: '80c', label: '80C (EPF, PPF, ELSS, insurance)', kind: 'relief', amount: num(inp.deductions.s80c) + (inp.deductions.includeEpf ? Math.max(num(inp.deductions.epfEmployee), 0.12 * num(inp.salary.basicDa)) : 0), mutate: (m) => { m.deductions.s80c = 0; m.deductions.includeEpf = false; m.deductions.epfEmployee = 0; } },
-    { id: 'nps_employer', label: 'Employer NPS (80CCD(2))', kind: 'relief', amount: num(inp.employer.npsContribution), mutate: (m) => { m.employer.npsContribution = 0; } },
-    { id: 'nps_own', label: 'Own NPS (80CCD(1) and (1B))', kind: 'relief', amount: num(inp.deductions.nps1b) + num(inp.deductions.nps1), mutate: (m) => { m.deductions.nps1b = 0; m.deductions.nps1 = 0; } },
-    { id: '80d', label: 'Health insurance (80D)', kind: 'relief', amount: sum(inp.deductions.healthSelf, inp.deductions.healthParents), mutate: (m) => { m.deductions.healthSelf = 0; m.deductions.healthParents = 0; } },
-    { id: '80e', label: 'Education loan interest (80E)', kind: 'relief', amount: num(inp.deductions.educationLoanInterest), mutate: (m) => { m.deductions.educationLoanInterest = 0; } },
-    { id: '80g', label: 'Donations (80G)', kind: 'relief', amount: num(inp.deductions.donations), mutate: (m) => { m.deductions.donations = 0; } },
+    { id: 'hra', label: num(inp.salary.hraReceived) > 0 ? 'HRA exemption (rent paid)' : 'Rent paid without HRA', sec: num(inp.salary.hraReceived) > 0 ? 'hra' : 'rentNoHra', kind: 'relief', amount: num(inp.salary.rentPaid), mutate: (m) => { m.salary.rentPaid = 0; } },
+    { id: 'homeloan', label: 'Home loan interest, a home you live in', sec: 'homeLoanInterest', kind: 'relief', amount: num(inp.houseProperty.selfOccupiedInterest), mutate: (m) => { m.houseProperty.selfOccupiedInterest = 0; } },
+    { id: '80c', label: 'Investments (EPF, PPF, ELSS, insurance)', sec: 'investments', kind: 'relief', amount: num(inp.deductions.s80c) + (inp.deductions.includeEpf ? Math.max(num(inp.deductions.epfEmployee), 0.12 * num(inp.salary.basicDa)) : 0), mutate: (m) => { m.deductions.s80c = 0; m.deductions.includeEpf = false; m.deductions.epfEmployee = 0; } },
+    { id: 'nps_employer', label: 'Your employer’s NPS contribution', sec: 'employerNps', kind: 'relief', amount: num(inp.employer.npsContribution), mutate: (m) => { m.employer.npsContribution = 0; } },
+    { id: 'nps_own', label: 'Your own NPS', sec: 'ownNps', kind: 'relief', amount: num(inp.deductions.nps1b) + num(inp.deductions.nps1), mutate: (m) => { m.deductions.nps1b = 0; m.deductions.nps1 = 0; } },
+    { id: '80d', label: 'Health insurance', sec: 'healthInsurance', kind: 'relief', amount: sum(inp.deductions.healthSelf, inp.deductions.healthParents), mutate: (m) => { m.deductions.healthSelf = 0; m.deductions.healthParents = 0; } },
+    { id: '80e', label: 'Education loan interest', sec: 'educationLoan', kind: 'relief', amount: num(inp.deductions.educationLoanInterest), mutate: (m) => { m.deductions.educationLoanInterest = 0; } },
+    { id: '80g', label: 'Donations', sec: 'donations', kind: 'relief', amount: num(inp.deductions.donations), mutate: (m) => { m.deductions.donations = 0; } },
     { id: 'lta', label: 'LTA exemption', kind: 'relief', amount: num(inp.salary.ltaExempt), mutate: (m) => { m.salary.ltaExempt = 0; } },
   ].filter((c) => c.amount > 0);
   const items = cand.map((c) => {
     const w = without(c.mutate);
     // income: tax falls when removed, so effect = base - without; relief: tax rises, effect = -(without - base)
     const eff = (k) => base[k].tax.total - w[k].tax.total;
-    const item = { id: c.id, label: c.label, kind: c.kind, amount: Math.round(c.amount), old: Math.round(eff('old')), new: Math.round(eff('new')) };
+    const item = { id: c.id, label: c.label, sec: c.sec, kind: c.kind, amount: Math.round(c.amount), old: Math.round(eff('old')), new: Math.round(eff('new')) };
     item.effect = item[regime];
     return item;
   }).filter((it) => it.old !== 0 || it.new !== 0);
