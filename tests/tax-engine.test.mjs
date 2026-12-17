@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { computeRegime, compareRegimes, AGE_BANDS } from '../public/js/tax-engine.js';
+import { SECTIONS, cite } from '../public/js/sections.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const rates = JSON.parse(readFileSync(path.join(here, '../public/data/tax_rates.json'), 'utf8'));
@@ -181,6 +182,11 @@ function checkTrue(name, cond, detail = '') {
   for (const city of ['Bengaluru', 'Hyderabad', 'Pune', 'Ahmedabad', 'Mumbai']) checkTrue(`${city}, FY 2026-27: HRA exempt up to 50% of Basic`, hraAt(city, 'FY2026-27').exempt === 300000 && hraAt(city, 'FY2026-27').metro === true);
   checkTrue('Bengaluru, FY 2025-26: still 40% (the Rules start in FY 2026-27)', hraAt('Bengaluru', 'FY2025-26').exempt === 240000);
   checkTrue('Gurugram (Other), FY 2026-27: 40%', hraAt('Other', 'FY2026-27').exempt === 240000 && hraAt('Other', 'FY2026-27').metro === false);
+  // the reviewer's case, rule 279: Basic ₹9 lakh, HRA received ₹4.5 lakh, rent ₹60,000 a month, no DA: limbs ₹4.5 lakh (HRA),
+  // ₹6.3 lakh (rent less 10% of Basic) and 50% of Basic ₹4.5 lakh, so ₹4.5 lakh exempt in Bengaluru for FY 2026-27; ₹3.6 lakh in FY 2025-26
+  const rule279 = (fy) => computeRegime({ fy, salary: { gross: 1800000, basicDa: 900000, hraReceived: 450000, rentPaid: 720000, city: 'Bengaluru' } }, 'old', rates).income.hraWorking.exempt;
+  checkTrue('rule 279 case: Bengaluru FY 2026-27 exempts ₹4,50,000', rule279('FY2026-27') === 450000);
+  checkTrue('rule 279 case: Bengaluru FY 2025-26 exempts ₹3,60,000', rule279('FY2025-26') === 360000);
   const hlow = computeRegime({ salary: { gross: 1200000, basicDa: 600000, hraReceived: 240000, rentPaid: 50000, city: 'Pune' } }, 'old', rates);
   checkTrue('rent below 10% of Basic+DA gives nil exemption, not negative', hlow.income.hraWorking.exempt === 0 && hlow.income.hraWorking.least === -10000);
 }
@@ -206,6 +212,18 @@ function checkTrue(name, cond, detail = '') {
 {
   const c = compareRegimes({ salary: { gross: 1500000 } }, rates);
   checkTrue('compare: new regime wins for 15L salary with no deductions', c.better === 'new', `old ${c.old.tax.total}, new ${c.new.tax.total}`);
+}
+
+// Section numbers: plain English in the labels, the 2025 section and the 1961 one in the help text. The three the
+// reviewer checked against the Act, and nothing shown for a mapping that is not confirmed (home-loan interest).
+{
+  checkTrue('rebate is section 156, formerly 87A', cite('rebate') === 'Section 156 of the Income-tax Act, 2025; formerly 87A.');
+  checkTrue('rounding is section 516, formerly 288B', SECTIONS.rounding.now === '516' && SECTIONS.rounding.was === '288B');
+  checkTrue('employer NPS is section 124(1), formerly 80CCD(2)', SECTIONS.employerNps.now === '124(1)' && SECTIONS.employerNps.was === '80CCD(2)');
+  checkTrue('FY 2025-26 cites the 1961 Act first', cite('rebate', 'FY2025-26') === 'Section 87A of the Income-tax Act, 1961 (section 156 in the 2025 Act).');
+  checkTrue('home-loan interest: no 2025 number until confirmed', SECTIONS.homeLoanInterest.now === null && /not confirmed/.test(cite('homeLoanInterest')));
+  const r = computeRegime({ salary: { gross: 1800000, basicDa: 900000 }, deductions: { s80c: 50000, healthSelf: 25000, nps1b: 50000 }, employer: { npsContribution: 50000 } }, 'old', rates);
+  checkTrue('deduction labels are plain English, every one carries its section', r.income.via.length >= 4 && r.income.via.every((v) => !/\b80[A-Z(]|s\.\d/.test(v.label) && SECTIONS[v.sec]));
 }
 
 console.log(failures === 0 ? '\nAll tests passed.' : `\n${failures} test(s) FAILED.`);
