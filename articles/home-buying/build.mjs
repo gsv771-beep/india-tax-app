@@ -208,7 +208,7 @@ a{color:var(--ox)}
   <div class="endnote">
     <p><b>Notes</b></p>
     <ol>${notes.map((n) => `<li>${n}</li>`).join('')}</ol>
-    <p>Ankit and Priya are made up; every figure is real arithmetic, worked out by the TaxCompass home-buying calculator on stamp duty and registration rates as of September 2026, which states change by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit. Not advice: check the figures with your sub-registrar and lender before you sign.</p>
+    <p>Ankit and Priya are made up; every figure is real arithmetic, worked out by the TaxCompass home-buying calculator. Pune’s stamp duty (5% + 1% metro cess + 1% local body tax, 1 point less for a woman buying alone) and registration (1%, capped at ₹30,000) were checked at the Maharashtra Department of Registration and Stamps (igrmaharashtra.gov.in) in December 2026; the other cities’ rates are as of September 2026, and states change them by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit: Master Circular – Housing Finance, RBI/2024-25/11, 2 April 2024 (90% up to ₹30 lakh, 80% up to ₹75 lakh, 75% above); stamp duty and registration cannot be counted in the price the bank lends against. Not advice: check the figures with your sub-registrar and lender before you sign.</p>
   </div>
 </article>
 </div>

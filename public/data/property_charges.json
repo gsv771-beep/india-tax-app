@@ -31,7 +31,8 @@
         "composition": "5% stamp duty + 1% metro cess + 1% local body tax (LBT). Women buying residential property in their sole name pay 1 point less.",
         "confidence": "verified",
         "as_of": "2026-09",
-        "sources": ["https://homefirstindia.com/blog/article/stamp-duty-registration-charges-maharashtra", "https://www.squareyards.com/blog/stamp-duty-and-registration-charges-in-maharashtra"]
+        "checked_at_official_source": "2026-12 (igrmaharashtra.gov.in, by the site owner)",
+        "sources": ["https://igrmaharashtra.gov.in", "https://homefirstindia.com/blog/article/stamp-duty-registration-charges-maharashtra", "https://www.squareyards.com/blog/stamp-duty-and-registration-charges-in-maharashtra"]
       },
       "registration": { "rate": 0.01, "cap": 30000, "note": "1% of value, capped at ₹30,000.", "confidence": "verified" },
       "mortgage_deed_stamp": { "rate": 0.003, "cap": 500000, "note": "Stamp duty on the mortgage deed (0.3% of loan, max ₹5 lakh).", "confidence": "corroborated" }
