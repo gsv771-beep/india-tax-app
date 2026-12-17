@@ -74,10 +74,19 @@ ok('non-resident has no indexed option', cg({ asset: 'property', buyDate: '2015-
   const r = cg({ asset: 'property', buyDate: '2025-01-01', sellDate: '2026-06-01', cost: 5000000, sale: 5500000, slabRate: 0.30 });
   ok('property ST at slab', !r.longTerm && Math.abs(r.tax - 500000 * 0.30) < 0.01);
 }
-// Sale in FY 2026-27 falls back to the latest CII and says so
+// Sale in FY 2026-27 uses the notified CII of 384 (CBDT Notification No. 85/2026), with no fallback note.
+// ₹30 lakh bought in FY 2010-11 (CII 167), sold for ₹70 lakh: indexed cost ₹68,98,204, gain ₹1,01,796,
+// tax at 20% ₹20,359 + 4% cess = ₹21,174 (it was ₹51,066 while 376 stood in for the missing year)
 {
-  const r = cg({ asset: 'property', buyDate: '2015-06-01', sellDate: '2026-09-01', cost: 5000000, sale: 12000000, resident: true });
-  ok('CII fallback note present for FY 2026-27', r.notes.some((n) => /Cost Inflation Index for FY 2026-27/.test(n)));
+  const r = cg({ asset: 'property', buyDate: '2010-09-01', sellDate: '2026-09-01', cost: 3000000, sale: 7000000, resident: true });
+  ok('FY 2026-27 sale uses CII 384', r.options.indexed.ciiSell.value === 384 && r.options.indexed.ciiSell.fy === '2026-27' && !r.options.indexed.ciiSell.fallback);
+  ok('FY 2026-27 sale: no CII fallback note', !r.notes.some((n) => /is not in the data yet/.test(n)));
+  ok('₹30 lakh (FY 2010-11) sold for ₹70 lakh in FY 2026-27: ₹21,174 with cess', Math.round(r.total) === 21174, String(Math.round(r.total)));
+}
+// A sale in a year not yet notified (FY 2027-28) still falls back to the latest CII and says so
+{
+  const r = cg({ asset: 'property', buyDate: '2015-06-01', sellDate: '2027-09-01', cost: 5000000, sale: 12000000, resident: true });
+  ok('CII fallback note present for FY 2027-28', r.options.indexed.ciiSell.fallback && r.notes.some((n) => /Cost Inflation Index for FY 2027-28/.test(n)));
 }
 // Debt MF bought after 1 Apr 2023: slab always
 {
