@@ -31,7 +31,8 @@ export async function salarySsr(m, env, url) {
 export async function onRequest({ request, next, env }) {
   const url = new URL(request.url);
   const path = url.pathname;
-  const isPage = request.method === 'GET' && !path.startsWith('/api/') && !/\.[a-z0-9]+$/i.test(path);
+  // articles (/articles/...) are their own pages with their own head, served as they are
+  const isPage = request.method === 'GET' && !path.startsWith('/api/') && !path.startsWith('/articles/') && !/\.[a-z0-9]+$/i.test(path);
   const res = await next();
   if (!isPage || res.status !== 200 || !(res.headers.get('content-type') || '').includes('text/html')) return res;
 

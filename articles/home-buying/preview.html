@@ -1,0 +1,453 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The ₹1 crore flat</title>
+<meta name="description" content="A ₹1 crore under-construction flat in Pune costs ₹1,15,37,500 once stamp duty, GST and loan charges are added, and needs ₹40.38 lakh in cash on day one.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6f1e6;--sheet:#fbf8f1;--ink:#1b2a41;--ink-2:#3b4658;--muted:#5f6672;--rule:#cdc4b1;--rule-2:#1b2a41;--ox:#7a1f2b;--ox-soft:#f1e4e1;--field:#ffffff;color-scheme:light}
+/* always ivory paper: the newspaper look has no dark edition */
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif 4",Georgia,"Noto Serif",serif;font-size:18px;line-height:1.62;-webkit-text-size-adjust:100%}
+.num,.ledger,.box,.mast-top,.kicker,.byline,.edition,nav,footer{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+/* masthead */
+.mast{text-align:center;padding:18px 0 0}
+.mast-top{display:flex;justify-content:space-between;gap:12px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.mast-name{font-weight:700;font-size:clamp(2.6rem,9vw,4.6rem);line-height:1;letter-spacing:-.02em;margin:14px 0 6px}
+.mast-name span{color:var(--ox)}
+.mast-tag{font-style:italic;color:var(--ink-2);font-size:1rem;margin:0 0 12px}
+nav{border-top:3px double var(--rule-2);border-bottom:1px solid var(--rule-2);display:flex;justify-content:center;flex-wrap:wrap;gap:4px 22px;padding:9px 0;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+nav a{color:var(--ink);text-decoration:none}nav a[aria-current]{color:var(--ox)}
+/* article */
+article{max-width:680px;margin:0 auto;padding:30px 0 40px}
+.kicker{color:var(--ox);font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0 0 10px}
+h1{font-size:clamp(2rem,6.2vw,3rem);line-height:1.08;letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance;font-weight:700}
+.deck{font-size:1.2rem;line-height:1.45;color:var(--ink-2);font-style:italic;margin:0 0 16px;text-wrap:pretty}
+.byline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0;margin-bottom:26px}
+.byline b{color:var(--ink);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+p{margin:0 0 1.05em}
+.lead::first-letter{float:left;font-size:3.6em;line-height:.85;font-weight:700;padding:6px 8px 0 0;color:var(--ox)}
+h2{font-size:1.45rem;line-height:1.2;margin:2.1em 0 .5em;padding-top:.6em;border-top:1px solid var(--rule);text-wrap:balance}
+/* the conversation */
+.talk{margin:22px 0 26px;border-left:3px solid var(--ox);padding:2px 0 2px 16px}
+.talk p{margin:0 0 .7em}
+.talk b{font-family:Inter,system-ui,sans-serif;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ox);display:block;margin-bottom:1px}
+.figure{margin:24px 0;padding:18px 0;border-top:3px double var(--rule-2);border-bottom:1px solid var(--rule-2);text-align:center}
+.figure .big{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:clamp(2.2rem,8vw,3.2rem);font-variant-numeric:tabular-nums;color:var(--ox);line-height:1.05;letter-spacing:-.02em}
+.figure .cap{display:block;margin-top:6px;font-size:.98rem;color:var(--ink-2)}
+/* ledger tables: figures in clean tabular type, labels led by dots */
+.ledger{width:100%;border-collapse:collapse;font-size:.95rem;font-variant-numeric:tabular-nums;margin:10px 0 18px}
+.ledger caption{caption-side:top;text-align:left;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-bottom:6px}
+.ledger th{font-weight:400;text-align:left;padding:7px 0;color:var(--ink-2)}
+.ledger th span{display:flex;align-items:baseline;gap:6px}
+.ledger th span::after{content:"";flex:1;border-bottom:1px dotted var(--rule);transform:translateY(-3px)}
+.ledger td{width:1%;text-align:right;padding:7px 0 7px 8px;white-space:nowrap;font-weight:500}   /* the amount column only as wide as its widest figure, so the dots run up to it */
+.ledger tfoot th,.ledger tfoot td{border-top:2px solid var(--rule-2);font-weight:700;color:var(--ink);padding-top:9px}
+.ledger tfoot tr.cash th,.ledger tfoot tr.cash td{border-top:3px double var(--rule-2);color:var(--ox);font-size:1.05rem}
+.ledger tfoot tr.sub th,.ledger tfoot tr.sub td{border-top:0;font-weight:500;color:var(--ink-2)}
+.ledger sup,.cities sup{color:var(--ox);font-size:.65em;margin-left:1px}
+.cities{width:100%;border-collapse:collapse;font-family:Inter,system-ui,sans-serif;font-size:.92rem;font-variant-numeric:tabular-nums;margin:10px 0 6px}
+.cities th,.cities td{padding:8px 0;border-bottom:1px solid var(--rule);text-align:right}
+.cities th:first-child,.cities td:first-child{text-align:left}
+.cities thead th{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--rule-2)}
+.cities tr.is-pune td{color:var(--ox);font-weight:700}
+.note{font-family:Inter,system-ui,sans-serif;font-size:.8rem;color:var(--muted);margin:0 0 1em}
+/* the boxed calculation: the real engine, modern inputs */
+.box{margin:34px -6px;border:2px solid var(--rule-2);background:var(--sheet)}
+.box-head{background:var(--ink);color:var(--paper);display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 14px}
+.box-head b{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase}
+.box-head span{font-size:.74rem;opacity:.85}
+.box-body{padding:14px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.fields{grid-template-columns:1fr}}
+.fields label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;font-weight:600;color:var(--ink-2)}
+.fields input,.fields select{font:inherit;font-size:1rem;font-weight:500;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:11px 12px;min-height:46px;width:100%}
+.fields input:focus,.fields select:focus{outline:2px solid var(--ox);outline-offset:1px;border-color:var(--ox)}
+.fields small{font-weight:400;color:var(--muted)}
+.box .ledger{margin:16px 0 4px}
+.box .warn{font-size:.78rem;color:var(--muted);margin:8px 0 0}
+.aside{margin:26px 0;padding:14px 16px;background:var(--ox-soft);border-left:3px solid var(--ox)}
+.aside h3{font-family:Inter,system-ui,sans-serif;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;margin:0 0 8px;color:var(--ox)}
+.aside ul{margin:0;padding-left:1.1em}.aside li{margin:.25em 0}
+.endnote{border-top:3px double var(--rule-2);margin-top:30px;padding-top:12px;font-family:Inter,system-ui,sans-serif;font-size:.8rem;color:var(--muted)}
+.endnote ol{padding-left:1.2em;margin:.4em 0 .8em}
+footer{border-top:1px solid var(--rule);text-align:center;font-size:.74rem;color:var(--muted);padding:16px 0 28px}
+a{color:var(--ox)}
+@media (max-width:520px){body{font-size:17px}.mast-top span:last-child{display:none}.box{margin:30px 0}}
+</style></head><body>
+<div class="wrap">
+<header class="mast">
+  <div class="mast-top"><span>Thursday, 17 December 2026</span><span>Money, worked out</span><span>Free · No sign-up</span></div>
+  <div class="mast-name">Tax<span>Compass</span></div>
+  <p class="mast-tag">Know the number. Make the decision.</p>
+  <nav aria-label="Sections"><a href="#">Salary</a><a href="#">Tax</a><a href="#" aria-current="page">Homes</a><a href="#">Loans</a><a href="#">Investing</a><a href="#">Retirement</a></nav>
+</header>
+
+<article>
+  <p class="kicker">The honest math · Homes</p>
+  <h1>The ₹1 crore flat that needs ₹40.38 lakh on day one</h1>
+  <p class="deck">Ankit and Priya planned for a 20% down payment on a flat in Pune. The bill that arrived was twice that. Here is every line of it.</p>
+  <div class="byline"><span><b>TaxCompass desk</b> · Figures from our home-buying calculator</span><span>Rates as of September 2026</span></div>
+
+  <p class="lead">The flat was ₹1 crore, under construction, in Pune. Ankit, 31, had done the sum everyone does: the bank lends 80%, so they needed 20%. Twenty lakh, saved over six years, sitting in a fixed deposit.</p>
+  <div class="talk">
+    <p><b>Ankit</b>“We have the twenty lakh. The rest is the loan. We’re fine.”</p>
+    <p><b>Priya</b>“The builder’s sheet says GST. And there’s stamp duty. Does the bank pay those?”</p>
+    <p><b>Ankit</b>“It’s a home loan. It covers the home.”</p>
+  </div>
+  <p>It doesn’t. A home loan covers part of the agreed price and nothing else. Stamp duty, GST, registration, the builder’s extras and the bank’s own fees are paid in cash, by you, before the keys.</p>
+
+  <h2>The bill</h2>
+  <table class="ledger"><tbody><tr><th scope="row"><span>Stamp duty, Pune</span></th><td>₹7,00,000</td></tr><tr><th scope="row"><span>Registration fee</span></th><td>₹30,000</td></tr><tr><th scope="row"><span>GST on under-construction property</span></th><td>₹5,00,000</td></tr><tr><th scope="row"><span>Legal, title search and valuation</span></th><td>₹10,000</td></tr><tr><th scope="row"><span>Builder charges, estimated at 2.5% of the price</span></th><td>₹2,50,000</td></tr><tr><th scope="row"><span>Loan processing fee</span></th><td>₹25,000</td></tr><tr><th scope="row"><span>Stamp duty on the mortgage deed<sup>1</sup></span></th><td>₹22,500</td></tr></tbody><tfoot><tr><th scope="row">On top of the ₹1 crore price</th><td>₹15,37,500</td></tr><tr class="sub"><th scope="row">What the flat really costs</th><td>₹1,15,37,500</td></tr></tfoot></table>
+  <p>That is 15.4% on top of the price. The two big lines are the state’s stamp duty, ₹7,00,000, and GST at 5%, ₹5,00,000, which is charged only because the flat is still being built.</p>
+
+  <h2>Then the bank’s limit</h2>
+  <p>The second surprise is the loan itself. The RBI caps a home loan at 80% of the price only up to ₹75 lakh of loan; above that, the cap is 75%. On a ₹1 crore flat, the most any bank can lend is ₹75 lakh.</p>
+  <table class="ledger"><tbody>
+    <tr><th scope="row"><span>What the flat really costs</span></th><td>₹1,15,37,500</td></tr>
+    <tr><th scope="row"><span>The most the bank can lend</span></th><td>− ₹75,00,000</td></tr>
+  </tbody><tfoot><tr class="cash"><th scope="row">Cash needed on day one</th><td>₹40,37,500</td></tr></tfoot></table>
+  <div class="figure"><div class="big">₹40.38 lakh</div><span class="cap">in cash, not the ₹20 lakh they had planned for</span></div>
+
+  <section class="box" aria-label="Run the numbers">
+    <div class="box-head"><b>Run the numbers</b><span>Our home-buying calculator</span></div>
+    <div class="box-body">
+      <div class="fields">
+        <label>City<select id="r-city"><option>Mumbai</option><option>Delhi</option><option>Bengaluru</option><option>Hyderabad</option><option>Chennai</option><option>Kolkata</option><option selected>Pune</option></select></label>
+        <label>Price of the flat (₹)<input id="r-price" inputmode="numeric" value="1,00,00,000"></label>
+        <label>Stage<select id="r-status"><option value="under_construction">Under construction</option><option value="ready">Ready to move in</option><option value="resale">Resale</option></select></label>
+        <label>Bought in the name of<select id="r-buyer"><option value="man">A man</option><option value="woman">A woman</option><option value="joint">Jointly</option></select></label>
+        <label>Builder’s extras (% of price) <small>until you have the cost sheet</small><input id="r-builder" inputmode="decimal" value="2.5"></label>
+        <label>Loan you will take (₹) <small>empty: the most the bank can lend</small><input id="r-loan" inputmode="numeric" placeholder="the most allowed"></label>
+      </div>
+      <div id="r-out" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <h2>It depends where you buy</h2>
+  <p>The same ₹1 crore under-construction flat, the same ₹75 lakh loan, in seven cities. Stamp duty is a state matter, and it moves the bill by more than ₹4.7 lakh.</p>
+  <table class="cities"><thead><tr><th scope="col">City</th><th scope="col">On top of the price</th><th scope="col">Cash on day one</th></tr></thead><tbody>
+  <tr><td>Hyderabad<sup>2</sup></td><td>₹14,22,500</td><td>₹39,22,500</td></tr><tr><td>Mumbai</td><td>₹14,37,500</td><td>₹39,37,500</td></tr><tr><td>Kolkata<sup>3</sup><sup>4</sup></td><td>₹15,00,000</td><td>₹40,00,000</td></tr><tr><td>Delhi<sup>5</sup></td><td>₹15,00,100</td><td>₹40,00,100</td></tr><tr class="is-pune"><td>Pune</td><td>₹15,37,500</td><td>₹40,37,500</td></tr><tr><td>Bengaluru<sup>6</sup></td><td>₹15,52,500</td><td>₹40,52,500</td></tr><tr><td>Chennai</td><td>₹18,92,500</td><td>₹43,92,500</td></tr>
+  </tbody></table>
+  <p class="note">A man buying in his own name; registration, loan charges and the builder’s extras (estimated at 2.5%) included.</p>
+
+  <h2>Two things that change the bill</h2>
+  <p><b>A ready flat carries no GST.</b> Bought ready to move in, the same Pune flat costs ₹5,00,000 less: ₹1,10,37,500 instead of ₹1,15,37,500. Under construction, if you rent meanwhile, you may pay rent and EMI together until possession.</p>
+  <p><b>Some states charge women less stamp duty.</b> In Pune, a flat in a woman’s sole name pays one point less: ₹1,00,000 on this one. Mumbai and Delhi have similar concessions; Bengaluru, Hyderabad, Chennai and Kolkata do not.</p>
+  <div class="aside"><h3>Not on this bill</h3><ul>
+    <li>The builder’s extras above are an estimate (2.5% of the price, the middle of the usual 2–3%): parking, club membership, a maintenance deposit. The builder’s cost sheet has the real figures, and some of them carry 18% GST.</li>
+    <li>Interiors, if the flat comes bare.</li>
+    <li>1% TDS: above ₹50 lakh you deduct it from what you pay the seller and deposit it yourself. It comes out of the price, not on top, but it is a form to file on the day.</li>
+  </ul></div>
+
+  <h2>The number to save for</h2>
+  <p>Ankit and Priya’s plan was off by ₹20.38 lakh, and they are not careless people: the 20% figure is what everyone repeats. The figure to save for is the price, plus stamp duty, GST and fees, minus what the bank will actually lend. For their flat, that is ₹40,37,500.</p>
+
+  <div class="endnote">
+    <p><b>Notes</b></p>
+    <ol><li>Stamp duty on the mortgage deed (0.3% of loan, max ₹5,00,000): corroborated. Stamp duty on the mortgage deed (0.3% of loan, max ₹5 lakh).</li><li>The mortgage-deed stamp for Hyderabad is unverified; your lender will quote the exact figure.</li><li>Stamp duty for Kolkata is corroborated: confirm with the sub-registrar before relying on it.</li><li>The mortgage-deed stamp for Kolkata is unverified; your lender will quote the exact figure.</li><li>The mortgage-deed stamp for Delhi is unverified; your lender will quote the exact figure.</li><li>Stamp duty for Bengaluru is corroborated: One lender page describes the add-on as a flat 0.5% cess on the duty; most describe 10% cess + 2% surcharge on the duty (0.6 points on a 5% duty). The larger figure is used..</li></ol>
+    <p>Ankit and Priya are made up; every figure is real arithmetic, worked out by the TaxCompass home-buying calculator on stamp duty and registration rates as of September 2026, which states change by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit. Not advice: check the figures with your sub-registrar and lender before you sign.</p>
+  </div>
+</article>
+</div>
+<footer>TaxCompass · Know the number. Make the decision. · Draft prototype, not published</footer>
+<script>
+const { propertyCost, PROPERTY_CITIES } = (() => {
+/**
+ * True cost of buying a home: the sticker price plus everything that is not on the sticker.
+ * Pure functions; rates come from data/property_charges.json (passed in as `data`).
+ *
+ * propertyCost(inputs, data) -> { lines, price, statutory, total, hiddenTotal, hiddenPct, cashBeforeLoan, notes, warnings }
+ *
+ * inputs: {
+ *   city, price,
+ *   status: 'under_construction' | 'ready' | 'resale',
+ *   buyer: 'man' | 'woman' | 'joint',
+ *   affordable: bool            (GST 1% band: carpet area and value limits)
+ *   brokerageRate: 0.01         (applies to resale only unless brokerageOnNew is true)
+ *   brokerageOnNew: bool
+ *   builderCharges: [{ label, amount }]   free-form, rupees
+ *   builderPct: 0.025           builder charges as a share of the price, when there is no cost sheet yet
+ *                               (builder purchases only; ignored on resale)
+ *   interiors: 0                optional
+ *   legalAndValuation: 10000
+ *   loanAmount: 0               drives processing fee and mortgage-deed stamp
+ *   processingFeeRate: 0.005, processingFeeCap: 25000
+ * }
+ */
+
+const PROPERTY_CITIES = ['Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata', 'Pune'];
+const STATUSES = ['under_construction', 'ready', 'resale'];
+const BUYERS = ['man', 'woman', 'joint'];
+
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+
+/** Stamp duty for a city on a value, by buyer category. Returns { amount, rate, label }. */
+function stampDuty(city, value, buyer, data) {
+  const c = data.cities[city];
+  if (!c) throw new Error(`No charge data for ${city}`);
+  const sd = c.stamp_duty;
+  let rate;
+  if (sd.slabs) {
+    const slab = sd.slabs.find((s) => s.upto == null || value <= s.upto);
+    rate = slab.rate;
+  } else {
+    rate = sd.by_buyer[buyer] ?? sd.by_buyer.man;
+  }
+  let amount = value * rate;
+  const parts = [`${pct(rate)} stamp duty`];
+  if (sd.surcharge_on_duty) { amount *= 1 + sd.surcharge_on_duty; parts.push(`${pct(sd.surcharge_on_duty)} cess and surcharge on the duty`); }
+  if (sd.transfer_duty) { amount += value * sd.transfer_duty; parts.push(`${pct(sd.transfer_duty)} transfer duty`); }
+  return { amount, rate: value > 0 ? amount / value : 0, label: parts.join(' + '), confidence: sd.confidence, composition: sd.composition };
+}
+
+/** Registration fee: rate with an optional cap and fixed extra. */
+function registrationFee(city, value, data) {
+  const r = data.cities[city].registration;
+  let amount = value * r.rate;
+  if (r.cap != null) amount = Math.min(amount, r.cap);
+  amount += r.fixed_extra || 0;
+  return { amount, rate: r.rate, cap: r.cap, note: r.note, confidence: r.confidence };
+}
+
+function gstOnPurchase(price, status, affordable, data) {
+  if (status !== 'under_construction') return { amount: 0, rate: 0 };
+  const rate = affordable ? data.gst.under_construction.affordable : data.gst.under_construction.standard;
+  return { amount: price * rate, rate };
+}
+
+function pct(x) { return `${+(x * 100).toFixed(2)}%`; }
+
+function propertyCost(inputsIn, data) {
+  const i = { status: 'ready', buyer: 'man', affordable: false, brokerageRate: data.customary.brokerage.default_rate, brokerageOnNew: false, builderCharges: [], interiors: 0, legalAndValuation: data.customary.legal_and_valuation.default_amount, loanAmount: 0, processingFeeRate: data.customary.loan_processing_fee.default_rate, processingFeeCap: data.customary.loan_processing_fee.cap, ...inputsIn };
+  const price = num(i.price);
+  const city = data.cities[i.city] ? i.city : PROPERTY_CITIES[0];
+  const lines = [];
+  const warnings = [];
+  const notes = [];
+  const add = (id, label, amount, extra = {}) => { if (amount > 0) lines.push({ id, label, amount, ...extra }); };
+
+  add('price', 'Agreed price', price, { kind: 'price' });
+
+  // --- statutory: paid to the state on registration ---
+  const sd = stampDuty(city, price, i.buyer, data);
+  add('stamp_duty', `Stamp duty, ${city} (${sd.label})`, sd.amount, { kind: 'statutory', confidence: sd.confidence, detail: sd.composition });
+  if (sd.confidence !== 'verified') warnings.push(`Stamp duty for ${city} is ${sd.confidence}: ${data.cities[city].stamp_duty.conflict || 'confirm with the sub-registrar before relying on it'}.`);
+  const reg = registrationFee(city, price, data);
+  add('registration', `Registration fee (${pct(reg.rate)}${reg.cap ? `, capped at ₹${reg.cap.toLocaleString('en-IN')}` : ''})`, reg.amount, { kind: 'statutory', confidence: reg.confidence, detail: reg.note });
+  const gst = gstOnPurchase(price, i.status, i.affordable, data);
+  if (i.status === 'under_construction') add('gst', `GST on under-construction property (${pct(gst.rate)}${i.affordable ? ', affordable housing' : ''})`, gst.amount, { kind: 'statutory', confidence: data.gst.confidence, detail: data.gst.note });
+  else notes.push('No GST: it applies only to under-construction property bought from a builder.');
+
+  // --- customary: brokerage, legal, builder extras ---
+  const brokerage = i.status === 'resale' || i.brokerageOnNew ? price * num(i.brokerageRate) : 0;
+  add('brokerage', `Brokerage (${pct(num(i.brokerageRate))})`, brokerage, { kind: 'customary' });
+  add('legal', 'Legal, title search and valuation', num(i.legalAndValuation), { kind: 'customary' });
+  for (const [k, b] of (i.builderCharges || []).entries()) add(`builder_${k}`, b.label || 'Builder charge', num(b.amount), { kind: 'builder' });
+  if (i.status !== 'resale' && num(i.builderPct) > 0) {
+    const est = data.customary.builder_charges_estimate || {};
+    add('builder_estimate', `Builder charges, estimated at ${pct(num(i.builderPct))} of the price`, price * num(i.builderPct), { kind: 'builder', detail: est.note });
+  }
+  add('interiors', 'Interiors and furnishing', num(i.interiors), { kind: 'optional' });
+
+  // --- loan-linked ---
+  const loan = num(i.loanAmount);
+  if (loan > 0) {
+    const fee = Math.min(loan * num(i.processingFeeRate), num(i.processingFeeCap) || Infinity);
+    add('processing_fee', `Loan processing fee (${pct(num(i.processingFeeRate))}${i.processingFeeCap ? `, capped at ₹${num(i.processingFeeCap).toLocaleString('en-IN')}` : ''})`, fee, { kind: 'loan' });
+    const md = data.cities[city].mortgage_deed_stamp;
+    if (md) {
+      const stamp = Math.min(loan * md.rate, md.cap || Infinity);
+      add('mortgage_stamp', `Stamp duty on the mortgage deed (${pct(md.rate)} of loan${md.cap ? `, max ₹${md.cap.toLocaleString('en-IN')}` : ''})`, stamp, { kind: 'loan', confidence: md.confidence, detail: md.note });
+      if (md.confidence === 'unverified') warnings.push(`The mortgage-deed stamp for ${city} is unverified; your lender will quote the exact figure.`);
+    }
+  }
+
+  if (price >= 5000000) notes.push(data.customary.tds_note);
+
+  const sum = (kind) => lines.filter((l) => l.kind === kind).reduce((s, l) => s + l.amount, 0);
+  const statutory = sum('statutory');
+  const total = lines.reduce((s, l) => s + l.amount, 0);
+  const hiddenTotal = total - price;
+  return {
+    city, price, lines, statutory, customary: sum('customary'), builder: sum('builder'), optional: sum('optional'), loanCosts: sum('loan'),
+    total, hiddenTotal, hiddenPct: price > 0 ? hiddenTotal / price : 0,
+    financeable: price, // the bank lends against the price only
+    cashBeforeLoan: total,
+    notes, warnings,
+  };
+}
+
+return { propertyCost, PROPERTY_CITIES };
+})();
+const { maxLoanByLtv } = (() => {
+/**
+ * Home loan eligibility the way a lender's credit desk works it out: the loan you get is the
+ * smallest of what your repayment capacity (FOIR), the RBI loan-to-value cap and your age allow,
+ * after a credit-score gate. Pure functions; conventions come from data/loan_policy.json.
+ *
+ * loanEligibility(inputs, policy) -> see the return block at the bottom.
+ * inputs: {
+ *   netMonthly, grossMonthly, variablePayMonthly, rentalMonthly, coApplicantMonthly,
+ *   existingEmi, creditCardOutstanding,
+ *   creditScore (0 = not known), age (0 = not known), employment: 'salaried' | 'self_employed',
+ *   ratePct (base rate before score premium), tenureYears (wanted),
+ *   propertyPrice (0 = no property yet), loanWanted (0 = as much as allowed),
+ *   overrides: { incomeBasis, foir, loanEndAge, maxTenureYears }   optional, from the assumptions panel
+ * }
+ */
+
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+
+/** Principal that a given EMI services over n months at monthly rate r. */
+function principalForEmi(emi, annualRatePct, months) {
+  const r = annualRatePct / 1200;
+  if (emi <= 0 || months <= 0) return 0;
+  if (r === 0) return emi * months;
+  return (emi * (Math.pow(1 + r, months) - 1)) / (r * Math.pow(1 + r, months));
+}
+
+function emiFor(P, annualRatePct, months) {
+  const r = annualRatePct / 1200;
+  if (P <= 0 || months <= 0) return 0;
+  return r === 0 ? P / months : (P * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+}
+
+/** RBI cap: the largest loan such that loan <= ltv(loan) x price, across the bands. */
+function maxLoanByLtv(price, policy) {
+  let best = 0;
+  for (const b of policy.ltv.bands) {
+    const cap = b.loan_upto == null ? Infinity : b.loan_upto;
+    best = Math.max(best, Math.min(cap, price * b.max_ltv));
+  }
+  return best;
+}
+
+function ltvRateFor(loan, policy) {
+  const b = policy.ltv.bands.find((x) => x.loan_upto == null || loan <= x.loan_upto);
+  return b ? b.max_ltv : policy.ltv.bands.at(-1).max_ltv;
+}
+
+function foirFor(income, employment, policy) {
+  const b = policy.foir.bands.find((x) => x.income_upto == null || income <= x.income_upto);
+  return b ? b[employment === 'self_employed' ? 'self_employed' : 'salaried'] : 0.5;
+}
+
+function scorePremiumBps(score, policy) {
+  if (!score) return 0;
+  const row = [...policy.credit_score.premium_bps].sort((a, b) => b.score_from - a.score_from).find((r) => score >= r.score_from);
+  return row ? row.bps : policy.credit_score.premium_bps.at(-1).bps;
+}
+
+function loanEligibility(inputsIn, policy) {
+  const i = { employment: 'salaried', ratePct: policy.rate.default_pct, tenureYears: 20, overrides: {}, ...inputsIn };
+  const o = i.overrides || {};
+  const employment = i.employment === 'self_employed' ? 'self_employed' : 'salaried';
+  const warnings = [];
+
+  // --- income the lender counts ---
+  const basis = o.incomeBasis || policy.foir.income_basis;
+  const own = basis === 'gross' ? num(i.grossMonthly) || num(i.netMonthly) : num(i.netMonthly) || num(i.grossMonthly);
+  const h = policy.income_haircuts;
+  const variable = num(i.variablePayMonthly) * h.variable_pay;
+  const rental = num(i.rentalMonthly) * h.rental_income;
+  const co = num(i.coApplicantMonthly) * h.co_applicant;
+  const counted = own + variable + rental + co;
+  const income = { basis, own, variable, rental, coApplicant: co, counted };
+
+  // --- obligations ---
+  const cardObligation = num(i.creditCardOutstanding) * policy.obligations.credit_card_pct_of_outstanding;
+  const existingEmi = num(i.existingEmi) + cardObligation;
+
+  // --- credit gate and rate ---
+  const score = num(i.creditScore);
+  const premiumBps = scorePremiumBps(score, policy);
+  const rate = { base: num(i.ratePct), premiumBps, effective: num(i.ratePct) + premiumBps / 100 };
+  const rejected = score > 0 && score < policy.credit_score.reject_below;
+  if (rejected) warnings.push(`A credit score of ${score} is below the ${policy.credit_score.reject_below} most lenders will consider. Income does not rescue this; the score has to come up first.`);
+  else if (score > 0 && score < policy.credit_score.best_rate_from) warnings.push(`A score of ${score} usually means a rate about ${premiumBps / 100}% above the best offer. Above ${policy.credit_score.best_rate_from} unlocks the best pricing.`);
+  if (!score) warnings.push('No credit score entered: assuming 750+. Most lenders price the rate on it and refuse below about 650.');
+
+  // --- FOIR capacity ---
+  const foir = o.foir != null ? num(o.foir) : foirFor(counted, employment, policy);
+  const maxEmi = Math.max(0, counted * foir - existingEmi);
+  const foirNow = counted > 0 ? existingEmi / counted : 0;
+
+  // --- tenure by age ---
+  const endBy = o.loanEndAge != null ? num(o.loanEndAge) : policy.age.loan_must_end_by[employment];
+  const maxTenure = o.maxTenureYears != null ? num(o.maxTenureYears) : policy.age.max_tenure_years;
+  const age = num(i.age);
+  const allowedByAge = age > 0 ? Math.max(0, Math.min(maxTenure, endBy - age)) : maxTenure;
+  const wanted = Math.max(1, Math.min(num(i.tenureYears) || 20, maxTenure));
+  const used = Math.max(0, Math.min(wanted, allowedByAge));
+  const tenure = { wanted, allowedByAge, used, endBy, ageKnown: age > 0 };
+  if (age > 0 && allowedByAge < wanted) warnings.push(`At ${age}, a lender that wants the loan closed by ${endBy} allows ${allowedByAge} years, not ${wanted}.`);
+  if (age > 0 && allowedByAge <= 0) warnings.push(`At ${age} the loan cannot run past ${endBy} at this lender; look for one with a later cutoff or a younger co-applicant as the main borrower.`);
+
+  // --- the three caps ---
+  const months = used * 12;
+  const maxByFoir = principalForEmi(maxEmi, rate.effective, months);
+  const price = num(i.propertyPrice);
+  const maxByLtv = price > 0 ? maxLoanByLtv(price, policy) : Infinity;
+  let maxLoan = rejected ? 0 : Math.min(maxByFoir, maxByLtv);
+  let binding = rejected ? 'credit' : maxByFoir <= maxByLtv ? 'foir' : 'ltv';
+  if (!rejected && age > 0 && allowedByAge < wanted && binding === 'foir') binding = 'tenure';
+  if (!rejected && maxLoan <= 0) binding = maxEmi <= 0 ? 'foir' : binding;
+
+  const loanWanted = num(i.loanWanted);
+  const loan = loanWanted > 0 ? Math.min(loanWanted, maxLoan) : maxLoan;
+  const emi = emiFor(loan, rate.effective, months);
+  const foirAfter = counted > 0 ? (existingEmi + emi) / counted : 0;
+  const shortfall = loanWanted > 0 ? Math.max(0, loanWanted - maxLoan) : 0;
+
+  // --- levers: what would raise the ceiling, in rupees ---
+  const levers = [];
+  const recompute = (patch) => loanEligibility({ ...inputsIn, ...patch, _noLevers: true }, policy).maxLoan;
+  if (!rejected && !i._noLevers) {
+    if (num(i.existingEmi) > 0) levers.push({ id: 'clear_emis', label: `Close the existing EMIs (₹${Math.round(num(i.existingEmi)).toLocaleString('en-IN')}/month)`, gain: recompute({ existingEmi: 0, creditCardOutstanding: 0 }) - maxLoan });
+    if (num(i.creditCardOutstanding) > 0) levers.push({ id: 'clear_cards', label: 'Pay off credit-card balances before applying', gain: recompute({ creditCardOutstanding: 0 }) - maxLoan });
+    if (!num(i.coApplicantMonthly)) levers.push({ id: 'co_applicant', label: 'Add a co-applicant earning ₹50,000/month', gain: recompute({ coApplicantMonthly: 50000 }) - maxLoan });
+    if (age > 0 && allowedByAge < wanted) levers.push({ id: 'later_cutoff', label: `A lender that lets the loan run to 70 (e.g. SBI)`, gain: recompute({ overrides: { ...o, loanEndAge: 70 } }) - maxLoan });
+    if (wanted < allowedByAge) levers.push({ id: 'longer_tenure', label: `Take the full ${allowedByAge} years instead of ${wanted}`, gain: recompute({ tenureYears: allowedByAge }) - maxLoan });
+    if (score > 0 && score < policy.credit_score.best_rate_from) levers.push({ id: 'score', label: `Raise the score to ${policy.credit_score.best_rate_from}+ (rate ${premiumBps / 100}% lower)`, gain: recompute({ creditScore: policy.credit_score.best_rate_from }) - maxLoan });
+    if (binding === 'ltv' && price > 0) levers.push({ id: 'ltv', label: 'The RBI cap binds: a bigger loan needs a pricier property or a bigger down payment, not more income', gain: 0, info: true });
+  }
+  const meaningful = levers.filter((l) => l.info || l.gain > 1000).sort((a, b) => b.gain - a.gain);
+
+  const minIncome = policy.minimum_profile.min_net_monthly_income;
+  if (own > 0 && own < minIncome) warnings.push(`Own income below ₹${minIncome.toLocaleString('en-IN')}/month: many lenders will not open a file at all.`);
+
+  return {
+    income, foir: { rate: foir, before: foirNow, after: foirAfter }, existingEmi, cardObligation, maxEmi,
+    rate, tenure, employment,
+    maxByFoir, maxByLtv: Number.isFinite(maxByLtv) ? maxByLtv : null, ltvRate: price > 0 ? ltvRateFor(Math.max(1, maxLoan), policy) : null,
+    maxLoan, binding, rejected, loanWanted, loan, emi, shortfall,
+    levers: meaningful, warnings,
+  };
+}
+
+return { maxLoanByLtv };
+})();
+const DATA = {"_meta":{"file":"property_charges.json","purpose":"Statutory and customary charges on buying a home, by city, for the home-buying tool. Every rate is a percentage of the higher of agreement value and the state's guideline (circle / ready-reckoner) value; the tool uses the price the user types.","compiled_on":"2026-09-15","confidence_key":{"verified":"Confirmed from the state registration department or two or more lender pages agreeing on the number and the date.","corroborated":"Several secondary sources agree; no primary text retrieved. Check before relying on it for a purchase.","unverified":"Sources conflict. The tool shows a warning next to this figure."},"review_note":"Stamp duty changes by state budget and notification, usually in April or at any time by government order. Re-check all seven cities every quarter."},"cities":{"Mumbai":{"state":"Maharashtra","stamp_duty":{"by_buyer":{"man":0.06,"woman":0.05,"joint":0.06},"composition":"5% stamp duty + 1% metro cess. Women buying residential property in their sole name pay 1 point less; the earlier 15-year resale restriction on that concession was removed.","confidence":"verified","as_of":"2026-09","sources":["https://www.99acres.com/articles/stamp-duty-and-registration-charges-in-mumbai.html","https://homefirstindia.com/blog/article/stamp-duty-registration-charges-maharashtra"]},"registration":{"rate":0.01,"cap":30000,"note":"1% of value, capped at ₹30,000 (properties above ₹30 lakh pay the cap).","confidence":"verified"},"mortgage_deed_stamp":{"rate":0.003,"cap":500000,"note":"Stamp duty on the loan agreement / mortgage deed (0.3% of loan, max ₹5 lakh). Some lenders charge 0.2% for a deposit of title deeds.","confidence":"corroborated"}},"Pune":{"state":"Maharashtra","stamp_duty":{"by_buyer":{"man":0.07,"woman":0.06,"joint":0.07},"composition":"5% stamp duty + 1% metro cess + 1% local body tax (LBT). Women buying residential property in their sole name pay 1 point less.","confidence":"verified","as_of":"2026-09","sources":["https://homefirstindia.com/blog/article/stamp-duty-registration-charges-maharashtra","https://www.squareyards.com/blog/stamp-duty-and-registration-charges-in-maharashtra"]},"registration":{"rate":0.01,"cap":30000,"note":"1% of value, capped at ₹30,000.","confidence":"verified"},"mortgage_deed_stamp":{"rate":0.003,"cap":500000,"note":"Stamp duty on the mortgage deed (0.3% of loan, max ₹5 lakh).","confidence":"corroborated"}},"Delhi":{"state":"Delhi","stamp_duty":{"by_buyer":{"man":0.06,"woman":0.04,"joint":0.05},"composition":"6% for a man, 4% for a woman, 5% when a man and a woman buy jointly. Applies on the higher of agreement value and circle rate.","confidence":"verified","as_of":"2026-09","sources":["https://www.squareyards.com/blog/stamp-duty-and-registration-charges-guide","https://www.99acres.com/articles/what-is-stamp-duty-for-property-registration.html"]},"registration":{"rate":0.01,"cap":null,"fixed_extra":100,"note":"1% of value plus ₹100 pasting fee. No cap.","confidence":"verified"},"mortgage_deed_stamp":{"rate":0.002,"cap":null,"note":"Stamp duty on the mortgage / loan agreement; lenders quote about 0.2% of the loan. Varies with the instrument used.","confidence":"unverified"}},"Bengaluru":{"state":"Karnataka","stamp_duty":{"slabs":[{"upto":2000000,"rate":0.02},{"upto":4500000,"rate":0.03},{"upto":null,"rate":0.05}],"surcharge_on_duty":0.12,"composition":"2% up to ₹20 lakh, 3% from ₹20 to ₹45 lakh, 5% above ₹45 lakh; plus 10% cess and 2% surcharge levied on the duty itself inside BBMP limits (5% becomes 5.6%). No gender concession.","confidence":"corroborated","as_of":"2026-09","sources":["https://homefirstindia.com/blog/article/stamp-duty-registration-charges-karnataka","https://www.brigadegroup.com/blog/residential/stamp-duty-and-registration-charges-in-bangalore","https://www.bankbazaar.com/home-loan/stamp-duty-and-registration-charges-in-bangalore.html"],"conflict":"One lender page describes the add-on as a flat 0.5% cess on the duty; most describe 10% cess + 2% surcharge on the duty (0.6 points on a 5% duty). The larger figure is used."},"registration":{"rate":0.02,"cap":null,"note":"Registration fee doubled from 1% to 2% of value from 31 August 2025.","confidence":"corroborated"},"mortgage_deed_stamp":{"rate":0.001,"cap":10000,"note":"Stamp duty on deposit of title deeds, 0.1% of loan, max ₹10,000.","confidence":"corroborated"}},"Hyderabad":{"state":"Telangana","stamp_duty":{"by_buyer":{"man":0.04,"woman":0.04,"joint":0.04},"transfer_duty":0.015,"composition":"4% stamp duty + 1.5% transfer duty. No gender concession. With the 0.5% registration fee the statutory total is 6%.","confidence":"verified","as_of":"2026-09","sources":["https://www.brigadegroup.com/blog/residential/stamp-duty-and-registration-charges-in-hyderabad-telangana","https://realtypromoo.com/guides/stamp-duty-and-registration-charges-in-telangana-and-hyderabad-complete-buyers-guide-2026"]},"registration":{"rate":0.005,"cap":null,"note":"0.5% of value.","confidence":"verified"},"mortgage_deed_stamp":{"rate":0.005,"cap":null,"note":"Stamp duty on the mortgage deed in Telangana, about 0.5% of the loan. Check with the lender.","confidence":"unverified"}},"Chennai":{"state":"Tamil Nadu","stamp_duty":{"by_buyer":{"man":0.07,"woman":0.07,"joint":0.07},"composition":"7% of the higher of market and guideline value. No gender concession on stamp duty.","confidence":"verified","as_of":"2026-09","sources":["https://cleartax.in/s/stamp-duty-and-registration-charges-in-tamil-nadu","https://homefirstindia.com/blog/article/stamp-duty-registration-charges-tamil-nadu"]},"registration":{"rate":0.04,"cap":null,"note":"4% of value, the highest of the seven cities: statutory total 11%. Women buying property up to ₹10 lakh pay 3% (not modelled; below the price range this tool is for).","confidence":"verified"},"mortgage_deed_stamp":{"rate":0.001,"cap":25000,"note":"Stamp duty on deposit of title deeds, 0.1% of loan, capped.","confidence":"corroborated"}},"Kolkata":{"state":"West Bengal","stamp_duty":{"slabs":[{"upto":10000000,"rate":0.06},{"upto":null,"rate":0.07}],"composition":"6% within Kolkata Municipal Corporation for value up to ₹1 crore, 7% above ₹1 crore (the extra 1% applies to the whole value once it crosses ₹1 crore). No gender concession. The 2% pandemic rebate ended in June 2024.","confidence":"corroborated","as_of":"2026-09","sources":["https://www.bajajfinservmarkets.in/resources/stamp-duty/stamp-duty-in-kolkata","https://wblandrecord.com/registration-charges-west-bengal/"]},"registration":{"rate":0.01,"cap":null,"note":"1% of value.","confidence":"verified"},"mortgage_deed_stamp":{"rate":0.002,"cap":null,"note":"Stamp duty on the mortgage instrument; lenders quote 0.2% to 0.5% of the loan depending on the instrument.","confidence":"unverified"}}},"gst":{"under_construction":{"standard":0.05,"affordable":0.01},"affordable_definition":"Carpet area up to 60 sq m in a metro (90 sq m elsewhere) and value up to ₹45 lakh.","ready_or_resale":0,"note":"GST applies only to under-construction property bought from a builder, on the agreement value; none on a completed property with an occupancy certificate or on resale. The 5% / 1% rates are without input tax credit.","confidence":"verified","sources":["https://www.bajajfinserv.in/insights/rbi-guidelines-for-home-loan"]},"customary":{"brokerage":{"default_rate":0.01,"note":"Brokerage on resale is 1% to 2% of the price, sometimes plus GST at 18% on the fee. Nil on most builder sales (the builder pays the channel partner).","confidence":"corroborated"},"legal_and_valuation":{"default_amount":10000,"note":"Lawyer's title search and the lender's valuation and legal fees, typically ₹5,000 to ₹15,000 combined.","confidence":"corroborated"},"loan_processing_fee":{"default_rate":0.005,"cap":25000,"note":"Most lenders charge 0.25% to 0.5% of the loan, often capped; some run flat-fee or zero-fee offers.","confidence":"corroborated"},"builder_charges_estimate":{"default_rate":0.025,"low":0.02,"high":0.03,"note":"On a builder's cost sheet, car parking, clubhouse and amenities, floor rise and preferential location, maintenance advance, corpus fund and electricity and water connections usually add 2% to 3% of the price. Some of these carry 18% GST. Use the builder's own cost sheet when you have it."},"builder_charge_suggestions":["Covered car parking","Clubhouse / amenities","Preferential location charge (PLC)","Floor-rise charge","Maintenance advance (12-24 months)","Corpus / sinking fund","Electricity, water and sewerage connection","Legal and documentation charge","Society formation"],"tds_note":"If the price is ₹50 lakh or more you must deduct 1% TDS from what you pay the seller and deposit it (Form 26QB). It is part of the price, not an extra cost, but it is a compliance step on the day."}}, POLICY = {"_meta":{"file":"loan_policy.json","purpose":"How a typical Indian lender decides a home loan. Only the LTV caps are law (RBI). Everything else is convention, differs by lender, and is shown as an editable assumption in the tool.","compiled_on":"2026-09-15","sources":{"ltv":["https://www.99acres.com/articles/rbi-guidelines-on-home-loan-financing-and-ltv-ratio.html","https://www.bajajfinserv.in/insights/rbi-guidelines-for-home-loan"],"foir":["https://bankofmaharashtra.bank.in/blogs/what-is-foir-in-home-loan-eligibility","https://ganak.app/calculators/india/home-loan-eligibility-calculator/","https://www.paisabazaar.com/hdfc-bank/home-loan-eligibility/","https://www.urbanmoney.com/home-loan/icici-bank/eligibility-criteria-hloth"],"age_and_score":["https://www.nobroker.in/home-loan/sbi-home-loan-eligibility-criteria","https://www.paisabazaar.com/sbi-bank/home-loan-interest-rate/"]}},"ltv":{"bands":[{"loan_upto":3000000,"max_ltv":0.9},{"loan_upto":7500000,"max_ltv":0.8},{"loan_upto":null,"max_ltv":0.75}],"note":"RBI: loan up to 90% of property value for loans up to ₹30 lakh, 80% for ₹30 to 75 lakh, 75% above ₹75 lakh. Stamp duty, registration and other charges are excluded from 'value' and cannot be financed. The band is decided by the loan amount, not the property price.","confidence":"verified"},"foir":{"income_basis":"net","basis_note":"Most sanctioning teams work from net monthly take-home on the salary slip; some lender calculators quote the same percentages against gross. Switch the basis to see the difference.","bands":[{"income_upto":50000,"salaried":0.5,"self_employed":0.45},{"income_upto":100000,"salaried":0.55,"self_employed":0.5},{"income_upto":null,"salaried":0.6,"self_employed":0.55}],"note":"Total EMIs including the new loan as a share of monthly income. Rises with income because living costs are a smaller share. Bank-specific figures quoted publicly: HDFC about 48-60%, ICICI 45-50%, Bank of Maharashtra 40-50%.","confidence":"corroborated"},"income_haircuts":{"variable_pay":0.5,"rental_income":0.75,"co_applicant":1,"note":"Bonus and variable pay are usually counted at half of a two-year average or ignored; rental income at 70-75%; a co-applicant's income in full.","confidence":"corroborated"},"obligations":{"credit_card_pct_of_outstanding":0.05,"note":"Every existing EMI counts in full; revolving credit-card balances are usually taken at 5% of the outstanding.","confidence":"corroborated"},"credit_score":{"reject_below":650,"best_rate_from":750,"premium_bps":[{"score_from":750,"bps":0},{"score_from":700,"bps":15},{"score_from":650,"bps":50}],"note":"No bank publishes a hard floor; 700+ is the practical minimum and 750+ gets the best rate. SBI prices explicitly by score. Below about 650 expect a refusal regardless of income.","confidence":"corroborated"},"age":{"min":21,"loan_must_end_by":{"salaried":60,"self_employed":65},"lender_variants":"SBI allows the loan to run to age 70 for both; HDFC 65 for salaried and 70 for self-employed; many PSU banks use retirement age (60) for salaried.","max_tenure_years":30,"confidence":"corroborated"},"rate":{"default_pct":8,"range_note":"Home loan rates in September 2026 run from about 7.25% (top score, large PSU bank) to 8.45% for salaried borrowers; the tool adds the score premium to whatever base you type.","confidence":"corroborated"},"minimum_profile":{"min_net_monthly_income":25000,"salaried_years_employed":2,"self_employed_years_in_business":3,"confidence":"corroborated"}};
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+  const amount = (s) => { const t = String(s || '').toLowerCase().replace(/[₹,\s]/g, ''); const m = t.match(/^(\d+(?:\.\d+)?)(cr|crore|l|lakh|lac|k)?$/); if (!m) return NaN; const v = +m[1]; return m[2] ? v * ({ cr: 1e7, crore: 1e7, l: 1e5, lakh: 1e5, lac: 1e5, k: 1e3 })[m[2]] : v; };
+  function paint() {
+    const price = amount($('r-price').value), city = $('r-city').value;
+    if (!(price >= 100000)) { $('r-out').innerHTML = '<p class="warn">Type the price, for example 1,00,00,000 or 1 cr.</p>'; return; }
+    const most = maxLoanByLtv(price, POLICY), typed = amount($('r-loan').value);
+    const loan = $('r-loan').value.trim() && typed >= 0 ? Math.min(typed, most) : most;
+    const bp = parseFloat($('r-builder').value);
+    const r = propertyCost({ city, price, status: $('r-status').value, buyer: $('r-buyer').value, loanAmount: loan, builderPct: bp >= 0 ? bp / 100 : 0 }, DATA);
+    const rows = r.lines.filter((l) => l.id !== 'price').map((l) => '<tr><th scope="row"><span>' + l.label.replace(/ \(.*\)$/, '') + '</span></th><td>' + inr(l.amount) + '</td></tr>').join('');
+    $('r-out').innerHTML = '<table class="ledger"><tbody><tr><th scope="row"><span>Price</span></th><td>' + inr(price) + '</td></tr>' + rows + '</tbody><tfoot>'
+      + '<tr><th scope="row">The flat really costs</th><td>' + inr(r.total) + '</td></tr>'
+      + '<tr class="sub"><th scope="row">The bank lends' + (typed > most ? ' (capped by the RBI limit)' : '') + '</th><td>− ' + inr(loan) + '</td></tr>'
+      + '<tr class="cash"><th scope="row">Cash needed on day one</th><td>' + inr(r.total - loan) + '</td></tr></tfoot></table>'
+      + (r.warnings.length ? '<p class="warn">' + r.warnings.join(' ') + '</p>' : '');
+  }
+  document.querySelectorAll('.box input, .box select').forEach((e) => e.addEventListener('input', paint));
+  paint();
+})();
+</script></body></html>
