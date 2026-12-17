@@ -88,7 +88,11 @@ h2{font-size:1.45rem;line-height:1.2;margin:2.1em 0 .5em;padding-top:.6em;border
 .aside{margin:26px 0;padding:14px 16px;background:var(--ox-soft);border-left:3px solid var(--ox)}
 .aside h3{font-family:Inter,system-ui,sans-serif;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;margin:0 0 8px;color:var(--ox)}
 .aside ul{margin:0;padding-left:1.1em}.aside li{margin:.25em 0}
-.endnote{border-top:3px double var(--rule-2);margin-top:30px;padding-top:12px;font-family:Inter,system-ui,sans-serif;font-size:.8rem;color:var(--muted)}
+.made-up{font-family:Inter,system-ui,sans-serif;font-size:.82rem;color:var(--muted);margin-top:30px;padding-top:12px;border-top:3px double var(--rule-2)}
+.endnote{font-family:Inter,system-ui,sans-serif;font-size:.8rem;color:var(--muted)}
+.endnote summary{cursor:pointer;font-weight:600;color:var(--ink-2);padding:6px 0}
+.endnote[open] summary{margin-bottom:4px}
+.note-ref{color:var(--ox);text-decoration:none}
 .endnote ol{padding-left:1.2em;margin:.4em 0 .8em}
 footer{border-top:1px solid var(--rule);text-align:center;font-size:.74rem;color:var(--muted);padding:16px 0 28px}
 a{color:var(--ox)}
@@ -117,7 +121,7 @@ a{color:var(--ox)}
   <p>It doesn’t. A home loan covers part of the agreed price and nothing else. Stamp duty, GST, registration, the builder’s extras and the bank’s own fees are paid in cash, by you, before the keys.</p>
 
   <h2>The bill</h2>
-  <table class="ledger"><tbody><tr><th scope="row"><span>Stamp duty, Pune</span></th><td>₹7,00,000</td></tr><tr><th scope="row"><span>Registration fee</span></th><td>₹30,000</td></tr><tr><th scope="row"><span>GST on under-construction property</span></th><td>₹5,00,000</td></tr><tr><th scope="row"><span>Legal, title search and valuation</span></th><td>₹10,000</td></tr><tr><th scope="row"><span>Builder charges, estimated at 2.5% of the price</span></th><td>₹2,50,000</td></tr><tr><th scope="row"><span>Loan processing fee</span></th><td>₹25,000</td></tr><tr><th scope="row"><span>Stamp duty on the mortgage deed<sup>1</sup></span></th><td>₹22,500</td></tr></tbody><tfoot><tr><th scope="row">On top of the ₹1 crore price</th><td>₹15,37,500</td></tr><tr class="sub"><th scope="row">What the flat really costs</th><td>₹1,15,37,500</td></tr></tfoot></table>
+  <table class="ledger"><tbody><tr><th scope="row"><span>Stamp duty, Pune</span></th><td>₹7,00,000</td></tr><tr><th scope="row"><span>Registration fee</span></th><td>₹30,000</td></tr><tr><th scope="row"><span>GST on under-construction property</span></th><td>₹5,00,000</td></tr><tr><th scope="row"><span>Legal, title search and valuation</span></th><td>₹10,000</td></tr><tr><th scope="row"><span>Builder charges, estimated at 2.5% of the price</span></th><td>₹2,50,000</td></tr><tr><th scope="row"><span>Loan processing fee</span></th><td>₹25,000</td></tr><tr><th scope="row"><span>Stamp duty on the mortgage deed<sup><a href="#note-1" class="note-ref" aria-label="Note 1">1</a></sup></span></th><td>₹22,500</td></tr></tbody><tfoot><tr><th scope="row">On top of the ₹1 crore price</th><td>₹15,37,500</td></tr><tr class="sub"><th scope="row">What the flat really costs</th><td>₹1,15,37,500</td></tr></tfoot></table>
   <p>That is 15.4% on top of the price. The two big lines are the state’s stamp duty, ₹7,00,000, and GST at 5%, ₹5,00,000, which is charged only because the flat is still being built.</p>
 
   <h2>Then the bank’s limit</h2>
@@ -146,7 +150,7 @@ a{color:var(--ox)}
   <h2>It depends where you buy</h2>
   <p>The same ₹1 crore under-construction flat, the same ₹75 lakh loan, in seven cities. Stamp duty is a state matter, and it moves the bill by more than ₹4.7 lakh.</p>
   <table class="cities"><thead><tr><th scope="col">City</th><th scope="col">On top of the price</th><th scope="col">Cash on day one</th></tr></thead><tbody>
-  <tr><td>Hyderabad<sup>2</sup></td><td>₹14,22,500</td><td>₹39,22,500</td></tr><tr><td>Mumbai</td><td>₹14,37,500</td><td>₹39,37,500</td></tr><tr><td>Kolkata<sup>3</sup><sup>4</sup></td><td>₹15,00,000</td><td>₹40,00,000</td></tr><tr><td>Delhi<sup>5</sup></td><td>₹15,00,100</td><td>₹40,00,100</td></tr><tr class="is-pune"><td>Pune</td><td>₹15,37,500</td><td>₹40,37,500</td></tr><tr><td>Bengaluru<sup>6</sup></td><td>₹15,52,500</td><td>₹40,52,500</td></tr><tr><td>Chennai</td><td>₹18,92,500</td><td>₹43,92,500</td></tr>
+  <tr><td>Hyderabad<sup><a href="#note-2" class="note-ref" aria-label="Note 2">2</a></sup></td><td>₹14,22,500</td><td>₹39,22,500</td></tr><tr><td>Mumbai</td><td>₹14,37,500</td><td>₹39,37,500</td></tr><tr><td>Kolkata<sup><a href="#note-3" class="note-ref" aria-label="Note 3">3</a></sup><sup><a href="#note-4" class="note-ref" aria-label="Note 4">4</a></sup></td><td>₹15,00,000</td><td>₹40,00,000</td></tr><tr><td>Delhi<sup><a href="#note-5" class="note-ref" aria-label="Note 5">5</a></sup></td><td>₹15,00,100</td><td>₹40,00,100</td></tr><tr class="is-pune"><td>Pune</td><td>₹15,37,500</td><td>₹40,37,500</td></tr><tr><td>Bengaluru<sup><a href="#note-6" class="note-ref" aria-label="Note 6">6</a></sup></td><td>₹15,52,500</td><td>₹40,52,500</td></tr><tr><td>Chennai</td><td>₹18,92,500</td><td>₹43,92,500</td></tr>
   </tbody></table>
   <p class="note">A man buying in his own name; registration, loan charges and the builder’s extras (estimated at 2.5%) included.</p>
 
@@ -164,11 +168,13 @@ a{color:var(--ox)}
 
   <p class="share-end">Know someone saving for a flat? <button type="button" class="share-btn" data-share>Share</button></p>
 
-  <div class="endnote">
-    <p><b>Notes</b></p>
-    <ol><li>Stamp duty on the mortgage deed (0.3% of loan, max ₹5,00,000): corroborated. Stamp duty on the mortgage deed (0.3% of loan, max ₹5 lakh).</li><li>The mortgage-deed stamp for Hyderabad is unverified; your lender will quote the exact figure.</li><li>Stamp duty for Kolkata is corroborated: confirm with the sub-registrar before relying on it.</li><li>The mortgage-deed stamp for Kolkata is unverified; your lender will quote the exact figure.</li><li>The mortgage-deed stamp for Delhi is unverified; your lender will quote the exact figure.</li><li>Stamp duty for Bengaluru is corroborated: One lender page describes the add-on as a flat 0.5% cess on the duty; most describe 10% cess + 2% surcharge on the duty (0.6 points on a 5% duty). The larger figure is used..</li></ol>
-    <p>Ankit and Priya are made up; every figure is real arithmetic, worked out by the TaxCompass home-buying calculator. Pune’s stamp duty (5% + 1% metro cess + 1% local body tax, 1 point less for a woman buying alone) and registration (1%, capped at ₹30,000) were checked at the Maharashtra Department of Registration and Stamps (igrmaharashtra.gov.in) in December 2026; the other cities’ rates are as of September 2026, and states change them by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit: Master Circular – Housing Finance, RBI/2024-25/11, 2 April 2024 (90% up to ₹30 lakh, 80% up to ₹75 lakh, 75% above); stamp duty and registration cannot be counted in the price the bank lends against. Not advice: check the figures with your sub-registrar and lender before you sign.</p>
-  </div>
+  <p class="made-up">Ankit and Priya are made up; every figure is real arithmetic from the TaxCompass home-buying calculator. Not advice: check the figures with your sub-registrar and lender before you sign.</p>
+
+  <details class="endnote" id="notes">
+    <summary>Sources and notes</summary>
+    <ol><li id="note-1">Stamp duty on the mortgage deed: two or more secondary sources agree; not yet checked at the official source.</li><li id="note-2">The mortgage-deed stamp for Hyderabad is unverified; your lender will quote the exact figure.</li><li id="note-3">Stamp duty for Kolkata is corroborated: confirm with the sub-registrar before relying on it.</li><li id="note-4">The mortgage-deed stamp for Kolkata is unverified; your lender will quote the exact figure.</li><li id="note-5">The mortgage-deed stamp for Delhi is unverified; your lender will quote the exact figure.</li><li id="note-6">Stamp duty for Bengaluru is corroborated: One lender page describes the add-on as a flat 0.5% cess on the duty; most describe 10% cess + 2% surcharge on the duty (0.6 points on a 5% duty). The larger figure is used..</li></ol>
+    <p>Pune’s stamp duty (5% + 1% metro cess + 1% local body tax, 1 point less for a woman buying alone) and registration (1%, capped at ₹30,000) were checked at the Maharashtra Department of Registration and Stamps (igrmaharashtra.gov.in) in December 2026; the other cities’ rates are as of September 2026, and states change them by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit: Master Circular – Housing Finance, RBI/2024-25/11, 2 April 2024 (90% up to ₹30 lakh, 80% up to ₹75 lakh, 75% above); stamp duty and registration cannot be counted in the price the bank lends against.</p>
+  </details>
 </article>
 </div>
 <footer><a href="/">TaxCompass</a> · Know the number. Make the decision. · <a href="/about">About &amp; sources</a> · <a href="/about#privacy">Privacy policy</a></footer>
@@ -182,6 +188,8 @@ const amount = (s) => { const t = String(s || '').toLowerCase().replace(/[₹,\s
 // a count of reads and of uses of the box, once per tab: no cookies, no identifiers, nothing typed
 const count = (event) => { try { const k = 'tc.count.' + event; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; } fetch('/api/counter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event }), keepalive: true }).catch(() => {}); };
 count('read:flat-cost');
+document.addEventListener('click', (e) => { const a = e.target.closest('a.note-ref'); if (a) document.getElementById('notes').open = true; });
+if (/^#note-d+$/.test(location.hash)) document.getElementById('notes').open = true;
 let DATA, POLICY;
 try { [DATA, POLICY] = await Promise.all(['/data/property_charges.json', '/data/loan_policy.json'].map((u) => fetch(u).then((r) => r.json()))); }
 catch { $('r-out').innerHTML = '<p class="warn">The calculator could not load. <a href="/calculators/home">Open it on its own page</a>.</p>'; }

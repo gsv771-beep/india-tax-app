@@ -35,8 +35,10 @@ for (const k of Object.keys(expect)) if (Math.round(got[k]) !== expect[k]) throw
 
 // footnotes for figures the data does not mark as verified
 const notes = [];
-const mark = (text) => { let k = notes.indexOf(text); if (k < 0) { notes.push(text); k = notes.length - 1; } return `<sup>${k + 1}</sup>`; };
-const billRows = pune.lines.filter((l) => l.id !== 'price').map((l) => [l.label.replace(/ \(.*\)$/, ''), l.amount, l.confidence && l.confidence !== 'verified' ? mark(`${l.label}: ${l.confidence}. ${l.detail || ''}`.trim()) : '']);
+// a marker is a link: the notes are folded away at the end, and a tap on one opens them at that note
+const mark = (text) => { let k = notes.indexOf(text); if (k < 0) { notes.push(text); k = notes.length - 1; } return `<sup><a href="#note-${k + 1}" class="note-ref" aria-label="Note ${k + 1}">${k + 1}</a></sup>`; };
+const SAYS = { corroborated: 'two or more secondary sources agree; not yet checked at the official source', unverified: 'not verified; your lender or registrar will quote the exact figure' };
+const billRows = pune.lines.filter((l) => l.id !== 'price').map((l) => [l.label.replace(/ \(.*\)$/, ''), l.amount, l.confidence && l.confidence !== 'verified' ? mark(`${l.label.replace(/ \(.*\)$/, '')}: ${SAYS[l.confidence] || l.confidence}.`) : '']);
 const cityRows = cities.map((x) => [x.c, x.extra, x.cash, x.warn.length ? x.warn.map((w) => mark(w)).join('') : '']);
 
 const ledger = (rows, foot) => `<table class="ledger"><tbody>${rows.map(([k, v, m]) => `<tr><th scope="row"><span>${k}${m || ''}</span></th><td>${inr(v)}</td></tr>`).join('')}</tbody>${foot || ''}</table>`;
@@ -134,7 +136,11 @@ h2{font-size:1.45rem;line-height:1.2;margin:2.1em 0 .5em;padding-top:.6em;border
 .aside{margin:26px 0;padding:14px 16px;background:var(--ox-soft);border-left:3px solid var(--ox)}
 .aside h3{font-family:Inter,system-ui,sans-serif;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;margin:0 0 8px;color:var(--ox)}
 .aside ul{margin:0;padding-left:1.1em}.aside li{margin:.25em 0}
-.endnote{border-top:3px double var(--rule-2);margin-top:30px;padding-top:12px;font-family:Inter,system-ui,sans-serif;font-size:.8rem;color:var(--muted)}
+.made-up{font-family:Inter,system-ui,sans-serif;font-size:.82rem;color:var(--muted);margin-top:30px;padding-top:12px;border-top:3px double var(--rule-2)}
+.endnote{font-family:Inter,system-ui,sans-serif;font-size:.8rem;color:var(--muted)}
+.endnote summary{cursor:pointer;font-weight:600;color:var(--ink-2);padding:6px 0}
+.endnote[open] summary{margin-bottom:4px}
+.note-ref{color:var(--ox);text-decoration:none}
 .endnote ol{padding-left:1.2em;margin:.4em 0 .8em}
 footer{border-top:1px solid var(--rule);text-align:center;font-size:.74rem;color:var(--muted);padding:16px 0 28px}
 a{color:var(--ox)}
@@ -210,11 +216,13 @@ a{color:var(--ox)}
 
   <p class="share-end">Know someone saving for a flat? <button type="button" class="share-btn" data-share>Share</button></p>
 
-  <div class="endnote">
-    <p><b>Notes</b></p>
-    <ol>${notes.map((n) => `<li>${n}</li>`).join('')}</ol>
-    <p>Ankit and Priya are made up; every figure is real arithmetic, worked out by the TaxCompass home-buying calculator. Pune’s stamp duty (5% + 1% metro cess + 1% local body tax, 1 point less for a woman buying alone) and registration (1%, capped at ₹30,000) were checked at the Maharashtra Department of Registration and Stamps (igrmaharashtra.gov.in) in December 2026; the other cities’ rates are as of September 2026, and states change them by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit: Master Circular – Housing Finance, RBI/2024-25/11, 2 April 2024 (90% up to ₹30 lakh, 80% up to ₹75 lakh, 75% above); stamp duty and registration cannot be counted in the price the bank lends against. Not advice: check the figures with your sub-registrar and lender before you sign.</p>
-  </div>
+  <p class="made-up">Ankit and Priya are made up; every figure is real arithmetic from the TaxCompass home-buying calculator. Not advice: check the figures with your sub-registrar and lender before you sign.</p>
+
+  <details class="endnote" id="notes">
+    <summary>Sources and notes</summary>
+    <ol>${notes.map((n, i) => `<li id="note-${i + 1}">${n}</li>`).join('')}</ol>
+    <p>Pune’s stamp duty (5% + 1% metro cess + 1% local body tax, 1 point less for a woman buying alone) and registration (1%, capped at ₹30,000) were checked at the Maharashtra Department of Registration and Stamps (igrmaharashtra.gov.in) in December 2026; the other cities’ rates are as of September 2026, and states change them by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit: Master Circular – Housing Finance, RBI/2024-25/11, 2 April 2024 (90% up to ₹30 lakh, 80% up to ₹75 lakh, 75% above); stamp duty and registration cannot be counted in the price the bank lends against.</p>
+  </details>
 </article>
 </div>
 <footer><a href="/">TaxCompass</a> · Know the number. Make the decision. · <a href="/about">About &amp; sources</a> · <a href="/about#privacy">Privacy policy</a></footer>
@@ -228,6 +236,8 @@ const amount = (s) => { const t = String(s || '').toLowerCase().replace(/[₹,\\
 // a count of reads and of uses of the box, once per tab: no cookies, no identifiers, nothing typed
 const count = (event) => { try { const k = 'tc.count.' + event; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; } fetch('/api/counter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event }), keepalive: true }).catch(() => {}); };
 count('read:${SLUG}');
+document.addEventListener('click', (e) => { const a = e.target.closest('a.note-ref'); if (a) document.getElementById('notes').open = true; });
+if (/^#note-\d+$/.test(location.hash)) document.getElementById('notes').open = true;
 let DATA, POLICY;
 try { [DATA, POLICY] = await Promise.all(['/data/property_charges.json', '/data/loan_policy.json'].map((u) => fetch(u).then((r) => r.json()))); }
 catch { $('r-out').innerHTML = '<p class="warn">The calculator could not load. <a href="/calculators/home">Open it on its own page</a>.</p>'; }
