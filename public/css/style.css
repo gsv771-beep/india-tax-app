@@ -1338,3 +1338,7 @@ input:focus, select:focus { border-color: var(--ox); box-shadow: 0 0 0 3px rgba(
 .tile small { order: -1; color: var(--ox); font-family: var(--font); font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .tile:hover, .tile:focus-visible { background: #fff; border-top-color: var(--ox); color: var(--ox); }
 @media (max-width: 560px) { .tile { min-height: 84px; padding: 10px 12px; font-size: 1rem; } }
+
+/* the Share button sits under a page's heading (js/share.js draws its icon and the "Share via" box) */
+.panel-head .share-btn { margin-top: 4px; }
+#tax > .panel-head .share-btn { order: 3; }

@@ -42,7 +42,7 @@ const cityRows = cities.map((x) => [x.c, x.extra, x.cash, x.warn.length ? x.warn
 const ledger = (rows, foot) => `<table class="ledger"><tbody>${rows.map(([k, v, m]) => `<tr><th scope="row"><span>${k}${m || ''}</span></th><td>${inr(v)}</td></tr>`).join('')}</tbody>${foot || ''}</table>`;
 
 // the page loads the site's own engine modules and data files: the box runs the code that produced every figure above
-const SLUG = 'flat-cost', URL_ = `https://taxcompass.org/articles/${SLUG}`, PUBLISHED = '2026-12-17';
+const SLUG = 'flat-cost', URL_ = `https://taxcompass.org/articles/${SLUG}/`, PUBLISHED = '2026-12-17';   // with the slash: the address Cloudflare serves the page at, so Google is told the address it lands on
 const dateline = new Date(PUBLISHED + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^(\w+) /, '$1, ');
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The ₹1 crore flat that needs ${lakh(cash)} on day one · TaxCompass</title>
@@ -86,6 +86,9 @@ article{max-width:680px;margin:0 auto;padding:30px 0 40px}
 h1{font-size:clamp(2rem,6.2vw,3rem);line-height:1.08;letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance;font-weight:700}
 .deck{font-size:1.2rem;line-height:1.45;color:var(--ink-2);font-style:italic;margin:0 0 16px;text-wrap:pretty}
 .byline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0;margin-bottom:26px}
+.byline .share-btn{margin-left:auto;padding:5px 10px;font-size:.76rem}
+.share-end{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-style:italic;color:var(--ink-2)}
+.share-end .share-btn{font-style:normal}
 .byline b{color:var(--ink);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 p{margin:0 0 1.05em}
 .lead::first-letter{float:left;font-size:3.6em;line-height:.85;font-weight:700;padding:6px 8px 0 0;color:var(--ox)}
@@ -149,7 +152,7 @@ a{color:var(--ox)}
   <p class="kicker">The honest math · Homes</p>
   <h1>The ₹1 crore flat that needs ${lakh(cash)} on day one</h1>
   <p class="deck">Ankit and Priya planned for a 20% down payment on a flat in Pune. The bill that arrived was twice that. Here is every line of it.</p>
-  <div class="byline"><span><b>TaxCompass desk</b> · Figures from our home-buying calculator</span><span>Rates as of September 2026</span></div>
+  <div class="byline"><span><b>TaxCompass desk</b> · Figures from our home-buying calculator</span><span>Rates as of September 2026</span><button type="button" class="share-btn" data-share>Share</button></div>
 
   <p class="lead">The flat was ₹1 crore, under construction, in Pune. Ankit, 31, had done the sum everyone does: the bank lends 80%, so they needed 20%. Twenty lakh, saved over six years, sitting in a fixed deposit.</p>
   <div class="talk">
@@ -205,6 +208,8 @@ a{color:var(--ox)}
   <h2>The number to save for</h2>
   <p>Ankit and Priya’s plan was off by ${lakh(cash - planned)}, and they are not careless people: the 20% figure is what everyone repeats. The figure to save for is the price, plus stamp duty, GST and fees, minus what the bank will actually lend. For their flat, that is ${inr(cash)}.</p>
 
+  <p class="share-end">Know someone saving for a flat? <button type="button" class="share-btn" data-share>Share</button></p>
+
   <div class="endnote">
     <p><b>Notes</b></p>
     <ol>${notes.map((n) => `<li>${n}</li>`).join('')}</ol>
@@ -213,6 +218,7 @@ a{color:var(--ox)}
 </article>
 </div>
 <footer><a href="/">TaxCompass</a> · Know the number. Make the decision. · <a href="/about">About &amp; sources</a> · <a href="/about#privacy">Privacy policy</a></footer>
+<script type="module" src="/js/share.js"></script>
 <script type="module">
 import { propertyCost } from '/engine/property.js';
 import { maxLoanByLtv } from '/engine/loan-eligibility.js';

@@ -24,9 +24,37 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   ok('flat-cost: the bank’s limit is the RBI band (75% above ₹75 lakh)', loan === 7500000);
   ok('flat-cost: the box loads the site’s own engine, not a copy', html.includes("from '/engine/property.js'") && html.includes("from '/engine/loan-eligibility.js'") && !/function propertyCost/.test(html));
   ok('flat-cost: no third-party fonts or scripts', !/fonts\.googleapis|fonts\.gstatic|<script[^>]+src="https?:/.test(html));
-  ok('flat-cost: its own canonical address', html.includes('<link rel="canonical" href="https://taxcompass.org/articles/flat-cost">'));
+  ok('flat-cost: its own canonical address', html.includes('<link rel="canonical" href="https://taxcompass.org/articles/flat-cost/">'));
   ok('flat-cost: made-up characters are said to be made up', /Ankit and Priya are made up/.test(html));
-  ok('flat-cost: listed in the sitemap', pub('sitemap.xml').includes('https://taxcompass.org/articles/flat-cost'));
+  ok('flat-cost: listed in the sitemap', pub('sitemap.xml').includes('<loc>https://taxcompass.org/articles/flat-cost/</loc>'));
+}
+
+// ---- every article, this one and every one after it: the Share button, and an address that ends in a slash ----
+{
+  const { readdirSync, existsSync } = await import('node:fs');
+  const dir = new URL('../public/articles/', import.meta.url);
+  const slugs = readdirSync(dir).filter((d) => existsSync(new URL(`${d}/index.html`, dir)));
+  const home = pub('index.html');
+  for (const slug of slugs) {
+    const html = pub(`articles/${slug}/index.html`);
+    ok(`${slug}: has a Share button and loads the share script`, /data-share/.test(html) && html.includes('<script type="module" src="/js/share.js"></script>'));
+    ok(`${slug}: canonical and og:url are the slash address Cloudflare serves`, html.includes(`<link rel="canonical" href="https://taxcompass.org/articles/${slug}/">`) && html.includes(`<meta property="og:url" content="https://taxcompass.org/articles/${slug}/">`));
+    ok(`${slug}: links to it use the slash address`, !home.includes(`href="/articles/${slug}"`) && !pub('sitemap.xml').includes(`<loc>https://taxcompass.org/articles/${slug}</loc>`));
+  }
+}
+
+// ---- the Share box: the networks' own share pages for the canonical address, never the figures typed in ----
+{
+  const { shareLinks, shareTarget } = await import('../public/js/share.js');
+  const u = 'https://taxcompass.org/articles/flat-cost/', L = shareLinks({ url: u, title: 'The flat' });
+  ok('share: each network gets the address', Object.values(L).every((l) => l.includes(encodeURIComponent(u))) && Object.keys(L).join() === 'facebook,x,linkedin,whatsapp');
+  const doc = { location: { href: 'https://taxcompass.org/calculators/salary?ctc=1800000#payslip' }, title: 'In-hand salary · TaxCompass India',
+    querySelector: (q) => (q.includes('canonical') ? { getAttribute: () => 'https://taxcompass.org/calculators/salary?ctc=1800000' } : null) };
+  const t = shareTarget(doc);
+  ok('share: a calculator shares its address without the figures', t.url === 'https://taxcompass.org/calculators/salary' && t.title === 'In-hand salary', JSON.stringify(t));
+  const index = pub('index.html'), app = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8'), sp = readFileSync(new URL('../public/engine/salary-page.js', import.meta.url), 'utf8');
+  ok('share: every calculator heading and both salary pages have the button, and the app loads the script', (index.match(/class="share-btn" data-share/g) || []).length === 3 && (sp.match(/data-share/g) || []).length === 2 && app.includes("import('./share.js')"));
+  ok('share: nothing is loaded from the networks', !/<script[^>]+src="https?:/.test(readFileSync(new URL('../public/js/share.js', import.meta.url), 'utf8')));
 }
 
 // ---- a link to an article loads the article: the app draws only its own pages in place ----
