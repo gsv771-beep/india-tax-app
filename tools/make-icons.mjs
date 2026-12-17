@@ -1,4 +1,4 @@
-// Generates the PWA icons (PNG) without any image library: a rounded green square with three rising bars.
+// Generates the PWA icons (PNG) without any image library: a rounded ink-navy square with three rising bars.
 // Usage: node tools/make-icons.mjs   -> public/icons/icon-192.png, icon-512.png, apple-touch-icon.png (180)
 import { deflateSync } from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -9,7 +9,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.join(here, '../public/icons');
 mkdirSync(outDir, { recursive: true });
 
-const BG = [0x14, 0x53, 0x2d], FG = [0xff, 0xff, 0xff], GOLD = [0xc9, 0xa2, 0x27];
+const BG = [0x1b, 0x2a, 0x41], FG = [0xf6, 0xf1, 0xe6], GOLD = [0xc9, 0xa2, 0x27];   // ink navy, ivory, gold: the newspaper edition
 
 function crc32(buf) {
   let c, crc = 0xffffffff;

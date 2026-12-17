@@ -10,7 +10,7 @@ const SITE_URL = 'taxcompass.org';
 
 function drawCard(ctx, { verdict, sub, includeAmounts, fy }) {
   const g = ctx.createLinearGradient(0, 0, SIZE, SIZE);
-  g.addColorStop(0, '#0f3d24'); g.addColorStop(0.6, '#14532d'); g.addColorStop(1, '#1a6338');
+  g.addColorStop(0, '#16233a'); g.addColorStop(0.6, '#1b2a41'); g.addColorStop(1, '#24375a');   // ink navy, the newspaper edition's colour
   ctx.fillStyle = g; ctx.fillRect(0, 0, SIZE, SIZE);
   // soft circles
   ctx.globalAlpha = 0.08; ctx.fillStyle = '#ffffff';
@@ -19,8 +19,8 @@ function drawCard(ctx, { verdict, sub, includeAmounts, fy }) {
   ctx.globalAlpha = 1;
   const font = (w, s) => `${w} ${s}px Inter, "Segoe UI", Roboto, Arial, sans-serif`;
   // brand
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); roundRect(ctx, 80, 80, 72, 72, 18); ctx.fill();
-  ctx.fillStyle = '#14532d'; ctx.font = font(800, 46); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText('₹', 116, 118);
+  ctx.fillStyle = '#f6f1e6'; ctx.beginPath(); roundRect(ctx, 80, 80, 72, 72, 18); ctx.fill();
+  ctx.fillStyle = '#7a1f2b'; ctx.font = font(800, 46); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText('₹', 116, 118);
   ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff'; ctx.font = font(700, 44); ctx.fillText('TaxCompass', 172, 106);
   ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = font(500, 30); ctx.fillText('India', 172, 146);
   // eyebrow

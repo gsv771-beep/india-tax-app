@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="tc-build" content="c882074cc5">
+  <meta name="tc-build" content="a0920f9dd0">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TaxCompass India: in-hand salary and old vs new tax regime from your CTC</title>
   <meta name="description" content="Type your CTC and see your monthly in-hand salary and whether the old or new tax regime saves you more, for FY 2026-27. Tick your rent, home loan and 80C to see if the old regime can still win. Free, and the figures you enter stay in your browser.">
@@ -12,7 +12,7 @@
   <meta property="og:title" content="TaxCompass India: in-hand salary and old vs new tax regime from your CTC">
   <meta property="og:description" content="Type your CTC and see your monthly in-hand salary and whether the old or new tax regime saves you more, for FY 2026-27. Tick your rent, home loan and 80C to see if the old regime can still win. Free, and the figures you enter stay in your browser.">
   <meta property="og:url" content="https://taxcompass.org/">
-  <meta name="theme-color" content="#14532d">
+  <meta name="theme-color" content="#f6f1e6">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -21,6 +21,7 @@
   <meta property="og:image" content="https://taxcompass.org/icons/icon-512.png">
   <link rel="preload" href="/fonts/inter-latin-v20.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-rupee-v20.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-latin-wght-normal-v5.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css">
   <!-- Only what the landing card needs to answer; app.js loads every other page's code after it. -->
   <link rel="modulepreload" href="/js/version.js">
@@ -28,7 +29,6 @@
   <link rel="modulepreload" href="/js/util.js">
   <link rel="modulepreload" href="/js/tax-engine.js">
   <link rel="modulepreload" href="/js/routes.js">
-  <link rel="modulepreload" href="/js/theme.js">
   <link rel="modulepreload" href="/js/env.js">
   <link rel="modulepreload" href="/engine/profile.js">
   <link rel="modulepreload" href="/js/profile-store.js">
@@ -46,23 +46,10 @@
     try { window.__tcPre.json['/data/tax_rates.json'] = fetch('/data/tax_rates.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); window.__tcPre.json['/data/tax_rates.json'].catch(function () {}); } catch (e) {}
   </script>
   <script>
-    // Theme, before anything draws: the visitor's choice (Light or Dark, from the switch in the header)
-    // or the device's own setting on Auto. style.css keys the dark palette off data-theme on <html>.
-    (function () {
-      var KEY = 'taxcompass.theme', choice = 'auto';
-      try { choice = localStorage.getItem(KEY) || 'auto'; } catch (e) {}
-      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-      function apply() {
-        var dark = choice === 'dark' || (choice === 'auto' && !!(mq && mq.matches));
-        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-      }
-      apply();
-      if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (choice === 'auto') apply(); });
-      window.taxcompassTheme = {
-        get: function () { return choice; },
-        set: function (v) { choice = v; try { localStorage.setItem(KEY, v); } catch (e) {} apply(); window.dispatchEvent(new CustomEvent('taxcompass:theme')); },
-      };
-    })();
+    // Always ivory paper: the newspaper look has no dark edition (the theme switch was retired in December
+    // 2026). A saved choice from the old switch is cleared.
+    document.documentElement.setAttribute('data-theme', 'light');
+    try { localStorage.removeItem('taxcompass.theme'); } catch (e) {}
   </script>
   <script>
     // Which screen the landing page opens on, before anything draws: the list of topics, unless the
@@ -98,7 +85,7 @@
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a href="/" class="brand"><span class="brand-mark">₹</span> TaxCompass <span class="brand-sub">India</span><span class="brand-tag">Know the number. Make the decision.</span></a>
+      <a href="/" class="brand"><span class="brand-name">Tax<span>Compass</span></span> <span class="brand-sub">India</span><span class="brand-tag">Know the number. Make the decision.</span></a>
       <nav class="tabs" aria-label="Sections">
         <a href="/" data-tab="tax">Tax &amp; salary</a>
         <a href="/calculators/budget" data-tab="budget">Savings<span class="tab-long"> calculator</span></a>
@@ -108,7 +95,6 @@
         <a href="/calculators" data-tab="calculators">More<span class="tab-long"> tools</span></a>
         <a href="/about" data-tab="about">About</a>
       </nav>
-      <div class="theme-switch" id="theme-switch"></div>
     </div>
   </header>
 
@@ -122,9 +108,19 @@
     <section id="tax" class="panel" hidden>
       <!-- What the landing page opens on: what you want to work out, each one a calculator. "Salary in hand"
            opens the salary card below on this same page; the rest are their own pages. -->
-      <div id="pick-hero" class="pick-hero">
+      <div id="pick-hero" class="pick-hero front">
+        <p class="front-dateline"><span id="front-date">Money, worked out</span><span>FY 2026-27 · Free · No sign-up</span></p>
+        <script>
+          // today's date in the dateline, as a newspaper prints it
+          (function () { try { document.getElementById('front-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) {} })();
+        </script>
+        <article class="front-lead">
+          <p class="front-kicker">The honest math · Homes</p>
+          <h2 class="front-head"><a href="/articles/flat-cost">The ₹1 crore flat that needs ₹40.38 lakh on day one</a></h2>
+          <p class="front-deck">The bank lends 75%, not 80%. Stamp duty, GST, registration and the rest add another ₹15.4 lakh. Every line of the bill, and the same flat in seven cities.</p>
+          <a class="front-more" href="/articles/flat-cost">Read the story →</a>
+        </article>
         <div class="pick-intro">
-          <p class="pick-eyebrow">FY 2026-27 · Free · No sign-up</p>
           <h1 class="pick-title">What do you want to work out?</h1>
           <p class="pick-sub">Pick one, put in your numbers, get the exact figure. Every figure is worked out by a calculator, step by step.</p>
         </div>
