@@ -43,7 +43,12 @@ ok('the page loads nothing from another host', outside.length === 0, outside.joi
 const css = readFileSync(path.join(pub, 'css/style.css'), 'utf8');
 const fonts = [...css.matchAll(/url\((\/fonts\/[^)]+)\)/g)].map((m) => m[1]);
 ok('the stylesheet names no outside host', !/url\(\s*['"]?https?:/.test(css) && !/@import/.test(css));
-ok('both font files are there, preloaded, and licensed', fonts.length === 2 && fonts.every((f) => existsSync(path.join(pub, f)) && html.includes(`<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`)) && existsSync(path.join(pub, 'fonts/OFL.txt')), fonts.join(' '));
+// Inter (body, figures) and Source Serif 4 (headlines): every face served from /fonts and licensed; the upright
+// faces the first screen draws are preloaded, the serif italic (one line on the front page) is not worth a preload
+const faces = [...new Set(fonts)];
+const first = ['/fonts/inter-latin-v20.woff2', '/fonts/inter-rupee-v20.woff2', '/fonts/source-serif-4-latin-wght-normal-v5.woff2'];
+ok('every font file is there and licensed', faces.length === 4 && faces.every((f) => existsSync(path.join(pub, f))) && existsSync(path.join(pub, 'fonts/OFL.txt')) && existsSync(path.join(pub, 'fonts/OFL-source-serif-4.txt')), faces.join(' '));
+ok('the fonts of the first screen are preloaded', first.every((f) => faces.includes(f) && html.includes(`<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`)));
 
 // the card is in the page itself, so it is on screen before any script
 const slot = (html.match(/<div id="tax-quick" class="quick-slot">([\s\S]*?)<\/div>\s*<script>/) || [])[1] || '';

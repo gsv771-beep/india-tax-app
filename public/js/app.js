@@ -6,7 +6,6 @@ import { PAGES, REMOVED, parsePath, metaFor, CALCS } from './routes.js';
 import { initCounter } from './feedback.js';
 import { mountQuick, detailFold } from './quick.js';
 import { onProfileChange, getProfile } from './profile-store.js';
-import { initThemeSwitch } from './theme.js';
 import { ensureFresh, checkLiveBuild } from './fresh.js';
 import { isProduction } from './env.js';
 
@@ -210,7 +209,6 @@ async function boot() {
   if (await ensureFresh()) return;
   // Show the right section at once; results fill in when the data arrives (a few tens of milliseconds on a warm cache).
   route();
-  initThemeSwitch();
   try {
     rates = await loadJSON('/data/tax_rates.json');
     // 1. the landing card: usable as soon as the rates are in
