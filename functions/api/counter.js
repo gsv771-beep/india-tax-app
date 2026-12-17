@@ -11,7 +11,7 @@
  */
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { cfTotals } from '../_cf-analytics.js';
-import { pruneAskReports } from './ask-feedback.js';
+import { pruneAskReports } from '../_ask-reports.js';
 
 const EVENTS = { visit: 'visits', compare: 'comparisons', workbook: 'workbooks', ask: 'asks', tip: 'tips', answer: 'answers', deeper: 'deeper', want: 'reverse', example: 'examples', hike: 'hikes', pfin: 'pfInCtc' };
 const CALCS = ['salary', 'budget', 'emi', 'sip', 'home', 'compare', 'capital-gains', 'retirement', 'goal', 'insurance', 'debt', 'offer', 'car', 'idle-money'];

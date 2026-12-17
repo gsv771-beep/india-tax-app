@@ -14,7 +14,7 @@ export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ error: 'No database bound.' }, 503);
   await ensureSchema(env.DB);
   const { results } = await env.DB.prepare('SELECT id, ts, name, rating, message, page, public_ok, approved FROM feedback ORDER BY ts DESC LIMIT 500').all();
-  // Ask answers reported as not right (kept 90 days by /api/ask-feedback); none until the first report
+  // reports from Ask (retired December 2026) sent before then, kept 90 days (functions/_ask-reports.js)
   let ask = [];
   try { ask = (await env.DB.prepare('SELECT id, ts, q, reading, note FROM ask_feedback ORDER BY ts DESC LIMIT 500').all()).results || []; } catch { ask = []; }
   return json({ items: results || [], ask });

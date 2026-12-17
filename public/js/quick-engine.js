@@ -6,7 +6,8 @@
  *     letOutRent, letOutInterest: a let-out house's rent and home-loan interest, a year each
  *     variable: the target bonus inside the CTC (from the payslip or tax form); payoutPct: what is actually
  *     paid, % of it; employerNpsPct: corporate NPS through payroll, % of Basic, carved out of the CTC
- *     (80CCD(2), deductible in both regimes); pfInCtc: the offer letter counts employer PF (12% of Basic)
+ *     (80CCD(2), deductible in both regimes); pfInCtc: the offer letter counts employer PF (12% of Basic) (the default since
+ *     December 2026, as most Indian offer letters do; pass false for PF paid on top)
  *     inside the CTC, gratuityInCtc: and gratuity (4.81% of Basic), each on its own, so less of it is paid as salary; onTop: the bonus is paid over and above the CTC rather than inside it. The monthly figures leave the bonus out, because it is paid once; the yearly ones include it.
  *   ladder(rates)  -> the same answer at common CTCs, for the table shown before anything is typed
  *
@@ -14,7 +15,7 @@
  * 50% of Basic, employer PF and gratuity on top of the CTC rather than inside it, ₹2,400 professional tax), so following a link
  * from here to that calculator shows the same figure. Pure; no DOM.
  */
-import { salaryBreakdown } from '../engine/salary-split.js';
+import { salaryBreakdown, fittingBasicPct } from '../engine/salary-split.js';
 import { compareRegimes, mergeInputs } from './tax-engine.js';
 import { breakEven } from './tax-insights.js';
 
@@ -40,12 +41,18 @@ export function quickAnswer(q, rates) {
   if (!ctc) return null;
   const store = {
     ctc, basicPct: num(q.basicPct) || QUICK_DEFAULTS.basicPct, hraPct: q.hraPct != null ? +q.hraPct : QUICK_DEFAULTS.hraPct,
-    conveyance: 0, variable: num(q.variable), variablePayoutPct: q.payoutPct == null ? 100 : q.payoutPct, variableMonthly: 'yearly', variableInCtc: q.onTop ? 'top' : 'ctc', includeEmployerPf: !!q.pfInCtc, includeGratuity: !!q.gratuityInCtc, employerNpsPct: Math.min(30, num(q.employerNpsPct)),
+    conveyance: 0, variable: num(q.variable), variablePayoutPct: q.payoutPct == null ? 100 : q.payoutPct, variableMonthly: 'yearly', variableInCtc: q.onTop ? 'top' : 'ctc', includeEmployerPf: q.pfInCtc !== false, includeGratuity: !!q.gratuityInCtc, employerNpsPct: Math.min(30, num(q.employerNpsPct)),
     professionalTax: q.professionalTax != null ? num(q.professionalTax) : QUICK_DEFAULTS.professionalTax,
     city: q.city || QUICK_DEFAULTS.city, rentPaid: 12 * num(q.rentMonthly),
     other80c: num(q.other80c), nps1b: num(q.nps1b), healthSelf: num(q.healthSelf), homeLoanInterest: num(q.homeLoanInterest), letOutRent: num(q.letOutRent), letOutInterest: num(q.letOutInterest), ageBand: q.ageBand || 'below_60', regime: 'best',
   };
-  const pay = salaryBreakdown(store, rates);
+  let pay = salaryBreakdown(store, rates);
+  // Basic was not given and the usual split (Basic half the CTC) leaves no room once variable pay and employer PF
+  // are inside the CTC: the largest Basic that fits, with the special allowance at nil
+  if (pay.error && !num(q.basicPct)) {
+    const fit = fittingBasicPct(store, rates, QUICK_DEFAULTS.basicPct);
+    if (fit != null) { store.basicPct = fit; pay = salaryBreakdown(store, rates); }
+  }
   if (pay.error) return { error: pay.error };
   const inputs = mergeInputs(pay.inputs);
   const cmp = compareRegimes(inputs, rates);

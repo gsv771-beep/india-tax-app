@@ -796,10 +796,6 @@ abbr.gl:hover, abbr.gl:focus { background: var(--accent-soft); outline: none; bo
 .fb-row { display: flex; gap: 8px; }
 /* Ask: a compass with a face, its needle for a nose. Idle it bobs, blinks and swings the needle. */
 
-
-
-
-
 .fb-panel { width: min(380px, calc(100vw - 36px)); padding: 16px; box-shadow: var(--shadow-lg); }
 .fb-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .fb-form { display: grid; gap: 10px; }
@@ -1293,11 +1289,11 @@ body:has(#tax:not([hidden])) .profile-panel:not(.open) { display: none; }
 .lever-none { margin-top: 10px; }
 @media (max-width: 560px) { .lever-top { flex-direction: column; gap: 2px; } }
 
-/* Ask: the chat the landing page opens on (#ask-hero in index.html, js/ask.js), and the switch between it
-   and the calculator. data-mode on <html> is set by the head script before anything draws. */
+/* The landing page's two screens: the list of calculators (#pick-hero in index.html) and the salary card.
+   data-mode on <html> is set by the head script before anything draws. */
 html[data-mode="pick"][data-tab="tax"] #profile-panel,
 html[data-mode="pick"] #tax > :not(#pick-hero):not(script) { display: none !important; }
-html[data-mode="calc"] #pick-hero, #ask-hero { display: none; }
+html[data-mode="calc"] #pick-hero { display: none; }
 
 /* The landing page: what you want to work out, as a plain list; each line opens a calculator. */
 .pick-hero { max-width: 880px; margin: 0 auto; padding: clamp(24px, 6vh, 56px) 0 32px; }
@@ -1320,109 +1316,7 @@ html[data-mode="calc"] #pick-hero, #ask-hero { display: none; }
 .pick-back { font: inherit; background: none; border: 0; padding: 4px; cursor: pointer; color: var(--accent-2); font-weight: 600; font-size: .9rem; }
 .pick-back:hover { text-decoration: underline; }
 
-.ask-hero { max-width: 720px; margin: 0 auto; padding: clamp(28px, 9vh, 88px) 0 32px; display: flex; flex-direction: column; gap: 14px; }
-.ask-intro { text-align: center; margin-bottom: 10px; }
-.ask-eyebrow { margin: 0 0 12px; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-3); }
-.ask-title { text-wrap: balance; margin: 0; font-size: clamp(1.9rem, 5.2vw, 2.9rem); line-height: 1.1; letter-spacing: -.025em; font-weight: 700; }
-.ask-sub { text-wrap: balance; margin: 12px auto 0; max-width: 40em; color: var(--muted); font-size: 1.02rem; }
-
-.ask-bar { position: relative; display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; box-shadow: var(--shadow-lg); padding: 6px 6px 6px 22px; transition: border-color .15s, box-shadow .15s; }
-.ask-bar:focus-within { border-color: var(--accent-3); box-shadow: var(--shadow-lg), 0 0 0 4px var(--accent-soft); }
-#ask-hero .ask-q { flex: 1; min-width: 0; width: auto; border: 0; outline: 0; box-shadow: none; border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.05rem; padding: 12px 8px 12px 0; margin: 0; }
-#ask-hero .ask-q:focus { box-shadow: none; outline: 0; }
-.ask-q::placeholder { color: var(--muted); }
-.ask-send { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--accent); color: #fff; transition: transform .12s, opacity .12s; }
-.ask-send:hover { transform: translateY(-1px); }
-.ask-send:disabled { opacity: .45; cursor: default; transform: none; }
-
-.ask-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.ask-chip { font: inherit; font-size: .88rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: border-color .15s, background .15s; }
-.ask-chip:hover { border-color: var(--accent-3); background: var(--accent-soft); }
-
-.ask-switch { font: inherit; background: none; border: 0; padding: 4px; cursor: pointer; color: var(--muted); font-size: .92rem; }
-.ask-switch span { color: var(--accent-2); font-weight: 600; }
-.ask-switch:hover span { text-decoration: underline; }
-.ask-alt { text-align: center; margin: 6px 0 0; }
-.ask-memory { text-align: center; margin: .1rem 0 0; font-size: .8rem; line-height: 1.4; text-wrap: balance; }
-.ask-forget { background: none; border: 0; padding: 0 .15rem; font: inherit; color: var(--accent-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.ask-forget:hover { color: var(--accent); }
-.ask-fine { text-wrap: balance; text-align: center; margin: 0; font-size: .78rem; color: var(--muted); }
-.ask-fine a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
-.ask-fine a:hover { color: var(--accent-2); }
 /* /about#privacy and the other About sections: the heading lands below the fixed header */
 .about-section { scroll-margin-top: calc(var(--header-h, 100px) + var(--staging-h, 0px) + 16px); }
 #tax > .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; }
-.ask-switch-back { color: var(--accent-2); font-weight: 600; font-size: .9rem; }
 
-/* once a question is asked: the intro and the examples give way to the conversation */
-.ask-hero.has-thread { padding-top: 20px; }
-.ask-hero.has-thread .ask-intro, .ask-hero.has-thread .ask-chips { display: none; }
-.ask-hero.is-waiting .ask-send { opacity: .45; }
-.ask-thread { display: flex; flex-direction: column; gap: 14px; }
-.ask-thread:empty { display: none; }
-.ask-msg { max-width: 100%; line-height: 1.55; animation: ask-in .18s ease-out; scroll-margin-top: calc(var(--header-h, 84px) + var(--staging-h, 0px) + 16px); }
-.ask-me { align-self: flex-end; max-width: 85%; background: var(--accent); color: #fff; padding: 10px 16px; border-radius: 20px 20px 6px 20px; }
-.ask-bot { align-self: stretch; background: var(--surface); border: 1px solid var(--line); border-radius: 6px 20px 20px 20px; padding: 16px 18px; box-shadow: var(--shadow); }
-.ask-bot p { margin: 0 0 8px; }
-.ask-bot p:last-of-type { margin-bottom: 0; }
-.ask-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.ask-link { font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--accent-2); background: var(--accent-soft); border-radius: 999px; padding: 6px 14px; }
-.ask-link:hover { text-decoration: underline; }
-/* a worked comparison inside an answer: a compact table of figures, the total in bold */
-.ask-table-wrap { margin: 12px 0 4px; overflow-x: auto; }
-.ask-table-cap { margin: 0 0 6px; }
-.ask-table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
-.ask-table th, .ask-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-.ask-table thead td, .ask-table thead th { font-size: .78rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line-strong, var(--line)); }
-.ask-table tbody th { text-align: left; font-weight: 400; color: var(--muted); white-space: normal; padding-left: 0; }
-.ask-table tr.is-total td, .ask-table tr.is-total th { font-weight: 700; color: inherit; }
-.ask-note { font-size: .92rem; }
-.ask-was { margin: 0 0 6px; font-size: .8rem; color: var(--muted); }
-.ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.ask-action { font: inherit; font-size: .86rem; font-weight: 600; color: var(--accent-2); background: transparent; border: 1px solid var(--accent-2); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-.ask-action:disabled { opacity: .5; cursor: default; }
-/* "Not right?" under an answer: quiet until opened; nothing is sent until Send */
-/* "Your numbers" under an answer: the figures it used, editable; Recalculate works it out again in the browser */
-.ask-nums { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
-.ask-nums-head { margin: 0 0 8px; font-weight: 600; font-size: .92rem; }
-.ask-nums-head .muted { font-weight: 400; margin-left: 4px; }
-.ask-num { display: grid; grid-template-columns: 1fr minmax(120px, 42%); gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
-.ask-num:first-of-type { border-top: 0; }
-.ask-num label { font-size: .86rem; line-height: 1.3; }
-.ask-num label small { display: block; color: var(--muted); font-size: .76rem; }
-.ask-num-ctl { display: flex; align-items: center; gap: 6px; }
-.ask-num-in { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: .92rem; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--line-strong, var(--line)); background: transparent; color: inherit; text-align: right; }
-.ask-num-in:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent-2); }
-.ask-num.is-empty .ask-num-in { border-style: dashed; }
-.ask-num-in.is-bad { border-color: #b42318; }
-.ask-num-tag { font-size: .7rem; color: var(--muted); white-space: nowrap; }
-.ask-num-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px; }
-.ask-num-go { font: inherit; font-size: .86rem; font-weight: 600; color: #fff; background: var(--accent-2); border: 0; border-radius: 999px; padding: 7px 16px; cursor: pointer; }
-.ask-num-go:disabled { opacity: .6; cursor: default; }
-.ask-num-morebtn { font: inherit; font-size: .82rem; color: var(--muted); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.ask-num-more { margin-top: 2px; }
-.ask-report { margin-top: 10px; }
-.ask-report-open, .ask-report-cancel { font: inherit; font-size: .82rem; color: var(--muted); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.ask-report-open:hover, .ask-report-cancel:hover { color: var(--accent-2); }
-.ask-report-panel { margin-top: 6px; }
-.ask-report-panel p { margin: 0 0 8px; }
-.ask-report-note { width: 100%; box-sizing: border-box; font: inherit; font-size: .9rem; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #d6ddd3); background: transparent; color: inherit; }
-.ask-report-actions { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
-.ask-report-send { font: inherit; font-size: .85rem; font-weight: 600; color: var(--accent-2); background: var(--accent-soft); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-.ask-report-send:disabled { opacity: .6; cursor: default; }
-.ask-report-done { margin: 0; }
-.ask-typing { display: flex; gap: 5px; align-self: flex-start; padding: 16px 18px; }
-.ask-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: ask-dot 1s infinite ease-in-out; }
-.ask-typing span:nth-child(2) { animation-delay: .15s; }
-.ask-typing span:nth-child(3) { animation-delay: .3s; }
-@keyframes ask-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
-@keyframes ask-in { from { opacity: 0; transform: translateY(4px); } }
-@media (prefers-reduced-motion: reduce) { .ask-msg, .ask-typing span { animation: none; } }
-@media (max-width: 560px) {
-  .ask-hero { padding-top: 28px; gap: 12px; }
-  #ask-hero .ask-q { font-size: 16px; }   /* 16px or iOS zooms the page on focus */
-  .ask-msg { scroll-margin-top: calc(var(--header-h, 100px) + var(--staging-h, 0px) + 16px); }
-  .ask-chips { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
-  .ask-chips::-webkit-scrollbar { display: none; }
-  .ask-chip { flex: none; }
-}

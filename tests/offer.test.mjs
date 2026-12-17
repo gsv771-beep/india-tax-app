@@ -46,9 +46,17 @@ for (const ctc of [800000, 1800000, 3500000]) {
 
 // PF outside the CTC is more saved for you, and gratuity is counted apart from cash
 {
-  const inside = offerYear({ ctc: 2000000, pfInCtc: true }, rates), outside = offerYear({ ctc: 2000000 }, rates);
+  const inside = offerYear({ ctc: 2000000, pfInCtc: true, gratuityInCtc: true }, rates), outside = offerYear({ ctc: 2000000, pfInCtc: false }, rates);
   near('PF and gratuity on top of the CTC: that much more is paid as salary', outside.grossSalary - inside.grossSalary, outside.employerPfOutside + 0.0481 * outside.basic);
   near('and the same is still saved for you', outside.retirement, inside.retirement);
+}
+
+// the default: employer PF inside the CTC (as most offer letters), gratuity on top unless ticked
+{
+  const d = offerYear({ ctc: 2500000 }, rates), pfTop = offerYear({ ctc: 2500000, pfInCtc: false }, rates);
+  near('default: employer PF is inside the CTC', d.employerPfOutside, 0);
+  near('default: gratuity is on top of the CTC', d.gratuity, 0.0481 * d.basic);
+  near('PF on top when unticked: that much more is paid as salary', pfTop.grossSalary - d.grossSalary, 0.12 * d.basic);
 }
 
 // a hike lifts year 2

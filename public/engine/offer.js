@@ -14,7 +14,8 @@
  *      and above the CTC rather than inside it), payoutPct (what you expect to be paid, % of target),
  *      joiningBonus + bonusKind ('joining' | 'retention'; paid once, in year 1), relocation (once, year 1)
  *      + relocationBills (reimbursed against bills, so not taxed), stockPerYear (ESOP/RSU value vesting
- *      each year), basicPct (of CTC), pfInCtc, city ('metro'|'other'), rentMonthly, professionalTax,
+ *      each year), basicPct (of CTC), pfInCtc (employer PF inside the CTC: the default, false for on top),
+ *      gratuityInCtc (gratuity inside the CTC: only when the letter says so), city ('metro'|'other'), rentMonthly, professionalTax,
  *      hikePct (expected raise for year 2, on fixed pay) }
  */
 import { salaryBreakdown } from './salary-split.js';
@@ -22,7 +23,7 @@ import { compareRegimes } from '../js/tax-engine.js';
 
 export const OFFER_DEFAULTS = {
   ctc: '', variablePct: 0, variableOnTop: false, payoutPct: 100, joiningBonus: 0, bonusKind: 'joining',
-  relocation: 0, relocationBills: false, stockPerYear: 0, basicPct: 50, pfInCtc: false, city: 'metro', rentMonthly: 0,
+  relocation: 0, relocationBills: false, stockPerYear: 0, basicPct: 50, pfInCtc: true, gratuityInCtc: false, city: 'metro', rentMonthly: 0,
   professionalTax: 2400, hikePct: 0,
 };
 
@@ -48,10 +49,16 @@ export function offerYear(raw, rates, { year = 1 } = {}) {
   // Basic is quoted as a share of the CTC; keep the same rupee Basic when the variable part is set aside
   const basicPctOfFixed = fixedBase > 0 ? num(o.basicPct, 50) * ctc / fixedBase : 0;
   const metro = o.city === 'metro';
-  const b = salaryBreakdown({
-    ctc: fixedCtc, basicPct: basicPctOfFixed, hraPct: metro ? 50 : 40, includeEmployerPf: o.pfInCtc === true, includeGratuity: o.pfInCtc === true,
+  const split = (basicPct) => salaryBreakdown({
+    ctc: fixedCtc, basicPct, hraPct: metro ? 50 : 40, includeEmployerPf: o.pfInCtc !== false, includeGratuity: o.gratuityInCtc === true,
     professionalTax: num(o.professionalTax, 2400), city: metro ? 'Mumbai' : 'Other', rentPaid: num(o.rentMonthly) * 12, regime: 'best',
   }, rates);
+  let b = split(basicPctOfFixed);
+  // the default Basic (half the CTC) leaves no room once variable pay and employer PF are inside: the largest that fits
+  if (b.error && num(o.basicPct, 50) === 50) {
+    let lo = 1, hi = basicPctOfFixed;
+    if (!split(lo).error) { for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (split(mid).error) hi = mid; else lo = mid; } b = split(lo); }
+  }
   if (b.error) return { error: `Basic at ${num(o.basicPct, 50)}% leaves no room for the rest of the CTC. Lower it.` };
 
   // everything taxable on top of the fixed salary: variable pay, the bonus, taxable relocation, vested stock
@@ -70,9 +77,9 @@ export function offerYear(raw, rates, { year = 1 } = {}) {
   const taxable = b.grossSalary + cashExtra;
   const fixedShareOfTax = taxable > 0 ? tax * b.grossSalary / taxable : 0;
   const monthly = (b.grossSalary - b.employeePf - b.professionalTax - fixedShareOfTax) / 12;
-  // on top of the CTC (the default): still saved for you, just not carved out of the headline
-  const employerPfOutside = o.pfInCtc === true ? 0 : 0.12 * b.basic;
-  const gratuityOutside = o.pfInCtc === true ? 0 : 0.0481 * b.basic;
+  // on top of the CTC (gratuity by default, PF when unticked): still saved for you, just not carved out of the headline
+  const employerPfOutside = o.pfInCtc !== false ? 0 : 0.12 * b.basic;
+  const gratuityOutside = o.gratuityInCtc === true ? 0 : 0.0481 * b.basic;
   return {
     year, ctc, fixedCtc, target, expected, variableOnTop: onTop, variableShortfall: target - expected,
     bonus, bonusKind: o.bonusKind === 'retention' ? 'retention' : 'joining', bonusTax,

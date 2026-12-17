@@ -35,7 +35,8 @@ function fromProfile(p) {
     // a bonus set in the payslip or the tax form: kept through a new CTC here, and out of the monthly figure
     variable: ctc > 0 ? Math.round(i.variablePay || 0) : 0, payoutPct: payoutOf(p), onTop: !!p.tax.bonusOnTop,
     employerNpsPct: i.basic > 0 && i.employerNps > 0 ? Math.round(1000 * i.employerNps / i.basic) / 10 : 0,
-    pfInCtc: i.employerPf > 0, gratuityInCtc: i.gratuity > 0,
+    // a saved salary keeps what it was saved with (PF inside or on top); with none saved, the engine's default (inside)
+    pfInCtc: ctc > 0 ? i.employerPf > 0 : undefined, gratuityInCtc: i.gratuity > 0,
     inhand: { ...p.inhand },
     loanEmi: (type) => Math.round(p.loans.filter((l) => l.type === type).reduce((s, l) => s + (l.emi || 0), 0)),
   };
@@ -376,11 +377,12 @@ export function mountQuick(slot, opts) {
   const filled = () => DEDUCTIONS.filter((d) => q[d.key] > 0).length + ADJUST.filter((d) => +q.inhand?.[d.key] > 0).length + (q.employerNpsPct > 0 ? 1 : 0);
   function paintTune(a) {
     chips.bonus.textContent = a.bonus.paid > 0 ? `Bonus: ${inrShort(a.bonus.target)}` : 'Bonus: none';
-    chips.pf.textContent = q.pfInCtc && q.gratuityInCtc ? 'PF, gratuity: in CTC' : q.pfInCtc ? 'Employer PF: in CTC' : q.gratuityInCtc ? 'Gratuity: in CTC' : 'PF, gratuity: on top';
+    const pfIn = q.pfInCtc !== false;
+    chips.pf.textContent = pfIn && q.gratuityInCtc ? 'PF, gratuity: in CTC' : pfIn ? 'Employer PF: in CTC' : q.gratuityInCtc ? 'Gratuity: in CTC' : 'PF, gratuity: on top';
     chips.hike.textContent = hike > 0 ? `Hike: ${hike}%` : 'Try a hike';
     const n = filled();
     chips.deeper.textContent = n ? `Rent, 80C, loans: ${n} added` : 'Rent, 80C, loans';
-    chips.pf.classList.toggle('set', !!(q.pfInCtc || q.gratuityInCtc));
+    chips.pf.classList.toggle('set', !!(q.pfInCtc === false || q.gratuityInCtc));   // marked when it differs from the default
     chips.hike.classList.toggle('set', hike > 0);
     chips.deeper.classList.toggle('set', n > 0);
     chips.bonus.classList.toggle('set', a.bonus.paid > 0);
@@ -578,12 +580,12 @@ export function mountQuick(slot, opts) {
     breakdown.hidden = !ok;
     hikeBox.hidden = !ok || panel !== 'hike';
     pfBox.hidden = !ok || panel !== 'pf';
-    pfInput.checked = !!q.pfInCtc;
+    pfInput.checked = q.pfInCtc !== false;   // inside the CTC unless unticked: the engine's default
     gratInput.checked = !!q.gratuityInCtc;
     if (a && !a.error) {
-      pfNote.textContent = q.pfInCtc
+      pfNote.textContent = q.pfInCtc !== false
         ? `${inr(a.pay.employerPf)} a year of the CTC goes to your PF account, not your salary.`
-        : 'Unticked: paid on top of the CTC, as many offer letters show.';
+        : 'Unticked: paid on top of the CTC, as some offer letters show.';
       gratNote.textContent = q.gratuityInCtc
         ? `${inr(a.pay.gratuity)} a year of the CTC is set aside, paid only when you leave after 5 years.`
         : 'Unticked: not part of the CTC, as at many companies.';
