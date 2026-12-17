@@ -69,6 +69,7 @@ let pop = null, owner = null;
  * (like every counter on the site), sent as the page goes, so it never delays the share. */
 function countShare(net) {
   const slug = (location.pathname.match(/^\/articles\/([a-z0-9-]+)/) || [])[1];
+  try { if (localStorage.getItem('taxcompass.nocount.v1')) return; } catch (e) { /* no storage: count */ }   // a browser its owner left out (/stats)
   for (const event of [`share:${net}`, ...(slug ? [`shared:${slug}`] : [])]) {
     try {
       if (sessionStorage.getItem(`tc.counted.${event}`)) continue;

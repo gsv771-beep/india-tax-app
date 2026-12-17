@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /fixtures/
+Disallow: /stats
 
 Sitemap: https://taxcompass.org/sitemap.xml

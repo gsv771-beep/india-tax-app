@@ -131,7 +131,8 @@ const PRELUDE = (slug) => `const $ = (id) => document.getElementById(id);
 const inr = (n) => (n < 0 ? '−' : '') + '₹' + Math.round(Math.abs(n)).toLocaleString('en-IN');
 const amount = (s) => { const t = String(s || '').toLowerCase().replace(/[₹,\\s]/g, ''); if (!t) return 0; const m = t.match(/^(\\d+(?:\\.\\d+)?)(cr|crore|l|lakh|lac|k)?$/); if (!m) return NaN; const v = +m[1]; return m[2] ? v * ({ cr: 1e7, crore: 1e7, l: 1e5, lakh: 1e5, lac: 1e5, k: 1e3 })[m[2]] : v; };
 // a count of reads and of uses of the box, once per tab: no cookies, no identifiers, nothing typed
-const count = (event) => { try { const k = 'tc.count.' + event; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; } fetch('/api/counter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event }), keepalive: true }).catch(() => {}); };
+// (not at all in a browser its owner left out: localStorage taxcompass.nocount.v1, set from /stats or ?nocount)
+const count = (event) => { try { if (localStorage.getItem('taxcompass.nocount.v1')) return; const k = 'tc.count.' + event; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; } fetch('/api/counter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event }), keepalive: true }).catch(() => {}); };
 count('read:${slug}');
 const used = () => count('run:${slug}');
 document.addEventListener('click', (e) => { const a = e.target.closest('a.note-ref'); if (a) document.getElementById('notes').open = true; });

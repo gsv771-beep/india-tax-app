@@ -32,7 +32,7 @@ export async function onRequest({ request, next, env }) {
   const url = new URL(request.url);
   const path = url.pathname;
   // articles (/articles/...) are their own pages with their own head, served as they are
-  const isPage = request.method === 'GET' && !path.startsWith('/api/') && !path.startsWith('/articles/') && !/\.[a-z0-9]+$/i.test(path);
+  const isPage = request.method === 'GET' && !path.startsWith('/api/') && !path.startsWith('/articles/') && !path.startsWith('/stats') && !/\.[a-z0-9]+$/i.test(path);
   const res = await next();
   if (!isPage || res.status !== 200 || !(res.headers.get('content-type') || '').includes('text/html')) return res;
 
