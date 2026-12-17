@@ -175,6 +175,12 @@ function checkTrue(name, cond, detail = '') {
   checkTrue('new regime: HRA working reported but not applied', hn.income.hraWorking && hn.income.hraWorking.appliesInRegime === false && hn.income.lines.find((l) => l.id === 'hra').amount === 0);
   const hm = computeRegime({ salary: { gross: 1200000, basicDa: 600000, hraReceived: 240000 } }, 'old', rates);
   checkTrue('HRA without rent: working says rent is missing and exempt is 0', hm.income.hraWorking.missing === 'rent' && hm.income.hraWorking.exempt === 0);
+  // the eight cities at 50% from FY 2026-27 (Income-tax Rules, 2026): Basic ₹6 lakh, HRA ₹3.6 lakh, rent ₹4.2 lakh, so
+  // limb (b) decides: 50% of Basic is ₹3 lakh in the eight, 40% is ₹2.4 lakh elsewhere and before FY 2026-27
+  const hraAt = (city, fy) => computeRegime({ fy, salary: { gross: 1500000, basicDa: 600000, hraReceived: 360000, rentPaid: 420000, city } }, 'old', rates).income.hraWorking;
+  for (const city of ['Bengaluru', 'Hyderabad', 'Pune', 'Ahmedabad', 'Mumbai']) checkTrue(`${city}, FY 2026-27: HRA exempt up to 50% of Basic`, hraAt(city, 'FY2026-27').exempt === 300000 && hraAt(city, 'FY2026-27').metro === true);
+  checkTrue('Bengaluru, FY 2025-26: still 40% (the Rules start in FY 2026-27)', hraAt('Bengaluru', 'FY2025-26').exempt === 240000);
+  checkTrue('Gurugram (Other), FY 2026-27: 40%', hraAt('Other', 'FY2026-27').exempt === 240000 && hraAt('Other', 'FY2026-27').metro === false);
   const hlow = computeRegime({ salary: { gross: 1200000, basicDa: 600000, hraReceived: 240000, rentPaid: 50000, city: 'Pune' } }, 'old', rates);
   checkTrue('rent below 10% of Basic+DA gives nil exemption, not negative', hlow.income.hraWorking.exempt === 0 && hlow.income.hraWorking.least === -10000);
 }
