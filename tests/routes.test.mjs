@@ -39,6 +39,12 @@ ok('parsePath splits tab and sub', JSON.stringify(parsePath('/calculators/sip'))
   const head = html.slice(0, html.indexOf('</head>'));
   ok('the page is always on ivory paper', /setAttribute\('data-theme', 'light'\)/.test(head) && /removeItem\('taxcompass\.theme'\)/.test(head) && !css.includes('data-theme="dark"') && !/prefers-color-scheme/.test(css));
   ok('the theme switch is gone', !html.includes('id="theme-switch"'));
+  // the front page's five boxes reach every calculator: none is left without a way in from the home page
+  const hubs = html.slice(html.indexOf('<div class="hubs">'), html.indexOf('</div>', html.indexOf('<div class="hubs">')));
+  const links = new Set([...hubs.matchAll(/href="([^"#]+)/g)].map((m) => m[1]));
+  const want = [...Object.keys(CALCS).map((k) => `/calculators/${k}`), '/nps'];
+  ok('the front page has five boxes', (hubs.match(/class="hub[ "]/g) || []).length === 5);
+  ok('every calculator is in one of them', want.every((u) => links.has(u)), want.filter((u) => !links.has(u)).join(' '));
   // every page section must close where it opened: a stray closing tag once spilled the tax page's
   // working, email card and disclaimer onto every other page
   const stack = [], bad = [];
