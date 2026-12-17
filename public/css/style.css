@@ -1304,6 +1304,10 @@ input:focus, select:focus { border-color: var(--ox); box-shadow: 0 0 0 3px rgba(
 .front-deck { margin: 0 0 12px; max-width: 40em; font-family: var(--serif); font-style: italic; font-size: 1.15rem; line-height: 1.45; color: #3b4658; text-wrap: pretty; }
 .front-more { font-size: .84rem; font-weight: 700; letter-spacing: .04em; color: var(--ox); text-decoration: none; }
 .front-more:hover { text-decoration: underline; }
+.front-also { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line-strong); font-size: .9rem; }
+.front-also span { margin-right: 6px; color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.front-also a { color: var(--text); font-family: var(--serif); font-weight: 600; text-decoration: none; }
+.front-also a:hover { color: var(--ox); }
 .pick-hero.front { padding-top: 20px; }
 .front .pick-title { margin: 0 0 14px; font-size: clamp(1.5rem, 4vw, 2rem); }
 /* the calculators as five boxes: a box opens to list its calculators (one open at a time); Home buying goes straight to its one */

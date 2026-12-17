@@ -45,7 +45,28 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
     ok(`${slug}: has a Share button and loads the share script`, /data-share/.test(html) && html.includes('<script type="module" src="/js/share.js"></script>'));
     ok(`${slug}: canonical and og:url are the slash address Cloudflare serves`, html.includes(`<link rel="canonical" href="https://taxcompass.org/articles/${slug}/">`) && html.includes(`<meta property="og:url" content="https://taxcompass.org/articles/${slug}/">`));
     ok(`${slug}: links to it use the slash address`, !home.includes(`href="/articles/${slug}"`) && !pub('sitemap.xml').includes(`<loc>https://taxcompass.org/articles/${slug}</loc>`));
+    ok(`${slug}: in the sitemap, and its reads and uses are counted`, pub('sitemap.xml').includes(`<loc>https://taxcompass.org/articles/${slug}/</loc>`) && new RegExp(`ARTICLES = \\[[^\\]]*'${slug}'`).test(readFileSync(new URL('../functions/api/counter.js', import.meta.url), 'utf8')) && html.includes(`count('read:${slug}')`));
+    ok(`${slug}: the notes open from a link straight to one`, html.includes(String.raw`if (/^#note-\d+$/.test(location.hash))`));
   }
+  // every article is built by articles/<dir>/build.mjs on the shared page (articles/lib/page.mjs): rebuilt now, it is
+  // exactly what is committed, so no page is ever left behind its engine, its rates or its template
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync } = await import('node:fs'), { tmpdir } = await import('node:os'), path = await import('node:path');
+  const out = mkdtempSync(path.join(tmpdir(), 'articles-'));
+  const builds = readdirSync(new URL('../articles/', import.meta.url)).filter((d) => existsSync(new URL(`../articles/${d}/build.mjs`, import.meta.url)));
+  for (const b of builds) execFileSync(process.execPath, [new URL(`../articles/${b}/build.mjs`, import.meta.url).pathname], { env: { ...process.env, ARTICLES_OUT: out }, stdio: 'pipe' });
+  const rebuilt = readdirSync(out);
+  ok('every served article has a build, and every build an article', rebuilt.sort().join() === slugs.sort().join(), `${rebuilt} / ${slugs}`);
+  for (const slug of rebuilt) ok(`${slug}: the committed page is what its build makes today`, readFileSync(path.join(out, slug, 'index.html'), 'utf8') === pub(`articles/${slug}/index.html`));
+}
+
+// ---- /articles/tax-regime: the figures the home page quotes are the article's own ----
+{
+  const html = pub('articles/tax-regime/index.html'), home = pub('index.html');
+  const deck = home.slice(home.indexOf('<article class="front-lead">'), home.indexOf('</article>', home.indexOf('<article class="front-lead">')));
+  const quoted = [...deck.matchAll(/₹[\d.,]+ lakh/g)].map((m) => m[0]);
+  ok('tax-regime: the home page leads with it, and every figure it quotes is in the article', deck.includes('/articles/tax-regime/') && quoted.length >= 2 && quoted.every((q) => html.includes(q)), quoted.join(' '));
+  ok('tax-regime: made-up characters are said to be made up', /<p class="made-up">Meera is made up/.test(html));
 }
 
 // ---- the Share box: the networks' own share pages for the canonical address, never the figures typed in ----
