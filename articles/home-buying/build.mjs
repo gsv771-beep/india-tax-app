@@ -5,7 +5,7 @@
  * disagree, the build stops.
  *   node articles/home-buying/build.mjs   ->   articles/home-buying/preview.html (a draft; not served)
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { propertyCost, PROPERTY_CITIES } from '../../public/engine/property.js';
 import { maxLoanByLtv } from '../../public/engine/loan-eligibility.js';
 
@@ -41,17 +41,31 @@ const cityRows = cities.map((x) => [x.c, x.extra, x.cash, x.warn.length ? x.warn
 
 const ledger = (rows, foot) => `<table class="ledger"><tbody>${rows.map(([k, v, m]) => `<tr><th scope="row"><span>${k}${m || ''}</span></th><td>${inr(v)}</td></tr>`).join('')}</tbody>${foot || ''}</table>`;
 
-// the engine, inlined: the box runs the same code that produced every figure above
-// each file in its own scope (both declare a helper called num), exposing what the box uses
-const scoped = (file, names) => `const { ${names} } = (() => {\n${read(file).replace(/^export /gm, '')}\nreturn { ${names} };\n})();`;
-const engine = [scoped('engine/property.js', 'propertyCost, PROPERTY_CITIES'), scoped('engine/loan-eligibility.js', 'maxLoanByLtv')].join('\n');
-
+// the page loads the site's own engine modules and data files: the box runs the code that produced every figure above
+const SLUG = 'flat-cost', URL_ = `https://taxcompass.org/articles/${SLUG}`, PUBLISHED = '2026-12-17';
+const dateline = new Date(PUBLISHED + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^(\w+) /, '$1, ');
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The ₹1 crore flat</title>
-<meta name="description" content="A ₹1 crore under-construction flat in Pune costs ${inr(pune.total)} once stamp duty, GST and loan charges are added, and needs ${lakh(cash)} in cash on day one.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<title>The ₹1 crore flat that needs ${lakh(cash)} on day one · TaxCompass</title>
+<meta name="description" content="A ₹1 crore under-construction flat in Pune costs ${inr(pune.total)} once stamp duty, GST, the builder’s extras and loan charges are added, and needs ${lakh(cash)} in cash on day one. Worked out line by line, for seven cities.">
+<link rel="canonical" href="${URL_}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="TaxCompass India"><meta property="og:url" content="${URL_}">
+<meta property="og:title" content="The ₹1 crore flat that needs ${lakh(cash)} on day one"><meta property="og:description" content="A ₹1 crore under-construction flat in Pune costs ${inr(pune.total)} once stamp duty, GST, the builder’s extras and loan charges are added, and needs ${lakh(cash)} in cash on day one. Worked out line by line, for seven cities.">
+<meta name="twitter:card" content="summary"><meta name="theme-color" content="#f6f1e6"><meta property="article:published_time" content="${PUBLISHED}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/source-serif-4-latin-wght-normal-v5.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  // off taxcompass.org (previews, local copies) the page is never indexed
+  if (!/^(www\\.)?taxcompass\\.org$/.test(location.hostname)) { var m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex, nofollow'; document.head.appendChild(m); }
+</script>
 <style>
+/* self-hosted fonts, so no visitor's address goes to a font service: Source Serif 4 (OFL, /fonts/OFL-source-serif-4.txt)
+   for the text, Inter for figures and labels; ₹ comes from Inter in both */
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(/fonts/source-serif-4-latin-wght-normal-v5.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:200 900;font-display:swap;src:url(/fonts/source-serif-4-latin-wght-italic-v5.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-rupee-v20.woff2) format("woff2");unicode-range:U+20B9}
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:100 900;font-display:swap;src:url(/fonts/inter-rupee-v20.woff2) format("woff2");unicode-range:U+20B9}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-latin-v20.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-rupee-v20.woff2) format("woff2");unicode-range:U+20B9}
 :root{--paper:#f6f1e6;--sheet:#fbf8f1;--ink:#1b2a41;--ink-2:#3b4658;--muted:#5f6672;--rule:#cdc4b1;--rule-2:#1b2a41;--ox:#7a1f2b;--ox-soft:#f1e4e1;--field:#ffffff;color-scheme:light}
 /* always ivory paper: the newspaper look has no dark edition */
 *{box-sizing:border-box}
@@ -61,7 +75,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif
 /* masthead */
 .mast{text-align:center;padding:18px 0 0}
 .mast-top{display:flex;justify-content:space-between;gap:12px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--rule);padding-bottom:8px}
-.mast-name{font-weight:700;font-size:clamp(2.6rem,9vw,4.6rem);line-height:1;letter-spacing:-.02em;margin:14px 0 6px}
+.mast-name{display:block;color:var(--ink);text-decoration:none;font-weight:700;font-size:clamp(2.6rem,9vw,4.6rem);line-height:1;letter-spacing:-.02em;margin:14px 0 6px}
 .mast-name span{color:var(--ox)}
 .mast-tag{font-style:italic;color:var(--ink-2);font-size:1rem;margin:0 0 12px}
 nav{border-top:3px double var(--rule-2);border-bottom:1px solid var(--rule-2);display:flex;justify-content:center;flex-wrap:wrap;gap:4px 22px;padding:9px 0;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
@@ -125,10 +139,10 @@ a{color:var(--ox)}
 </style></head><body>
 <div class="wrap">
 <header class="mast">
-  <div class="mast-top"><span>Thursday, 17 December 2026</span><span>Money, worked out</span><span>Free · No sign-up</span></div>
-  <div class="mast-name">Tax<span>Compass</span></div>
+  <div class="mast-top"><span>${dateline}</span><span>Money, worked out</span><span>Free · No sign-up</span></div>
+  <a class="mast-name" href="/" aria-label="TaxCompass home">Tax<span>Compass</span></a>
   <p class="mast-tag">Know the number. Make the decision.</p>
-  <nav aria-label="Sections"><a href="#">Salary</a><a href="#">Tax</a><a href="#" aria-current="page">Homes</a><a href="#">Loans</a><a href="#">Investing</a><a href="#">Retirement</a></nav>
+  <nav aria-label="Calculators"><a href="/?ctc">Salary</a><a href="/calculators/capital-gains">Tax on gains</a><a href="/calculators/home" aria-current="page">Homes</a><a href="/calculators/emi">Loans</a><a href="/calculators/sip">Investing</a><a href="/calculators/retirement">Retirement</a></nav>
 </header>
 
 <article>
@@ -198,31 +212,38 @@ a{color:var(--ox)}
   </div>
 </article>
 </div>
-<footer>TaxCompass · Know the number. Make the decision. · Draft prototype, not published</footer>
-<script>
-${engine}
-const DATA = ${JSON.stringify(data)}, POLICY = ${JSON.stringify(policy)};
-(function () {
-  const $ = (id) => document.getElementById(id);
-  const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
-  const amount = (s) => { const t = String(s || '').toLowerCase().replace(/[₹,\\s]/g, ''); const m = t.match(/^(\\d+(?:\\.\\d+)?)(cr|crore|l|lakh|lac|k)?$/); if (!m) return NaN; const v = +m[1]; return m[2] ? v * ({ cr: 1e7, crore: 1e7, l: 1e5, lakh: 1e5, lac: 1e5, k: 1e3 })[m[2]] : v; };
-  function paint() {
-    const price = amount($('r-price').value), city = $('r-city').value;
-    if (!(price >= 100000)) { $('r-out').innerHTML = '<p class="warn">Type the price, for example 1,00,00,000 or 1 cr.</p>'; return; }
-    const most = maxLoanByLtv(price, POLICY), typed = amount($('r-loan').value);
-    const loan = $('r-loan').value.trim() && typed >= 0 ? Math.min(typed, most) : most;
-    const bp = parseFloat($('r-builder').value);
-    const r = propertyCost({ city, price, status: $('r-status').value, buyer: $('r-buyer').value, loanAmount: loan, builderPct: bp >= 0 ? bp / 100 : 0 }, DATA);
-    const rows = r.lines.filter((l) => l.id !== 'price').map((l) => '<tr><th scope="row"><span>' + l.label.replace(/ \\(.*\\)$/, '') + '</span></th><td>' + inr(l.amount) + '</td></tr>').join('');
-    $('r-out').innerHTML = '<table class="ledger"><tbody><tr><th scope="row"><span>Price</span></th><td>' + inr(price) + '</td></tr>' + rows + '</tbody><tfoot>'
-      + '<tr><th scope="row">The flat really costs</th><td>' + inr(r.total) + '</td></tr>'
-      + '<tr class="sub"><th scope="row">The bank lends' + (typed > most ? ' (capped by the RBI limit)' : '') + '</th><td>− ' + inr(loan) + '</td></tr>'
-      + '<tr class="cash"><th scope="row">Cash needed on day one</th><td>' + inr(r.total - loan) + '</td></tr></tfoot></table>'
-      + (r.warnings.length ? '<p class="warn">' + r.warnings.join(' ') + '</p>' : '');
-  }
-  document.querySelectorAll('.box input, .box select').forEach((e) => e.addEventListener('input', paint));
-  paint();
-})();
+<footer><a href="/">TaxCompass</a> · Know the number. Make the decision. · <a href="/about">About &amp; sources</a> · <a href="/about#privacy">Privacy policy</a></footer>
+<script type="module">
+import { propertyCost } from '/engine/property.js';
+import { maxLoanByLtv } from '/engine/loan-eligibility.js';
+const $ = (id) => document.getElementById(id);
+const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+const amount = (s) => { const t = String(s || '').toLowerCase().replace(/[₹,\\s]/g, ''); const m = t.match(/^(\\d+(?:\\.\\d+)?)(cr|crore|l|lakh|lac|k)?$/); if (!m) return NaN; const v = +m[1]; return m[2] ? v * ({ cr: 1e7, crore: 1e7, l: 1e5, lakh: 1e5, lac: 1e5, k: 1e3 })[m[2]] : v; };
+// a count of reads and of uses of the box, once per tab: no cookies, no identifiers, nothing typed
+const count = (event) => { try { const k = 'tc.count.' + event; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { return; } fetch('/api/counter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event }), keepalive: true }).catch(() => {}); };
+count('read:${SLUG}');
+let DATA, POLICY;
+try { [DATA, POLICY] = await Promise.all(['/data/property_charges.json', '/data/loan_policy.json'].map((u) => fetch(u).then((r) => r.json()))); }
+catch { $('r-out').innerHTML = '<p class="warn">The calculator could not load. <a href="/calculators/home">Open it on its own page</a>.</p>'; }
+function paint() {
+  if (!DATA) return;
+  const price = amount($('r-price').value), city = $('r-city').value;
+  if (!(price >= 100000)) { $('r-out').innerHTML = '<p class="warn">Type the price, for example 1,00,00,000 or 1 cr.</p>'; return; }
+  const most = maxLoanByLtv(price, POLICY), typed = amount($('r-loan').value);
+  const loan = $('r-loan').value.trim() && typed >= 0 ? Math.min(typed, most) : most;
+  const bp = parseFloat($('r-builder').value);
+  const r = propertyCost({ city, price, status: $('r-status').value, buyer: $('r-buyer').value, loanAmount: loan, builderPct: bp >= 0 ? bp / 100 : 0 }, DATA);
+  const rows = r.lines.filter((l) => l.id !== 'price').map((l) => '<tr><th scope="row"><span>' + l.label.replace(/ \\(.*\\)$/, '') + '</span></th><td>' + inr(l.amount) + '</td></tr>').join('');
+  $('r-out').innerHTML = '<table class="ledger"><tbody><tr><th scope="row"><span>Price</span></th><td>' + inr(price) + '</td></tr>' + rows + '</tbody><tfoot>'
+    + '<tr><th scope="row">The flat really costs</th><td>' + inr(r.total) + '</td></tr>'
+    + '<tr class="sub"><th scope="row">The bank lends' + (typed > most ? ' (capped by the RBI limit)' : '') + '</th><td>− ' + inr(loan) + '</td></tr>'
+    + '<tr class="cash"><th scope="row">Cash needed on day one</th><td>' + inr(r.total - loan) + '</td></tr></tfoot></table>'
+    + (r.warnings.length ? '<p class="warn">' + r.warnings.join(' ') + '</p>' : '')
+    + '<p class="warn"><a href="/calculators/home">The full home-buying calculator</a> adds brokerage, interiors and your own cost sheet.</p>';
+}
+document.querySelectorAll('.box input, .box select').forEach((e) => e.addEventListener('input', () => { count('run:${SLUG}'); paint(); }));
+paint();
 </script></body></html>`;
-writeFileSync(new URL('./preview.html', import.meta.url), html);
-console.log('preview written:', JSON.stringify({ total: pune.total, extra: pune.hiddenTotal, loan, cash, cities: cities.map((x) => `${x.c} ${x.extra}`), notes: notes.length }));
+mkdirSync(new URL(`../../public/articles/${SLUG}/`, import.meta.url), { recursive: true });
+writeFileSync(new URL(`../../public/articles/${SLUG}/index.html`, import.meta.url), html);
+console.log('article written:', JSON.stringify({ total: pune.total, extra: pune.hiddenTotal, loan, cash, cities: cities.map((x) => `${x.c} ${x.extra}`), notes: notes.length }));
