@@ -34,11 +34,33 @@ ok('parsePath splits tab and sub', JSON.stringify(parsePath('/calculators/sip'))
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   const dups = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))];
   ok('index.html has no duplicate ids', dups.length === 0, dups.join(', '));
-  // always ivory paper: no dark edition, no theme switch, and a choice saved by the old switch is cleared
+  // always the one paper (salmon): no dark edition, no theme switch, and a choice saved by the old switch is cleared
   const css = readFileSync(new URL('../public/css/style.css', import.meta.url), 'utf8');
   const head = html.slice(0, html.indexOf('</head>'));
-  ok('the page is always on ivory paper', /setAttribute\('data-theme', 'light'\)/.test(head) && /removeItem\('taxcompass\.theme'\)/.test(head) && !css.includes('data-theme="dark"') && !/prefers-color-scheme/.test(css));
+  ok('the page is always on paper, never dark', /setAttribute\('data-theme', 'light'\)/.test(head) && /removeItem\('taxcompass\.theme'\)/.test(head) && !css.includes('data-theme="dark"') && !/prefers-color-scheme/.test(css));
   ok('the theme switch is gone', !html.includes('id="theme-switch"'));
+  // "The numbers" on the front page: every figure is the data files' own, so the panel can never drift from the calculators
+  {
+    const data = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url), 'utf8'));
+    const tr = data('tax_rates.json'), cg = data('capital_gains.json'), lp = data('loan_policy.json'), dd = data('deductions.json');
+    const cell = (k) => (html.match(new RegExp(`data-n="${k}">([^<]*)<`)) || [])[1] || '';
+    const L = (n) => `₹${n / 1e5} lakh`, R = (n) => '₹' + n.toLocaleString('en-IN'), P = (x) => `${+(x * 100).toFixed(1)}%`;
+    const eq = cg.assets.equity, nb = tr.slabs.new_regime.bands, sd = tr.standard_deductions.salary;
+    const hra = JSON.stringify(dd).match(/"metro_list_from_fy2026_27":\[([^\]]*)\]/)[1].split(',').length;
+    const top = nb[nb.length - 1], ltv = lp.ltv.bands.find((b) => b.loan_upto == null), prev = lp.ltv.bands.at(-2).loan_upto;
+    const want = {
+      rebate: `up to ${L(tr.rebate.new_regime.total_income_threshold)}`,
+      std: `${R(sd.new_regime)} · old ${R(sd.old_regime)}`,
+      top: `above ${L(top.from - 1)}`,
+      hra: `${hra} cities`,
+      eq: `${P(eq.ltcg_rate)} long · ${P(eq.stcg_rate)} short`,
+      eqfree: `${L(eq.ltcg_exemption)} a year`,
+      cii: String(cg.cii['2026-27']),
+      ltv: `${P(ltv.max_ltv)} of price`,
+    };
+    const off = Object.entries(want).filter(([k, v]) => cell(k) !== v).map(([k, v]) => `${k}: page "${cell(k)}", data "${v}"`);
+    ok('the front page’s numbers are the data files’ own', off.length === 0 && top.rate === 0.3 && prev === 7500000, off.join('; '));
+  }
   // the front page's five boxes reach every calculator: none is left without a way in from the home page
   const hubs = html.slice(html.indexOf('<div class="hubs">'), html.indexOf('</div>', html.indexOf('<div class="hubs">')));
   const links = new Set([...hubs.matchAll(/href="([^"#]+)/g)].map((m) => m[1]));

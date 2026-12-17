@@ -40,8 +40,8 @@ const CSS = `
 @font-face{font-family:"Source Serif 4";font-style:italic;font-weight:100 900;font-display:swap;src:url(/fonts/inter-rupee-v20.woff2) format("woff2");unicode-range:U+20B9}
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-latin-v20.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-rupee-v20.woff2) format("woff2");unicode-range:U+20B9}
-:root{--paper:#f6f1e6;--sheet:#fbf8f1;--ink:#1b2a41;--ink-2:#3b4658;--muted:#5f6672;--rule:#cdc4b1;--rule-2:#1b2a41;--ox:#7a1f2b;--ox-soft:#f1e4e1;--field:#ffffff;color-scheme:light}
-/* always ivory paper: the newspaper look has no dark edition */
+:root{--paper:#f8e8da;--sheet:#fcf3eb;--ink:#1b2a41;--ink-2:#3b4658;--muted:#5f6672;--rule:#d8b99f;--rule-2:#1b2a41;--ox:#7a1f2b;--ox-soft:#f4dcd6;--field:#ffffff;color-scheme:light}
+/* salmon paper, as India's business papers: no dark edition */
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif 4",Georgia,"Noto Serif",serif;font-size:18px;line-height:1.62;-webkit-text-size-adjust:100%}
 .num,.ledger,.box,.mast-top,.kicker,.byline,.edition,nav,footer{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -154,7 +154,7 @@ export function page(a) {
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="article"><meta property="og:site_name" content="TaxCompass India"><meta property="og:url" content="${url}">
 <meta property="og:title" content="${esc(a.title)}"><meta property="og:description" content="${esc(a.description)}">
-<meta name="twitter:card" content="summary"><meta name="theme-color" content="#f6f1e6"><meta property="article:published_time" content="${a.published}">
+<meta name="twitter:card" content="summary"><meta name="theme-color" content="#f8e8da"><meta property="article:published_time" content="${a.published}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/source-serif-4-latin-wght-normal-v5.woff2" as="font" type="font/woff2" crossorigin>
 <script>

@@ -46,13 +46,13 @@ const svg = (k) => {
 const COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#7a8394"/><rect x="9.5" y="6.5" width="8" height="10" rx="1.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M7.5 9v8.3c0 .7.5 1.2 1.2 1.2H15" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
 const CSS = `
-.share-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid #cdc4b1;border-radius:4px;background:#fbf8f1;color:#1b2a41;font:600 .82rem/1 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.02em;cursor:pointer}
+.share-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid #d8b99f;border-radius:4px;background:#fcf3eb;color:#1b2a41;font:600 .82rem/1 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.02em;cursor:pointer}
 .share-btn:hover,.share-btn[aria-expanded="true"]{border-color:#1b2a41;background:#fff}
 .share-btn svg{width:15px;height:15px}
-.share-pop{position:absolute;z-index:200;display:flex;gap:0;background:#fff;border:1px solid #d9d4c8;border-radius:14px;box-shadow:0 10px 30px rgba(27,42,65,.16);padding:14px 0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1b2a41;max-width:calc(100vw - 24px)}
+.share-pop{position:absolute;z-index:200;display:flex;gap:0;background:#fff;border:1px solid #e3c9b3;border-radius:14px;box-shadow:0 10px 30px rgba(27,42,65,.16);padding:14px 0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1b2a41;max-width:calc(100vw - 24px)}
 .share-pop[hidden]{display:none}
 .share-pop section{padding:0 18px}
-.share-pop section+section{border-left:1px solid #d9d4c8}
+.share-pop section+section{border-left:1px solid #e3c9b3}
 .share-pop h3{margin:0 0 12px;font-family:inherit;font-size:.95rem;font-weight:500;line-height:1.2;letter-spacing:0;color:#1b2a41;white-space:nowrap}
 .share-pop .row{display:flex;gap:10px}
 .share-pop a,.share-pop button{display:block;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
