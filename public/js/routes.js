@@ -8,13 +8,17 @@ export const SITE = 'TaxCompass India';
 export const ORIGIN = 'https://taxcompass.org';
 
 export const PAGES = {
-  // the landing page: the salary question, then the payslip and the full tax calculation (it was /tax)
-  tax: { title: 'TaxCompass India: in-hand salary and old vs new tax regime from your CTC', desc: 'Type your CTC and see your monthly in-hand salary and whether the old or new tax regime saves you more, for FY 2026-27. Add your rent, home loan, 80C and NPS to see if the old regime can still win. Free, and the figures you enter stay in your browser.' },
+  // the salary calculator, /calculators/salary: the salary question, then the payslip and the full tax calculation.
+  // It shares the #tax panel with the front page, /, which has its own title (HOME).
+  tax: { title: 'In-hand salary and old vs new tax regime from your CTC', desc: 'Type your CTC and see your monthly in-hand salary and whether the old or new tax regime saves you more, for FY 2026-27. Add your rent, home loan, 80C and NPS to see if the old regime can still win. Free, and the figures you enter stay in your browser.' },
   calculators: { title: 'More tools: buying a home, choosing a car, retirement', desc: 'Three bigger decisions worked through: what a home really costs with duty, charges and the loan; which car is cheaper to own; and whether your savings will last through retirement.' },
   nps: { title: 'NPS explained, with a corpus and pension projector', desc: 'How the National Pension System works, what your contributions could grow into, the lump sum and pension at 60, and its tax treatment in the old and new regimes.' },
   salary: { title: 'In-hand salary by CTC, ₹3 lakh to ₹2 crore (FY 2026-27)', desc: 'What every common CTC pays in hand each month, the income tax in the old and new regimes, and the deductions at which the old regime wins. Pick your salary for the full breakup.' },
   about: { title: 'About, sources and methodology', desc: 'How TaxCompass India computes its numbers, where the data comes from, how fresh it is, and what stays private.' },
 };
+
+/** The front page, /: the lead story and the calculators. */
+export const HOME = { title: 'TaxCompass India: salary, tax, loans and investing, worked out', desc: 'Free calculators for Indian salaries, income tax, loans, SIPs and retirement, and the honest math behind big money decisions. Figures worked out step by step; what you type stays in your browser.' };
 
 export const CALCS = {
   salary: { title: 'In-hand salary calculator from CTC', desc: 'Split a CTC into basic, HRA, allowances, PF and gratuity, then take off PF, professional tax and income tax under the lower regime to get the monthly take-home.' , lead: 'What reaches your bank each month, line by line.' },
@@ -56,8 +60,8 @@ export function ctcWords(ctc) {
 
 export const ALIASES = { schemes: 'nps', decide: 'calculators', decisions: 'calculators' };
 /** Removed pages and where they went; public/_redirects carries the same map for the edge. */
-/** '/calculators/salary' became the payslip fold of Tax & salary, and /tax became the landing page: the edge sends both to /, keeping ?ctc=. */
-export const REMOVED = { '/calculators/lumpsum': '/calculators/sip', '/calculators/advance-tax': '/', '/calculators/insurance': '/calculators', '/calculators/compare': '/calculators', '/calculators/salary': '/#payslip', '/tax': '/', '/glossary': '/about' };
+/** /tax was the salary calculator's old address: the edge sends it to /calculators/salary. Old /?ctc= and /#payslip links are moved there in the browser (index.html, app.js). */
+export const REMOVED = { '/calculators/lumpsum': '/calculators/sip', '/calculators/advance-tax': '/', '/calculators/insurance': '/calculators', '/calculators/compare': '/calculators', '/tax': '/calculators/salary', '/glossary': '/about' };
 
 /** Pages of their own, outside the app: a link to one loads it in full instead of being drawn in this page. */
 export const OWN_PAGES = ['/articles/'];
@@ -68,8 +72,9 @@ export function isAppLink(href) {
 export function parsePath(pathname) {
   const parts = String(pathname || '/').replace(/\/+$/, '').split('/').filter(Boolean);
   const first = ALIASES[parts[0]] || parts[0];
+  if (first === 'calculators' && parts[1] === 'salary') return { tab: 'tax', sub: 'salary' };   // the salary calculator shares the front page's panel
   const tab = !parts.length || first === 'index.html' ? 'tax' : PAGES[first] ? first : 'tax';
-  return { tab, sub: parts[1] || null };
+  return { tab, sub: tab === 'tax' ? null : parts[1] || null };
 }
 
 /** Title, description and canonical URL for a path. */
@@ -84,7 +89,8 @@ export function metaFor(pathname) {
       return { title: `${w} salary in hand per month, and tax in the old vs new regime (FY 2026-27) · ${SITE}`, desc: `What a ${w} CTC pays in hand each month, the income tax in each regime, and the deductions at which the old regime wins, with the full salary breakup.`, url: `${ORIGIN}/salary/${salarySlug(ctc)}`, tab, sub, ctc };
     }
   }
+  if (tab === 'tax') return sub === 'salary' ? { title: `${PAGES.tax.title} · ${SITE}`, desc: PAGES.tax.desc, url: `${ORIGIN}/calculators/salary`, tab, sub } : { title: HOME.title, desc: HOME.desc, url: `${ORIGIN}/`, tab, sub };
   const page = tab === 'calculators' && CALCS[sub] ? CALCS[sub] : PAGES[tab];
-  const path = tab === 'tax' ? '/' : tab === 'calculators' ? (CALCS[sub] ? `/calculators/${sub}` : sub ? '/calculators/emi' : '/calculators') : `/${tab}`;
-  return { title: tab === 'tax' ? page.title : `${page.title} · ${SITE}`, desc: page.desc, url: ORIGIN + path, tab, sub };
+  const path = tab === 'calculators' ? (CALCS[sub] ? `/calculators/${sub}` : sub ? '/calculators/emi' : '/calculators') : `/${tab}`;
+  return { title: `${page.title} · ${SITE}`, desc: page.desc, url: ORIGIN + path, tab, sub };
 }

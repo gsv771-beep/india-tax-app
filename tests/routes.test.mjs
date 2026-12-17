@@ -5,14 +5,15 @@ import { metaFor, parsePath, PAGES, CALCS, REMOVED } from '../public/js/routes.j
 let failures = 0;
 const ok = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ' (' + detail + ')' : ''}`); if (!cond) failures++; };
 
-ok('root is the landing page: Tax & salary', metaFor('/').tab === 'tax' && /in-hand salary/i.test(metaFor('/').title) && /regime/i.test(metaFor('/').title) && metaFor('/').url === 'https://taxcompass.org/');
+ok('root is the front page, with its own title', metaFor('/').tab === 'tax' && metaFor('/').sub === null && /worked out/.test(metaFor('/').title) && metaFor('/').url === 'https://taxcompass.org/');
+ok('the salary calculator has its own address and the salary title', metaFor('/calculators/salary').tab === 'tax' && metaFor('/calculators/salary').sub === 'salary' && /in-hand salary/i.test(metaFor('/calculators/salary').title) && /regime/i.test(metaFor('/calculators/salary').title) && metaFor('/calculators/salary').url === 'https://taxcompass.org/calculators/salary');
 ok('index.html is the landing page too', metaFor('/index.html').tab === 'tax');
-ok('/tax, now merged into the landing page, resolves to /', metaFor('/tax').tab === 'tax' && metaFor('/tax').url === 'https://taxcompass.org/' && /regime/.test(metaFor('/tax').title));
+ok('/tax, the salary calculator’s old address, resolves to it', metaFor('/tax').url === 'https://taxcompass.org/calculators/salary' && /regime/.test(metaFor('/tax').title));
 ok('home-buying tool gets its own title', /True cost of buying/.test(metaFor('/calculators/home').title));
 ok('home-buying description mentions the cities', /Mumbai/.test(metaFor('/calculators/home').desc));
 ok('unknown calculator falls back to EMI', metaFor('/calculators/nonsense').url === 'https://taxcompass.org/calculators/emi');
 ok('removed lumpsum route resolves to SIP', metaFor('/calculators/lumpsum').url === 'https://taxcompass.org/calculators/sip');
-ok('the merged in-hand page resolves to Tax & salary', metaFor('/calculators/salary').url === 'https://taxcompass.org/' && metaFor('/calculators/salary').tab === 'tax');
+ok('/calculators/salary is no longer redirected', !readFileSync(new URL('../public/_redirects', import.meta.url), 'utf8').includes('/calculators/salary / 301'));
 {
   const redirects = readFileSync(new URL('../public/_redirects', import.meta.url), 'utf8');
   ok('every removed page has an edge redirect to the same page', Object.entries(REMOVED).every(([from, to]) => redirects.includes(`${from} ${to.split('#')[0]} 301`)));

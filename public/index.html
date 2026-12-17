@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="tc-build" content="26f823eb39">
+  <meta name="tc-build" content="e9270ff31c">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TaxCompass India: in-hand salary and old vs new tax regime from your CTC</title>
-  <meta name="description" content="Type your CTC and see your monthly in-hand salary and whether the old or new tax regime saves you more, for FY 2026-27. Tick your rent, home loan and 80C to see if the old regime can still win. Free, and the figures you enter stay in your browser.">
+  <title>TaxCompass India: salary, tax, loans and investing, worked out</title>
+  <meta name="description" content="Free calculators for Indian salaries, income tax, loans, SIPs and retirement, and the honest math behind big money decisions. Figures worked out step by step; what you type stays in your browser.">
   <link rel="canonical" href="https://taxcompass.org/">
   <meta property="og:site_name" content="TaxCompass India">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="TaxCompass India: in-hand salary and old vs new tax regime from your CTC">
-  <meta property="og:description" content="Type your CTC and see your monthly in-hand salary and whether the old or new tax regime saves you more, for FY 2026-27. Tick your rent, home loan and 80C to see if the old regime can still win. Free, and the figures you enter stay in your browser.">
+  <meta property="og:title" content="TaxCompass India: salary, tax, loans and investing, worked out">
+  <meta property="og:description" content="Free calculators for Indian salaries, income tax, loans, SIPs and retirement, and the honest math behind big money decisions. Figures worked out step by step; what you type stays in your browser.">
   <meta property="og:url" content="https://taxcompass.org/">
   <meta name="theme-color" content="#f6f1e6">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -52,16 +52,19 @@
     try { localStorage.removeItem('taxcompass.theme'); } catch (e) {}
   </script>
   <script>
-    // Which screen the landing page opens on, before anything draws: the list of topics, unless the
-    // address asks for a calculation (?ctc=, ?want=, a #section). style.css keys the two screens off
-    // data-mode on <html>. (The chat that used to open here was retired in December 2026.)
+    // Which screen, before anything draws. The front page (/) and the salary calculator (/calculators/salary)
+    // share the #tax panel; style.css keys the two off data-mode on <html>. The salary calculator was the front
+    // page until December 2026: an old /?ctc=, /?want=, /#payslip or /#detail link is moved to its own address.
     (function () {
-      var mode = 'pick';
       try { localStorage.removeItem('taxcompass.mode'); localStorage.removeItem('taxcompass.ask.facts'); } catch (e) {}
-      if (/[?&](ctc|want)=/.test(location.search) || location.hash) mode = 'calc';
-      document.documentElement.setAttribute('data-mode', mode);
       var path = location.pathname.replace(/\/+$/, '');
-      if (path === '' || path === '/index.html' || path === '/tax') document.documentElement.setAttribute('data-tab', 'tax');
+      if ((path === '' || path === '/index.html') && (/[?&](ctc|want)=/.test(location.search) || /^#(payslip|detail)$/.test(location.hash))) {
+        history.replaceState(null, '', '/calculators/salary' + location.search + location.hash);
+        path = '/calculators/salary';
+      }
+      var salary = path === '/calculators/salary';
+      document.documentElement.setAttribute('data-mode', salary ? 'calc' : 'pick');
+      if (salary || path === '' || path === '/index.html') document.documentElement.setAttribute('data-tab', 'tax');
     })();
   </script>
   <script>
@@ -87,7 +90,7 @@
     <div class="wrap header-inner">
       <a href="/" class="brand"><span class="brand-name">Tax<span>Compass</span></span> <span class="brand-sub">India</span><span class="brand-tag">Know the number. Make the decision.</span></a>
       <nav class="tabs" aria-label="Sections">
-        <a href="/" data-tab="tax">Tax &amp; salary</a>
+        <a href="/calculators/salary" data-tab="tax">Tax &amp; salary</a>
         <a href="/calculators/budget" data-tab="budget">Savings<span class="tab-long"> calculator</span></a>
         <a href="/calculators/emi" data-tab="emi">EMI<span class="tab-long"> calculator</span></a>
         <a href="/calculators/sip" data-tab="sip">SIP<span class="tab-long"> calculator</span></a>
@@ -120,52 +123,28 @@
           <p class="front-deck">The bank lends 75%, not 80%. Stamp duty, GST, registration and the rest add another ₹15.4 lakh. Every line of the bill, and the same flat in seven cities.</p>
           <a class="front-more" href="/articles/flat-cost">Read the story →</a>
         </article>
-        <div class="pick-intro">
-          <h1 class="pick-title">What do you want to work out?</h1>
-          <p class="pick-sub">Pick one, put in your numbers, get the exact figure. Every figure is worked out by a calculator, step by step.</p>
-        </div>
-        <nav class="pick-groups" aria-label="Calculators">
-          <section class="pick-group"><h2>Salary and tax</h2><ul>
-            <li><button type="button" class="pick-link" data-to="calc">Salary in hand from your CTC<small>Monthly take-home, and old vs new regime</small></button></li>
-            <li><a class="pick-link" href="/calculators/offer">Compare two job offers<small>In hand from each, side by side</small></a></li>
-            <li><a class="pick-link" href="/calculators/capital-gains">Tax on selling shares, funds or property<small>Capital gains, with the reliefs that cut it</small></a></li>
-          </ul></section>
-          <section class="pick-group"><h2>Loans and big purchases</h2><ul>
-            <li><a class="pick-link" href="/calculators/emi">EMI on a loan<small>Total interest, and what a prepayment saves</small></a></li>
-            <li><a class="pick-link" href="/calculators/home">Should I buy this home?<small>Stamp duty and charges by city, then the loan</small></a></li>
-            <li><a class="pick-link" href="/calculators/car">Which car is cheaper to own?<small>Petrol, diesel, hybrid or electric over the years</small></a></li>
-            <li><a class="pick-link" href="/calculators/debt">Which loan to clear first<small>Cards and loans in the order that saves most</small></a></li>
-          </ul></section>
-          <section class="pick-group"><h2>Saving and investing</h2><ul>
-            <li><a class="pick-link" href="/calculators/sip">SIP: what it could grow to<small>A monthly investment over the years</small></a></li>
-            <li><a class="pick-link" href="/calculators/goal">Saving for a goal<small>The monthly SIP that gets you there on time</small></a></li>
-            <li><a class="pick-link" href="/calculators/idle-money">Money sitting in a savings account<small>What it would earn elsewhere, after tax</small></a></li>
-            <li><a class="pick-link" href="/calculators/budget">Savings from your take-home<small>Your income against your expenses</small></a></li>
-          </ul></section>
-          <section class="pick-group"><h2>Retirement</h2><ul>
-            <li><a class="pick-link" href="/calculators/retirement">Will my money last?<small>The year it runs out, and what closes the gap</small></a></li>
-            <li><a class="pick-link" href="/nps">NPS<small>Corpus and pension at 60</small></a></li>
-          </ul></section>
-        </nav>
-        <p class="pick-fine"><a href="/about#privacy">Privacy policy</a></p>
+        <section class="front-tools" aria-labelledby="front-tools-title">
+          <h1 id="front-tools-title" class="pick-title">What do you want to work out?</h1>
+          <ul class="tiles">
+          <li class="tile-wide"><a class="tile" href="/calculators/salary"><small>Salary &amp; tax</small>Salary in hand</a></li>
+          <li><a class="tile" href="/calculators/offer"><small>Salary &amp; tax</small>Compare job offers</a></li>
+          <li><a class="tile" href="/calculators/capital-gains"><small>Salary &amp; tax</small>Capital gains tax</a></li>
+          <li class="tile-wide"><a class="tile" href="/calculators/emi"><small>Loans</small>EMI on a loan</a></li>
+          <li><a class="tile" href="/calculators/home"><small>Loans</small>Buying a home</a></li>
+          <li><a class="tile" href="/calculators/car"><small>Loans</small>Which car is cheaper</a></li>
+          <li><a class="tile" href="/calculators/debt"><small>Loans</small>Which loan to clear first</a></li>
+          <li><a class="tile" href="/calculators/sip"><small>Investing</small>SIP growth</a></li>
+          <li><a class="tile" href="/calculators/goal"><small>Investing</small>Saving for a goal</a></li>
+          <li><a class="tile" href="/calculators/idle-money"><small>Investing</small>Idle money in savings</a></li>
+          <li class="tile-wide"><a class="tile" href="/calculators/budget"><small>Investing</small>Monthly budget</a></li>
+          <li><a class="tile" href="/calculators/retirement"><small>Retirement</small>Will my money last?</a></li>
+          <li><a class="tile" href="/nps"><small>Retirement</small>NPS</a></li>
+          </ul>
+        </section>
       </div>
-      <script>
-        // "Salary in hand" and "All topics" switch the two screens of this page without a reload.
-        (function () {
-          var root = document.documentElement;
-          document.addEventListener('click', function (e) {
-            var b = e.target.closest && e.target.closest('[data-to]');
-            if (!b) return;
-            root.setAttribute('data-mode', b.getAttribute('data-to'));
-            window.scrollTo(0, 0);
-            var f = b.getAttribute('data-to') === 'calc' && document.querySelector('#tax-quick input.quick-ctc');
-            if (f && window.matchMedia('(pointer: fine)').matches) f.focus();
-          });
-        })();
-      </script>
       <div class="panel-head">
         <h1>How much of your CTC do you take home?</h1>
-        <button type="button" class="pick-back" data-to="pick">← All calculators</button>
+        <a class="pick-back" href="/">← Home</a>
       </div>
       <!-- The card as it looks before a CTC is typed, so it is on screen with the page itself; quick.js
            draws the working one over it and takes over anything already typed or tapped. -->
@@ -175,10 +154,10 @@
         // is already in the box; a tap on the card before its script arrives is remembered and replayed.
         (function () {
           var path = location.pathname.replace(/\/+$/, '');
-          if (path !== '' && path !== '/index.html' && path !== '/tax') return;
+          if (path !== '' && path !== '/index.html' && path !== '/calculators/salary') return;
           var tax = document.getElementById('tax'), slot = document.getElementById('tax-quick'), box = slot.querySelector('input');
           tax.hidden = false;
-          var a = document.querySelector('.tabs a[data-tab="tax"]'); if (a) a.classList.add('active');
+          var a = document.querySelector('.tabs a[data-tab="tax"]'); if (a && path === '/calculators/salary') a.classList.add('active');
           try {
             var p = JSON.parse(localStorage.getItem('taxcompass.profile.v1') || 'null'), i = p && p.income, n = function (v) { return +v || 0; };
             if (i && p.schemaVersion === 5 && !(p.person && p.person.employment === 'self_employed') && !/[?&](ctc|want)=/.test(location.search)) {

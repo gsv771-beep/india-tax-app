@@ -3,8 +3,7 @@
 /calculators/advance-tax / 301
 /calculators/insurance /calculators 301
 /calculators/compare /calculators 301
-/calculators/salary / 301
-/tax / 301
+/tax /calculators/salary 301
 /glossary /about 301
 
 # Friendly aliases for the decisions page.
