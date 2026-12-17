@@ -1346,3 +1346,43 @@ input:focus, select:focus { border-color: var(--ox); box-shadow: 0 0 0 3px rgba(
 /* the Share button sits under a page's heading (js/share.js draws its icon and the "Share via" box) */
 .panel-head .share-btn { margin-top: 4px; }
 #tax > .panel-head .share-btn { order: 3; }
+
+/* ============================================================
+   The finance edition: section flags in reverse type, a markets-style numbers panel beside the lead story, a bigger
+   masthead on the front page, and a faint paper grain. html.salmon tints the paper salmon, as India's business papers are.
+   ============================================================ */
+.flag { display: inline-flex; align-items: baseline; gap: 10px; margin: 0 0 12px; padding: 4px 10px 3px; background: var(--text); color: var(--bg); font-family: var(--font); font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.4; }
+.flag span { color: var(--bg); opacity: .75; font-weight: 600; letter-spacing: .08em; }
+/* the front page: lead story and the numbers side by side on wide screens */
+.pick-hero.front { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 32px; }
+.pick-hero.front > .front-dateline, .pick-hero.front > .front-tools, .pick-hero.front > script { grid-column: 1 / -1; }
+@media (min-width: 861px) {
+  .pick-hero.front { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); }
+  .front-lead { border-bottom: 0; margin-bottom: 0; padding-right: 32px; border-right: 1px solid var(--line-strong); }
+  .front-numbers { padding-top: 2px; }
+  .pick-hero.front > .front-tools { margin-top: 26px; padding-top: 22px; border-top: 3px double var(--text); }
+}
+@media (max-width: 860px) { .front-numbers { order: 3; margin-top: 26px; } .pick-hero.front > .front-tools { order: 2; } .pick-hero.front > .front-lead { order: 1; } }
+.numbers-board { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.numbers-board th { text-align: left; font-weight: 500; color: var(--muted); padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); }
+.numbers-board td { text-align: right; font-weight: 700; color: var(--text); padding: 7px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.numbers-board tr:first-child th, .numbers-board tr:first-child td { border-top: 2px solid var(--text); }
+.numbers-note { margin: 8px 0 0; font-size: .74rem; color: var(--muted); }
+.numbers-note a { color: var(--muted); }
+/* the masthead, front page only: the nameplate large and centred between rules, as on a broadsheet */
+html[data-tab="tax"][data-mode="pick"] .site-header { position: relative; }
+@media (min-width: 701px) {
+  html[data-tab="tax"][data-mode="pick"] .header-inner { flex-direction: column; gap: 10px; padding-top: 18px; padding-bottom: 6px; }
+  html[data-tab="tax"][data-mode="pick"] .brand { font-size: 3.2rem; letter-spacing: -.03em; }
+  html[data-tab="tax"][data-mode="pick"] .brand-tag { display: block; font-family: var(--serif); font-style: italic; font-size: 1rem; letter-spacing: 0; color: var(--muted); border: 0; margin: 0; padding: 0; text-transform: none; }
+  html[data-tab="tax"][data-mode="pick"] .brand { flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 10px; text-align: center; }
+  html[data-tab="tax"][data-mode="pick"] .brand-tag { flex-basis: 100%; }
+  html[data-tab="tax"][data-mode="pick"] .tabs { border-top: 1px solid var(--text); padding-top: 2px; width: 100%; justify-content: center; }
+}
+@media (max-width: 700px) { html[data-tab="tax"][data-mode="pick"] .brand { font-size: 2rem; } }
+/* the eyebrow over every calculator becomes a section flag */
+.panel-head .eyebrow { display: inline-block; padding: 3px 8px 2px; background: var(--text); color: var(--bg); letter-spacing: .14em; }
+/* a faint grain, so the paper reads as paper */
+body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* salmon paper (prototype) */
+html.salmon { --bg: #f8e8da; --surface: #fcf3eb; --surface-2: #f3dfcd; --line: #ead3bf; --line-strong: #d8b99f; --accent-soft: #f1dccb; }
