@@ -5,9 +5,9 @@
  * disagree, the build stops. The page around it is articles/lib/page.mjs.
  *   node articles/tax-regime/build.mjs   ->   public/articles/tax-regime/index.html
  *
- * The story is set in Gurugram and Mumbai on purpose: both sit in the same HRA column (40% and 50% of Basic)
- * whether or not the Income-tax Rules 2026 moved Bengaluru, Hyderabad, Pune and Ahmedabad to 50%, which the
- * site has not yet confirmed in the Rules' text (DEFAULT_FLAGS.hraEightCityMetro in tax-engine.js).
+ * HRA: 50% of Basic in eight cities from FY 2026-27 (the Income-tax Rules, 2026 added Bengaluru, Hyderabad, Pune
+ * and Ahmedabad to the four), 40% elsewhere; the engine's DEFAULT_FLAGS.hraEightCityMetro. Meera rents in Gurugram,
+ * which stays at 40%.
  */
 import { readFileSync } from 'node:fs';
 import { quickAnswer } from '../../public/js/quick-engine.js';
@@ -22,6 +22,9 @@ const MEERA = { ctc: 1800000, city: 'Other', rentMonthly: 30000, healthSelf: 250
 const meera = quickAnswer(MEERA, rates);
 const meeraMax = quickAnswer({ ...MEERA, other80c: 150000, nps1b: 50000 }, rates);              // 80C filled, ₹50,000 into NPS
 const mumbai = quickAnswer({ ...MEERA, city: 'Mumbai', rentMonthly: 45000, other80c: 150000, nps1b: 50000 }, rates);
+// the same in Bengaluru: 50% this year; at last year's 40% (the 'Other' column) the answer was the other way
+const blr = quickAnswer({ ...MEERA, city: 'Bengaluru', rentMonthly: 45000, other80c: 150000, nps1b: 50000 }, rates);
+const blrBefore = quickAnswer({ ...MEERA, city: 'Other', rentMonthly: 45000, other80c: 150000, nps1b: 50000 }, rates);
 const extraLocked = (meeraMax.claimed.s80c - meera.claimed.s80c) + meeraMax.claimed.nps;
 
 // the break-even, salary by salary, with nothing beyond PF
@@ -45,14 +48,13 @@ const rentRows = CTCS.filter((c) => c >= 1200000).map((ctc) => ({ ctc, metro: re
 const stdGap = Math.round((std.new_regime - std.old_regime) * 0.3 * 1.04);   // what the wrong ₹75,000 hides at the 30% slab, with cess
 
 // the copy below quotes these; a change in the rates or the engine stops the build until the text is re-read
-const expect = { meeraNew: 128340, meeraOld: 190820, meeraClaimed: 403000, meeraNeeded: 603238, meeraMaxOld: 162120, mumbaiOld: 109640, usualMax: 425000, smallestNeed: 518826, rent18Metro: 40000, rent15Other: 31000 };
-const got = { meeraNew: meera.tax.new, meeraOld: meera.tax.old, meeraClaimed: meera.claimed.total, meeraNeeded: Math.round(meera.needed), meeraMaxOld: meeraMax.tax.old, mumbaiOld: mumbai.tax.old, usualMax, smallestNeed: Math.round(smallestNeed), rent18Metro: rentRows.find((r) => r.ctc === 1800000).metro, rent15Other: rentRows.find((r) => r.ctc === 1500000).other };
+const expect = { meeraNew: 128340, meeraOld: 190820, meeraClaimed: 403000, meeraNeeded: 603238, meeraMaxOld: 162120, mumbaiOld: 109640, blrOld: 109640, blrBeforeOld: 134040, usualMax: 425000, smallestNeed: 518826, rent18Metro: 40000, rent15Other: 31000 };
+const got = { meeraNew: meera.tax.new, meeraOld: meera.tax.old, meeraClaimed: meera.claimed.total, meeraNeeded: Math.round(meera.needed), meeraMaxOld: meeraMax.tax.old, mumbaiOld: mumbai.tax.old, blrOld: blr.tax.old, blrBeforeOld: blrBefore.tax.old, usualMax, smallestNeed: Math.round(smallestNeed), rent18Metro: rentRows.find((r) => r.ctc === 1800000).metro, rent15Other: rentRows.find((r) => r.ctc === 1500000).other };
 for (const k of Object.keys(expect)) if (Math.round(got[k]) !== expect[k]) throw new Error(`${k}: engine ${got[k]}, copy ${expect[k]}`);
 if (noRent.some((r) => r.ctc >= 1200000 && r.better !== 'new')) throw new Error('the headline no longer holds: the old regime wins somewhere without rent');
-if (meera.better !== 'new' || meeraMax.better !== 'new' || mumbai.better !== 'old') throw new Error('the story’s verdicts changed');
+if (meera.better !== 'new' || meeraMax.better !== 'new' || mumbai.better !== 'old' || blr.better !== 'old' || blrBefore.better !== 'new') throw new Error('the story’s verdicts changed');
 
 const { notes, mark } = footnotes();
-const eightCities = mark('Bengaluru, Hyderabad, Pune and Ahmedabad: several sources, KPMG among them, report that the Income-tax Rules 2026 move these four cities to the 50% column from FY 2026-27. We have not yet read it in the Rules’ own text, so our calculators, and this table, keep them at 40% for now. If the change holds, use the first column for them.');
 const lakhs = (n) => `₹${(n / 1e5).toFixed(2).replace(/\.?0+$/, '')} lakh`;
 const ctcLabel = (c) => `₹${c / 1e5} lakh`;
 
@@ -79,7 +81,7 @@ const body = `
     <div class="box-body">
       <div class="fields">
         <label>Your CTC (₹ a year)<input id="r-ctc" inputmode="numeric" value="18,00,000"></label>
-        <label>City you rent in<select id="r-city"><option value="Mumbai">Mumbai</option><option value="Delhi">Delhi</option><option value="Kolkata">Kolkata</option><option value="Chennai">Chennai</option><option value="Other" selected>Anywhere else</option></select></label>
+        <label>City you rent in<select id="r-city"><option value="Mumbai">Mumbai</option><option value="Delhi">Delhi</option><option value="Kolkata">Kolkata</option><option value="Chennai">Chennai</option><option value="Bengaluru">Bengaluru</option><option value="Hyderabad">Hyderabad</option><option value="Pune">Pune</option><option value="Ahmedabad">Ahmedabad</option><option value="Other" selected>Anywhere else (Gurugram, Noida…)</option></select></label>
         <label>Rent (₹ a month) <small>0 if you don’t pay rent</small><input id="r-rent" inputmode="numeric" value="30,000"></label>
         <label>80C beyond your PF (₹ a year) <small>PPF, ELSS, life cover, children’s fees</small><input id="r-80c" inputmode="numeric" placeholder="0"></label>
         <label>Health insurance (₹ a year) <small>your family’s; up to ₹25,000 counts</small><input id="r-health" inputmode="numeric" value="25,000"></label>
@@ -104,17 +106,19 @@ const body = `
   ${noRent.filter((r) => r.ctc >= 1200000).map((r) => `<tr><td>${ctcLabel(r.ctc)}</td><td>${lakhs(r.claimed)}</td><td>${lakhs(r.needed)}</td><td>${inr(r.saves)}</td></tr>`).join('')}
   </tbody></table>
   <p class="note">Two deductions have no cap and can change this: interest on an education loan (80E) and donations (80G). If you have a large one, run your own numbers.</p>
-  <p>The HRA exemption is different. It grows with your rent and your salary, and it is the only claim that can reach the break-even on its own. Outside Mumbai, Delhi, Kolkata and Chennai, it is capped at 40% of Basic instead of 50%.</p>
+  <p>The HRA exemption is different. It grows with your rent and your salary, and it is the only claim that can reach the break-even on its own. In eight cities it can reach 50% of Basic; everywhere else it stops at 40%.</p>
 
   <h2>The rent that tips it</h2>
-  <p>With 80C full, ₹25,000 of health insurance and ₹50,000 in NPS, this is the monthly rent above which the old regime starts to win:</p>
-  <table class="cities"><thead><tr><th scope="col">CTC</th><th scope="col">Mumbai, Delhi, Kolkata, Chennai</th><th scope="col">Anywhere else${eightCities}</th></tr></thead><tbody>
+  <p>With 80C full, ₹25,000 of health insurance and ₹50,000 in NPS, this is the monthly rent above which the old regime starts to win. The eight cities are Mumbai, Delhi, Kolkata and Chennai and, new this year, Bengaluru, Hyderabad, Pune and Ahmedabad.</p>
+  <table class="cities"><thead><tr><th scope="col">CTC</th><th scope="col">The eight cities</th><th scope="col">Anywhere else</th></tr></thead><tbody>
   ${rentRows.map((r) => `<tr${r.ctc === 1800000 ? ' class="hi"' : ''}><td>${ctcLabel(r.ctc)}</td>${[r.metro, r.other].map((v) => (v ? `<td>${inr(v)}</td>` : '<td class="no">never</td>')).join('')}</tr>`).join('')}
   </tbody></table>
-  <p class="note">“Never”: at ₹12 lakh the new regime’s tax is already nil, so nothing beats it; at ₹18 to ₹25 lakh outside the four cities, the 40% cap on the HRA exemption runs out before the break-even. Gurugram and Noida count as “anywhere else”; only Delhi itself is in the first column.</p>
+  <p class="note">“Never”: at ₹12 lakh the new regime’s tax is already nil, so nothing beats it; at ₹18 to ₹25 lakh outside the eight cities, the 40% cap on the HRA exemption runs out before the break-even. Gurugram and Noida count as “anywhere else”; only Delhi itself is in the first column.</p>
   <p>Move Meera to Mumbai on the same salary, paying ₹45,000 rent, with 80C full and ₹50,000 in NPS, and the answer flips: the old regime costs ${inr(mumbai.tax.old)}, the new ${inr(mumbai.tax.new)}. The old regime saves her ${inr(mumbai.saves)}.</p>
+  <p><b>New this year: the same is now true in Bengaluru.</b> The Income-tax Rules, 2026 moved Bengaluru, Hyderabad, Pune and Ahmedabad up to 50% from April 2026. At last year’s 40%, the same Bengaluru flat gave an old-regime tax of ${inr(blrBefore.tax.old)}, and the new regime won by ${inr(blrBefore.saves)}. Now the old regime wins by ${inr(blr.saves)}: a swing of ${inr(blrBefore.saves + blr.saves)} from one rule.</p>
 
-  <div class="aside"><h3>Three things the guides get wrong</h3><ul>
+  <div class="aside"><h3>Four things the guides get wrong</h3><ul>
+    <li>HRA is 50% of Basic in eight cities from FY 2026-27, not four. Many guides still put Bengaluru, Hyderabad, Pune and Ahmedabad at 40%.</li>
     <li>The standard deduction is ${inr(std.new_regime)} in the new regime but ${inr(std.old_regime)} in the old. Many comparisons use ${inr(std.new_regime)} for both, which flatters the old regime by up to ${inr(stdGap)} a year.</li>
     <li>Your PF is already inside 80C. On ₹18 lakh it fills ${inr(meera.claimed.epf)} of the ₹1.5 lakh before you buy anything.</li>
     <li>Your employer’s NPS contribution counts in both regimes (up to 14% of Basic in the new, 10% at a private employer in the old), so it moves both, and the new regime more.</li>
@@ -126,7 +130,7 @@ const body = `
 
   <p class="share-end">Know someone collecting 80C receipts this month? <button type="button" class="share-btn" data-share>Share</button></p>`;
 
-const sources = `Assumptions, as in our salary calculator: Basic is 50% of the CTC and HRA is 50% of Basic; employer PF (12% of Basic) and gratuity are inside the CTC; professional tax ₹2,400 a year; age under 60; no income other than salary; 4% health and education cess included. Rates for FY 2026-27 (tax year 2026-27): the Income-tax Act, 2025 came into force on 1 April 2026 and renumbered the sections without changing slabs, rebate or standard deduction; we use the familiar 1961 numbers (80C, 80D, 24(b)). Standard deduction ${inr(std.new_regime)} (new) and ${inr(std.old_regime)} (old), section 19(1) of the 2025 Act, formerly 16(ia). The new regime’s rebate cancels the tax up to ₹12 lakh of taxable income (section 156, formerly 87A). HRA exemption: the least of the HRA received, rent paid minus 10% of Basic, and 50% of Basic in Mumbai, Delhi, Kolkata and Chennai or 40% elsewhere. Regime choice: section 202 of the 2025 Act (formerly 115BAC); without business income it is made in the return each year, by the due date. Deduction limits: 80C ₹1.5 lakh; 80D ₹25,000 for a family under 60 and ₹50,000 more for parents over 60; 80CCD(1B) ₹50,000; home-loan interest on a home you live in ₹2 lakh. Primary sources: the Income-tax Act, 2025 as amended by the Finance Act 2026 (incometaxindia.gov.in) and the Budget 2026 documents (indiabudget.gov.in).`;
+const sources = `Assumptions, as in our salary calculator: Basic is 50% of the CTC and HRA is 50% of Basic; employer PF (12% of Basic) and gratuity are inside the CTC; professional tax ₹2,400 a year; age under 60; no income other than salary; 4% health and education cess included. Rates for FY 2026-27 (tax year 2026-27): the Income-tax Act, 2025 came into force on 1 April 2026 and renumbered the sections without changing slabs, rebate or standard deduction; we use the familiar 1961 numbers (80C, 80D, 24(b)). Standard deduction ${inr(std.new_regime)} (new) and ${inr(std.old_regime)} (old), section 19(1) of the 2025 Act, formerly 16(ia). The new regime’s rebate cancels the tax up to ₹12 lakh of taxable income (section 156, formerly 87A). HRA exemption: the least of the HRA received, rent paid minus 10% of Basic, and 50% of Basic in Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad (the last four from FY 2026-27, under the Income-tax Rules, 2026, Notification 22/2026, G.S.R. 198(E), 20 March 2026) or 40% elsewhere. Regime choice: section 202 of the 2025 Act (formerly 115BAC); without business income it is made in the return each year, by the due date. Deduction limits: 80C ₹1.5 lakh; 80D ₹25,000 for a family under 60 and ₹50,000 more for parents over 60; 80CCD(1B) ₹50,000; home-loan interest on a home you live in ₹2 lakh. Primary sources: the Income-tax Act, 2025 as amended by the Finance Act 2026 (incometaxindia.gov.in) and the Budget 2026 documents (indiabudget.gov.in).`;
 
 const SLUG = 'tax-regime';
 write(SLUG, page({

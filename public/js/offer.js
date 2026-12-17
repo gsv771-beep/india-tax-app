@@ -82,7 +82,7 @@ export function renderOffer({ rates }) {
           check('relocationBills', 'Reimbursed against bills, so not taxed'),
         ]),
         num('stockPerYear', 'Stock vesting each year (₹, ESOP or RSU)', { step: 25000, placeholder: '0', slider: { max: 5000000, step: 25000 } }, 'at today’s share price; taxed as salary when it vests; not cash'),
-        el('label', {}, [el('span', { class: 'lbl' }, 'City'), select('city', [['metro', 'Metro: Mumbai, Delhi, Kolkata, Chennai'], ['other', 'Elsewhere, including Bengaluru, Pune, Hyderabad']])]),
+        el('label', {}, [el('span', { class: 'lbl' }, 'City'), select('city', [['metro', 'Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad'], ['other', 'Elsewhere, including Gurugram and Noida']])]),
         num('rentMonthly', 'Rent you will pay (₹ a month)', { step: 1000, placeholder: '0', slider: { max: 200000, step: 1000 } }, 'for the HRA exemption in the old regime'),
         num('basicPct', 'Basic (% of CTC)', { step: 1, max: 80, slider: { min: 20, max: 70, step: 1 } }, '50% assumed; check the annexure'),
         el('label', { class: 'check' }, [pf, 'Employer PF (12% of Basic) is inside this CTC (most offer letters; untick if it is paid on top)']),

@@ -29,8 +29,10 @@ export const AGE_BANDS = {
 };
 
 export const DEFAULT_FLAGS = {
-  // docs/VERIFY_BEFORE_LAUNCH.md item 2. Off until the Rules 2026 notification is confirmed.
-  hraEightCityMetro: false,
+  // HRA at 50% of Basic in eight cities from FY 2026-27 (Income-tax Rules, 2026, Notification 22/2026, G.S.R. 198(E),
+  // 20 March 2026): Bengaluru, Hyderabad, Pune and Ahmedabad join the four. Confirmed against the Rules on
+  // incometaxindia.gov.in in December 2026 (docs/VERIFY_BEFORE_LAUNCH.md item 2). Off: the four cities only, every year.
+  hraEightCityMetro: true,
   // docs/VERIFY_BEFORE_LAUNCH.md item 3. Pack models the old-regime rebate as a hard cliff.
   oldRegimeRebateMarginalRelief: false,
 };
@@ -150,7 +152,9 @@ function basicExemptionFor(regime, ageBand, rates) {
 }
 
 function isMetro(city, fy, flags) {
-  const list = flags.hraEightCityMetro && fy === 'FY2026-27' ? METRO_8 : METRO_4;
+  // the eight from FY 2026-27 on (the first year of the Rules); FY 2025-26 and before keep the four
+  const start = +(String(fy || '').match(/^FY(\d{4})/) || [])[1] || 0;
+  const list = flags.hraEightCityMetro && start >= 2026 ? METRO_8 : METRO_4;
   return list.includes(city);
 }
 

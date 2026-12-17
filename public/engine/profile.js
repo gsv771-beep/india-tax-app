@@ -171,8 +171,9 @@ export function ctcOf(income) {
   return i.basic + i.hra + num(i.conveyance) + num(i.variablePay) + i.otherAllowances + i.employerNps + i.employerPf + i.gratuity + i.esop;
 }
 
-export const METRO_CITIES = ['Delhi', 'Mumbai', 'Kolkata', 'Chennai'];
-export const CITIES = ['Other', ...METRO_CITIES, 'Bengaluru', 'Hyderabad', 'Pune', 'Ahmedabad'];
+// the cities where HRA is exempt up to 50% of Basic from FY 2026-27 (Income-tax Rules, 2026); elsewhere 40%
+export const METRO_CITIES = ['Delhi', 'Mumbai', 'Kolkata', 'Chennai', 'Bengaluru', 'Hyderabad', 'Pune', 'Ahmedabad'];
+export const CITIES = ['Other', ...METRO_CITIES];
 
 /** Nothing entered yet: no pay, no loans, no corpus, no surplus. */
 export function isEmptyProfile(p) {
