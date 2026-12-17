@@ -5,6 +5,7 @@ import { propertyCost } from '../public/engine/property.js';
 import { maxLoanByLtv } from '../public/engine/loan-eligibility.js';
 import { onRequest } from '../functions/_middleware.js';
 import { onRequestPost as counterPost } from '../functions/api/counter.js';
+import { isAppLink } from '../public/js/routes.js';
 
 let failures = 0;
 const ok = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ' (' + detail + ')' : ''}`); if (!cond) failures++; };
@@ -27,6 +28,10 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   ok('flat-cost: made-up characters are said to be made up', /Ankit and Priya are made up/.test(html));
   ok('flat-cost: listed in the sitemap', pub('sitemap.xml').includes('https://taxcompass.org/articles/flat-cost'));
 }
+
+// ---- a link to an article loads the article: the app draws only its own pages in place ----
+ok('a link to an article is left to the browser', !isAppLink('/articles/flat-cost') && isAppLink('/calculators/emi') && isAppLink('/') && !isAppLink('//other.site/x') && !isAppLink('https://other.site/'));
+ok('the app’s click handler asks isAppLink', /if \(!isAppLink\(href\)\) return;/.test(readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8')));
 
 // ---- the edge does not rewrite an article's head ----
 {

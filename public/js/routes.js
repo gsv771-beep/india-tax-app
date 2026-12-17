@@ -59,6 +59,12 @@ export const ALIASES = { schemes: 'nps', decide: 'calculators', decisions: 'calc
 /** '/calculators/salary' became the payslip fold of Tax & salary, and /tax became the landing page: the edge sends both to /, keeping ?ctc=. */
 export const REMOVED = { '/calculators/lumpsum': '/calculators/sip', '/calculators/advance-tax': '/', '/calculators/insurance': '/calculators', '/calculators/compare': '/calculators', '/calculators/salary': '/#payslip', '/tax': '/', '/glossary': '/about' };
 
+/** Pages of their own, outside the app: a link to one loads it in full instead of being drawn in this page. */
+export const OWN_PAGES = ['/articles/'];
+export function isAppLink(href) {
+  return typeof href === 'string' && href.startsWith('/') && !href.startsWith('//') && !OWN_PAGES.some((p) => href.startsWith(p));
+}
+
 export function parsePath(pathname) {
   const parts = String(pathname || '/').replace(/\/+$/, '').split('/').filter(Boolean);
   const first = ALIASES[parts[0]] || parts[0];

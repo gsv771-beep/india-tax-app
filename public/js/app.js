@@ -2,7 +2,7 @@
 // page's code (the tax form, the calculators, feedback) is fetched by loadRest() below,
 // once the card is usable, or at once when the address asks for another page.
 import { loadJSON } from './util.js';
-import { PAGES, REMOVED, parsePath, metaFor, CALCS } from './routes.js';
+import { PAGES, REMOVED, parsePath, metaFor, CALCS, isAppLink } from './routes.js';
 import { initCounter } from './feedback.js';
 import { mountQuick, detailFold } from './quick.js';
 import { onProfileChange, getProfile } from './profile-store.js';
@@ -99,7 +99,7 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href]');
   if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
   const href = a.getAttribute('href');
-  if (!href.startsWith('/') || href.startsWith('//')) return;
+  if (!isAppLink(href)) return;   // another site, or a page of its own such as an article: the browser loads it
   e.preventDefault();
   navigate(href);
 });
