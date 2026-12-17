@@ -1306,12 +1306,34 @@ input:focus, select:focus { border-color: var(--ox); box-shadow: 0 0 0 3px rgba(
 .front-more:hover { text-decoration: underline; }
 .pick-hero.front { padding-top: 20px; }
 .front .pick-title { margin: 0 0 14px; font-size: clamp(1.5rem, 4vw, 2rem); }
-/* the calculators as boxes: a small section label over a short serif name, the whole box a link */
-.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-@media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
-/* the three most used (salary, EMI, savings) take two columns, so with thirteen boxes every row fills at four columns and at two */
-.tile-wide { grid-column: span 2; }
-.tile-wide .tile { font-size: 1.25rem; }
+/* the calculators as five boxes: a box opens to list its calculators (one open at a time); Home buying goes straight to its one */
+.hubs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: start; }
+@media (max-width: 860px) { .hubs { grid-template-columns: 1fr; gap: 8px; } }
+.hub { display: block; background: var(--surface); border: 1px solid var(--line-strong); border-top: 3px solid var(--text); border-radius: 2px; color: var(--text); text-decoration: none; }
+.hub > summary, .hub-link { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 14px; min-height: 60px; }
+.hub > summary::-webkit-details-marker { display: none; }
+.hub-name { font-family: var(--serif); font-size: 1.25rem; font-weight: 700; line-height: 1.15; }
+.hub small { color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.hub > summary::after, .hub-link::after { content: "+"; flex: none; margin-left: auto; color: var(--ox); font-size: 1.3rem; font-weight: 600; line-height: 1; }
+.hub-link::after { content: "→"; font-size: 1.1rem; }
+.hub[open] > summary::after { content: "−"; }
+.hub[open] { border-top-color: var(--ox); background: #fff; }
+.hub > summary:hover .hub-name, .hub-link:hover .hub-name { color: var(--ox); }
+.hub ul { list-style: none; margin: 0; padding: 0 14px 8px; border-top: 1px solid var(--line); }
+.hub li + li { border-top: 1px dotted var(--line-strong); }
+.hub li a { display: block; padding: 11px 18px 11px 0; position: relative; color: var(--text); text-decoration: none; font-weight: 600; font-size: .95rem; }
+.hub li a::after { content: "→"; position: absolute; right: 0; color: var(--ox); }
+.hub li a:hover { color: var(--ox); }
+/* wide screens: five across, and an open box drops its list over the page below, like a menu */
+@media (min-width: 861px) {
+  .hub { position: relative; }
+  .hub > summary, .hub-link { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; min-height: 96px; }
+  .hub > summary::after, .hub-link::after { position: absolute; top: 10px; right: 12px; }
+  .hub-link { min-height: 100px; }   /* the link box has its border inside its height; the others' sits outside the summary */
+  .hub ul { position: absolute; z-index: 30; top: 100%; left: -1px; width: max(calc(100% + 2px), 300px); padding: 0 14px 6px; background: #fff; border: 1px solid var(--line-strong); border-top: 0; box-shadow: var(--shadow-lg); }
+  .hub:nth-child(n+4) ul { left: auto; right: -1px; }
+  .front-tools { padding-bottom: 220px; }   /* room for the longest list (Investing, five) above the footer */
+}
 .tile { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; height: 100%; min-height: 92px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line-strong); border-top: 3px solid var(--text); border-radius: 2px; color: var(--text); text-decoration: none; font-family: var(--serif); font-size: 1.08rem; font-weight: 650; line-height: 1.2; transition: background .12s, border-color .12s; }
 .tile small { order: -1; color: var(--ox); font-family: var(--font); font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .tile:hover, .tile:focus-visible { background: #fff; border-top-color: var(--ox); color: var(--ox); }

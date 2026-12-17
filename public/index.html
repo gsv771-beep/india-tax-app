@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="tc-build" content="e9270ff31c">
+  <meta name="tc-build" content="d551b91fcc">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TaxCompass India: salary, tax, loans and investing, worked out</title>
   <meta name="description" content="Free calculators for Indian salaries, income tax, loans, SIPs and retirement, and the honest math behind big money decisions. Figures worked out step by step; what you type stays in your browser.">
@@ -125,21 +125,22 @@
         </article>
         <section class="front-tools" aria-labelledby="front-tools-title">
           <h1 id="front-tools-title" class="pick-title">What do you want to work out?</h1>
-          <ul class="tiles">
-          <li class="tile-wide"><a class="tile" href="/calculators/salary"><small>Salary &amp; tax</small>Salary in hand</a></li>
-          <li><a class="tile" href="/calculators/offer"><small>Salary &amp; tax</small>Compare job offers</a></li>
-          <li><a class="tile" href="/calculators/capital-gains"><small>Salary &amp; tax</small>Capital gains tax</a></li>
-          <li class="tile-wide"><a class="tile" href="/calculators/emi"><small>Loans</small>EMI on a loan</a></li>
-          <li><a class="tile" href="/calculators/home"><small>Loans</small>Buying a home</a></li>
-          <li><a class="tile" href="/calculators/car"><small>Loans</small>Which car is cheaper</a></li>
-          <li><a class="tile" href="/calculators/debt"><small>Loans</small>Which loan to clear first</a></li>
-          <li><a class="tile" href="/calculators/sip"><small>Investing</small>SIP growth</a></li>
-          <li><a class="tile" href="/calculators/goal"><small>Investing</small>Saving for a goal</a></li>
-          <li><a class="tile" href="/calculators/idle-money"><small>Investing</small>Idle money in savings</a></li>
-          <li class="tile-wide"><a class="tile" href="/calculators/budget"><small>Investing</small>Monthly budget</a></li>
-          <li><a class="tile" href="/calculators/retirement"><small>Retirement</small>Will my money last?</a></li>
-          <li><a class="tile" href="/nps"><small>Retirement</small>NPS</a></li>
-          </ul>
+          <!-- Five boxes. A box with several calculators opens to list them (one open at a time); Home buying is one calculator and goes straight there. -->
+          <div class="hubs">
+            <details class="hub" name="hub"><summary><span class="hub-name">Salary in hand</span><small>4 calculators</small></summary><ul><li><a href="/calculators/salary">In-hand salary from your CTC</a></li><li><a href="/calculators/offer">Compare two job offers</a></li><li><a href="/calculators/salary#detail">Old vs new tax regime</a></li><li><a href="/calculators/budget">Monthly budget: what is left to save</a></li></ul></details>
+            <details class="hub" name="hub"><summary><span class="hub-name">EMI</span><small>3 calculators</small></summary><ul><li><a href="/calculators/emi">EMI on a loan</a></li><li><a href="/calculators/debt">Which loan to clear first</a></li><li><a href="/calculators/car">Which car is cheaper to own</a></li></ul></details>
+            <details class="hub" name="hub"><summary><span class="hub-name">Investing</span><small>5 calculators</small></summary><ul><li><a href="/calculators/sip">SIP: what it could grow to</a></li><li><a href="/calculators/goal">Saving for a goal</a></li><li><a href="/calculators/retirement">Retirement: will my money last?</a></li><li><a href="/nps">NPS</a></li><li><a href="/calculators/idle-money">Money sitting in a savings account</a></li></ul></details>
+            <a class="hub hub-link" href="/calculators/home"><span class="hub-name">Home buying</span><small>1 calculator</small></a>
+            <details class="hub" name="hub"><summary><span class="hub-name">Taxation</span><small>2 calculators</small></summary><ul><li><a href="/calculators/capital-gains">Tax on selling shares, funds or property</a></li><li><a href="/calculators/salary#detail">Old vs new tax regime</a></li></ul></details>
+          </div>
+          <script>
+            // an open box closes on a tap elsewhere or on Escape, like a menu
+            (function () {
+              var close = function (keep) { document.querySelectorAll('details.hub[open]').forEach(function (d) { if (d !== keep) d.open = false; }); };
+              document.addEventListener('click', function (e) { close(e.target.closest && e.target.closest('details.hub')); });
+              document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(null); });
+            })();
+          </script>
         </section>
       </div>
       <div class="panel-head">
