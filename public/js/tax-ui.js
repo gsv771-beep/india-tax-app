@@ -643,7 +643,7 @@ function renderNext(inputs, cmp) {
   // one next step stands out, the others are a line of links (as on every calculator)
   setChildren(box, [
     biz ? action('Plan the advance tax', 'The instalments and dates are in the card above', '#tax-business')
-      : action('See your monthly take-home', `What reaches your bank each month under the ${better} regime`, '/#payslip'),
+      : action('See your monthly take-home', `What reaches your bank each month under the ${better} regime`, '/calculators/salary#payslip'),
     el('div', { class: 'r-also' }, [
       el('span', {}, 'Also:'),
       gains ? also('Work out the capital gains', '/calculators/capital-gains', 'From a sale, or from your broker’s Tax P&L file')

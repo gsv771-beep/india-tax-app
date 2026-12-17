@@ -227,7 +227,7 @@ export function renderCar(appData, data) {
       ],
       next: [
         { label: `Plan the loan on the ${best.name.toLowerCase()}`, note: `An 80% loan of ${inr(loan)} over 5 years at 9% is about ${inr(loanEmi)} a month${takeHome > 0 ? `: ${Math.round(100 * loanEmi / takeHome)}% of your take-home` : ''}`, href: '/calculators/emi', onclick: () => setHandoff('emi', { principal: loan, ratePct: 9, years: 5, fresh: true, note: `an 80% loan on the ${best.name.toLowerCase()}` }, 'car'), primary: true },
-        takeHome > 0 ? null : { label: 'See it against your take-home', note: 'Type your CTC once and the loan shows as a share of your pay', href: '/' },
+        takeHome > 0 ? null : { label: 'See it against your take-home', note: 'Type your CTC once and the loan shows as a share of your pay', href: '/calculators/salary' },
       ],
       details: [
         el('ul', { class: 'muted small' }, [

@@ -1246,23 +1246,8 @@ html[data-mode="calc"] #pick-hero { display: none; }
 
 /* The landing page: what you want to work out, as a plain list; each line opens a calculator. */
 .pick-hero { max-width: 880px; margin: 0 auto; padding: clamp(24px, 6vh, 56px) 0 32px; }
-.pick-intro { text-align: center; margin-bottom: 28px; }
-.pick-eyebrow { margin: 0 0 12px; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-3); }
 .pick-title { text-wrap: balance; margin: 0; font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.1; letter-spacing: -.02em; font-weight: 700; }
-.pick-sub { text-wrap: balance; margin: 12px auto 0; max-width: 36em; color: var(--muted); font-size: 1.02rem; }
-.pick-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 680px) { .pick-groups { grid-template-columns: 1fr; } }
-.pick-group { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 6px; }
-.pick-group h2 { margin: 0 0 4px; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.pick-group ul { list-style: none; margin: 0; padding: 0; }
-.pick-group li + li { border-top: 1px solid var(--line); }
-.pick-link { display: block; width: 100%; text-align: left; font: inherit; font-weight: 600; color: var(--text); background: none; border: 0; padding: 11px 22px 11px 0; position: relative; text-decoration: none; cursor: pointer; }
-.pick-link small { display: block; font-weight: 400; color: var(--muted); font-size: .86rem; margin-top: 2px; }
-.pick-link::after { content: "→"; position: absolute; right: 0; top: 11px; color: var(--accent-2); }
-.pick-link:hover, .pick-link:focus-visible { color: var(--accent-2); }
-.pick-fine { text-align: center; margin: 20px 0 0; font-size: .78rem; }
-.pick-fine a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
-.pick-back { font: inherit; background: none; border: 0; padding: 4px; cursor: pointer; color: var(--accent-2); font-weight: 600; font-size: .9rem; }
+.pick-back { padding: 4px; color: var(--accent-2); font-weight: 600; font-size: .9rem; text-decoration: none; }
 .pick-back:hover { text-decoration: underline; }
 
 /* /about#privacy and the other About sections: the heading lands below the fixed header */
@@ -1320,14 +1305,14 @@ input:focus, select:focus { border-color: var(--ox); box-shadow: 0 0 0 3px rgba(
 .front-more { font-size: .84rem; font-weight: 700; letter-spacing: .04em; color: var(--ox); text-decoration: none; }
 .front-more:hover { text-decoration: underline; }
 .pick-hero.front { padding-top: 20px; }
-.front .pick-intro { text-align: left; margin-bottom: 18px; }
-.front .pick-title { font-size: clamp(1.5rem, 4vw, 2rem); }
-.front .pick-sub { margin: 6px 0 0; text-wrap: pretty; }
-.front .pick-groups { gap: 0 32px; }
-.front .pick-group { background: none; border: 0; border-top: 2px solid var(--text); border-radius: 0; padding: 8px 0 14px; }
-.front .pick-group h2 { font-family: var(--font); color: var(--text); letter-spacing: .1em; }
-.front .pick-group li + li { border-top: 1px dotted var(--line-strong); }
-.front .pick-link { font-family: var(--serif); font-size: 1.06rem; font-weight: 600; }
-.front .pick-link small { font-family: var(--font); }
-.front .pick-link::after { color: var(--ox); }
-.front .pick-link:hover, .front .pick-link:focus-visible { color: var(--ox); }
+.front .pick-title { margin: 0 0 14px; font-size: clamp(1.5rem, 4vw, 2rem); }
+/* the calculators as boxes: a small section label over a short serif name, the whole box a link */
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+/* the three most used (salary, EMI, savings) take two columns, so with thirteen boxes every row fills at four columns and at two */
+.tile-wide { grid-column: span 2; }
+.tile-wide .tile { font-size: 1.25rem; }
+.tile { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; height: 100%; min-height: 92px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line-strong); border-top: 3px solid var(--text); border-radius: 2px; color: var(--text); text-decoration: none; font-family: var(--serif); font-size: 1.08rem; font-weight: 650; line-height: 1.2; transition: background .12s, border-color .12s; }
+.tile small { order: -1; color: var(--ox); font-family: var(--font); font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.tile:hover, .tile:focus-visible { background: #fff; border-top-color: var(--ox); color: var(--ox); }
+@media (max-width: 560px) { .tile { min-height: 84px; padding: 10px 12px; font-size: 1rem; } }

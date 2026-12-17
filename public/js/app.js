@@ -42,7 +42,8 @@ function showTab(tab, sub) {
   for (const t of Object.keys(PAGES)) document.getElementById(t).hidden = t !== tab;
   // the menu leads with the everyday tools; the salary pages sit with Tax & salary, NPS with the rest
   const FRONT = ['budget', 'emi', 'sip', 'capital-gains'];
-  const navTab = tab === 'calculators' && FRONT.includes(sub) ? sub : tab === 'salary' ? 'tax' : tab === 'nps' ? 'calculators' : tab;
+  // the front page (/) lights no section; the salary calculator and the salary pages light Tax & salary
+  const navTab = tab === 'tax' && sub !== 'salary' ? null : tab === 'calculators' && FRONT.includes(sub) ? sub : tab === 'salary' ? 'tax' : tab === 'nps' ? 'calculators' : tab;
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', a.dataset.tab === navTab));
   if (tab !== currentTab) {
     const panel = document.getElementById(tab);
@@ -77,9 +78,14 @@ function route() {
   const gone = REMOVED[location.pathname.replace(/\/+$/, '')];
   if (gone) { const [p, h] = gone.split('#'); history.replaceState({}, '', p + location.search + (h ? `#${h}` : location.hash)); }
   if (location.pathname === '/index.html') history.replaceState({}, '', '/' + location.search);
+  // the salary calculator used to be the front page: an old /?ctc=, /?want=, /#payslip or /#detail link goes to its own page now
+  if (location.pathname === '/' && (/[?&](ctc|want)=/.test(location.search) || /^#(payslip|detail)$/.test(location.hash))) history.replaceState({}, '', '/calculators/salary' + location.search + location.hash);
   else if (location.pathname.startsWith('/schemes')) history.replaceState({}, '', '/nps');
   const { tab, sub } = parsePath(location.pathname);
   showTab(tab, sub);
+  // which screen, for style.css: the tab, and on the shared #tax panel the front page or the salary calculator
+  document.documentElement.setAttribute('data-tab', tab);
+  if (tab === 'tax') document.documentElement.setAttribute('data-mode', sub === 'salary' ? 'calc' : 'pick');
   setMeta(location.pathname);
   primeCalcHeading(tab, sub);
   // The rest needs the data files; until they arrive the section heading and static form are already on screen.
@@ -88,9 +94,6 @@ function route() {
   if (LAZY[tab] && !started.has(tab)) { started.add(tab); LAZY[tab](appData).catch((e) => console.error(e)); }
   if (tab === 'calculators') mods.calculators.showCalc(sub);
   if (tab === 'salary') import('./salary-pages.js').then((m) => m.showSalaryPage(sub, appData)).catch((e) => console.error(e));
-  // which screen: the tab, for style.css; an address that asks for a calculation opens the calculator
-  document.documentElement.setAttribute('data-tab', tab);
-  if (tab === 'tax' && (/[?&](ctc|want)=/.test(location.search) || location.hash)) document.documentElement.setAttribute('data-mode', 'calc');
   window.dispatchEvent(new CustomEvent('routechange', { detail: { tab, sub } }));
 }
 
