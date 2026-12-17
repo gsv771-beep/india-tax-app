@@ -10,22 +10,22 @@
 @font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 200 900; font-display: swap; src: url(/fonts/source-serif-4-latin-wght-italic-v5.woff2) format("woff2"); }
 @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/fonts/inter-rupee-v20.woff2) format("woff2"); unicode-range: U+20B9; }
 :root {
-  /* the newspaper edition: ivory paper, ink navy, oxblood. Always ivory: no dark edition. */
-  --bg: #f6f1e6;
-  --surface: #fbf8f1;
-  --surface-2: #f0e9da;
+  /* the newspaper edition: salmon paper (as India's business papers), ink navy, oxblood. No dark edition. */
+  --bg: #f8e8da;
+  --surface: #fcf3eb;
+  --surface-2: #f3dfcd;
   --text: #1b2a41;
   --muted: #5f6672;
-  --line: #e2d9c6;
-  --line-strong: #cdc4b1;
+  --line: #ead3bf;
+  --line-strong: #d8b99f;
   --accent: #1b2a41;
   --accent-2: #2c3f5f;
   --accent-3: #7a1f2b;
-  --accent-soft: #ece4d2;
+  --accent-soft: #f1dccb;
   --accent-ink: #1b2a41;
   --accent-deep: #1b2a41;
   --ox: #7a1f2b;
-  --ox-soft: #f1e4e1;
+  --ox-soft: #f4dcd6;
   /* chart series: ink and ochre differ in lightness as well as hue, so they part for every kind of colour vision */
   --chart-green: #2c3f5f;
   --chart-gold: #b7861c;
@@ -500,7 +500,7 @@ input[type=number], input[type=text], input[type=search], input[type=email], inp
   width: 100%; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); font: inherit; background: var(--surface); color: var(--text);
   transition: border-color .15s, box-shadow .15s;
 }
-input:hover, select:hover { border-color: #b9ae97; }
+input:hover, select:hover { border-color: #c4a184; }
 input:focus, select:focus { outline: none; border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(27, 42, 65, .16); }
 input[type=number] { font-variant-numeric: tabular-nums; }
 select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
@@ -593,7 +593,7 @@ table.compare th, table.compare td { padding: 9px 13px; border-bottom: 1px solid
 table.compare tr:last-child td { border-bottom: none; }
 table.compare th:first-child, table.compare td:first-child { text-align: left; }
 table.compare thead th { background: var(--surface-2); font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
-table.compare tbody tr:hover td { background: #f3ecdc; }
+table.compare tbody tr:hover td { background: #f6e4d4; }
 table.compare tr.group td { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; text-align: left; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
 table.compare tr.subtotal td { font-weight: 600; }
 table.compare tr.total td { font-weight: 800; font-size: 1.05rem; background: var(--accent-soft); }
@@ -1349,7 +1349,7 @@ input:focus, select:focus { border-color: var(--ox); box-shadow: 0 0 0 3px rgba(
 
 /* ============================================================
    The finance edition: section flags in reverse type, a markets-style numbers panel beside the lead story, a bigger
-   masthead on the front page, and a faint paper grain. html.salmon tints the paper salmon, as India's business papers are.
+   masthead on the front page, and a faint paper grain.
    ============================================================ */
 .flag { display: inline-flex; align-items: baseline; gap: 10px; margin: 0 0 12px; padding: 4px 10px 3px; background: var(--text); color: var(--bg); font-family: var(--font); font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.4; }
 .flag span { color: var(--bg); opacity: .75; font-weight: 600; letter-spacing: .08em; }
@@ -1384,5 +1384,3 @@ html[data-tab="tax"][data-mode="pick"] .site-header { position: relative; }
 .panel-head .eyebrow { display: inline-block; padding: 3px 8px 2px; background: var(--text); color: var(--bg); letter-spacing: .14em; }
 /* a faint grain, so the paper reads as paper */
 body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
-/* salmon paper (prototype) */
-html.salmon { --bg: #f8e8da; --surface: #fcf3eb; --surface-2: #f3dfcd; --line: #ead3bf; --line-strong: #d8b99f; --accent-soft: #f1dccb; }
