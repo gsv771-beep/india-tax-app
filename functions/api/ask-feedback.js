@@ -39,6 +39,14 @@ export function cleanReading(r) {
 
 const seen = new Map();
 export function _resetFeedbackLimits() { seen.clear(); }
+
+/**
+ * Deletes reports older than KEEP_DAYS. Run on each new report and, now that Ask is retired and no new reports
+ * come, on each visit (functions/api/counter.js), so the 90-day promise holds. A missing table is not an error.
+ */
+export async function pruneAskReports(db, now = Date.now()) {
+  try { await db.prepare('DELETE FROM ask_feedback WHERE ts < ?').bind(new Date(now - KEEP_DAYS * 86400000).toISOString()).run(); } catch { /* no table: nothing kept */ }
+}
 async function visitorKey(request) {
   const ip = request.headers.get('cf-connecting-ip') || '';
   if (!ip) return null;
@@ -47,6 +55,8 @@ async function visitorKey(request) {
 }
 
 export async function onRequestPost({ request, env }) {
+  // retired with Ask (see functions/api/ask.js): off unless ASK_ENABLED is "1"
+  if (!env || env.ASK_ENABLED !== '1') return json({ error: 'Ask has been retired.' }, 410);
   let body; try { body = await request.json(); } catch { return json({ error: 'Invalid JSON body.' }, 400); }
   if (!body || body.consent !== true) return json({ error: 'Nothing is kept without your say-so.' }, 400);
   const q = scrub(String(body.q || '').replace(/\s+/g, ' ').trim()).slice(0, 400);
@@ -65,7 +75,7 @@ export async function onRequestPost({ request, env }) {
   try {
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS ask_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, q TEXT NOT NULL, reading TEXT, note TEXT)').run();
     await env.DB.prepare('INSERT INTO ask_feedback (ts, q, reading, note) VALUES (?, ?, ?, ?)').bind(new Date(now).toISOString(), q, reading ? JSON.stringify(reading) : null, note || null).run();
-    await env.DB.prepare('DELETE FROM ask_feedback WHERE ts < ?').bind(new Date(now - KEEP_DAYS * 86400000).toISOString()).run();
+    await pruneAskReports(env.DB, now);
   } catch { return json({ error: 'Could not save it just now.' }, 503); }
   return json({ ok: true });
 }

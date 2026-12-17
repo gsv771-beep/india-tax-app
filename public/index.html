@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="tc-build" content="9ed8ec9857">
+  <meta name="tc-build" content="f6f8c28792">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TaxCompass India: in-hand salary and old vs new tax regime from your CTC</title>
   <meta name="description" content="Type your CTC and see your monthly in-hand salary and whether the old or new tax regime saves you more, for FY 2026-27. Tick your rent, home loan and 80C to see if the old regime can still win. Free, and the figures you enter stay in your browser.">
@@ -65,17 +65,12 @@
     })();
   </script>
   <script>
-    // Which screen the landing page opens on, before anything draws: the chat, unless the visitor chose
-    // the calculator (remembered), or the address asks for a calculation (?ctc=, ?want=, a #section).
-    // ?ask=0 / ?ask=1 set and clear the choice. style.css keys the two screens off data-mode on <html>.
+    // Which screen the landing page opens on, before anything draws: the list of topics, unless the
+    // address asks for a calculation (?ctc=, ?want=, a #section). style.css keys the two screens off
+    // data-mode on <html>. (The chat that used to open here was retired in December 2026.)
     (function () {
-      var KEY = 'taxcompass.mode', mode = 'chat';
-      try {
-        var q = location.search;
-        if (/[?&]ask=0/.test(q)) localStorage.setItem(KEY, 'calc');
-        if (/[?&]ask=1/.test(q)) localStorage.removeItem(KEY);
-        if (localStorage.getItem(KEY) === 'calc') mode = 'calc';
-      } catch (e) {}
+      var mode = 'pick';
+      try { localStorage.removeItem('taxcompass.mode'); localStorage.removeItem('taxcompass.ask.facts'); } catch (e) {}
       if (/[?&](ctc|want)=/.test(location.search) || location.hash) mode = 'calc';
       document.documentElement.setAttribute('data-mode', mode);
       var path = location.pathname.replace(/\/+$/, '');
@@ -125,46 +120,56 @@
 
     <!-- ============ TAX COMPARISON ============ -->
     <section id="tax" class="panel" hidden>
-      <!-- The chat: what the landing page opens on. Drawn here so it is on screen with the page; js/ask.js
-           takes it over, and anything asked before then is kept and sent. -->
-      <div id="ask-hero" class="ask-hero">
-        <div class="ask-intro">
-          <p class="ask-eyebrow">FY 2026-27 · Free · No sign-up</p>
-          <h1 class="ask-title">Your salary and tax, answered.</h1>
-          <p class="ask-sub">Ask in plain words. Every figure comes from the calculator, not from the AI.</p>
+      <!-- What the landing page opens on: what you want to work out, each one a calculator. "Salary in hand"
+           opens the salary card below on this same page; the rest are their own pages. -->
+      <div id="pick-hero" class="pick-hero">
+        <div class="pick-intro">
+          <p class="pick-eyebrow">FY 2026-27 · Free · No sign-up</p>
+          <h1 class="pick-title">What do you want to work out?</h1>
+          <p class="pick-sub">Pick one, put in your numbers, get the exact figure. Every figure is worked out by a calculator, step by step.</p>
         </div>
-        <div class="ask-thread" id="ask-thread" aria-live="polite"></div>
-        <form class="ask-bar" id="ask-form" autocomplete="off">
-          <input type="text" id="ask-q" class="ask-q" maxlength="400" enterkeyhint="send" placeholder="Ask about your salary, tax, a loan…" aria-label="Ask a salary or tax question">
-          <button type="submit" class="ask-send" aria-label="Ask"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </form>
-        <div class="ask-chips" role="group" aria-label="Example questions"><button type="button" class="ask-chip">25 LPA, how much in hand?</button><button type="button" class="ask-chip">Old or new regime at 18 lakh?</button><button type="button" class="ask-chip">53 lakh CTC, any way to cut the tax?</button><button type="button" class="ask-chip">I want ₹1.5 lakh a month in hand. What CTC?</button><button type="button" class="ask-chip">What is 80CCD(2)?</button></div>
-        <p class="ask-alt"><button type="button" class="ask-switch" data-to="calc">Prefer to work it out yourself? <span>Open the calculator →</span></button></p>
-        <p class="ask-fine"><a href="/about#privacy">Privacy policy</a></p>
+        <nav class="pick-groups" aria-label="Calculators">
+          <section class="pick-group"><h2>Salary and tax</h2><ul>
+            <li><button type="button" class="pick-link" data-to="calc">Salary in hand from your CTC<small>Monthly take-home, and old vs new regime</small></button></li>
+            <li><a class="pick-link" href="/calculators/offer">Compare two job offers<small>In hand from each, side by side</small></a></li>
+            <li><a class="pick-link" href="/calculators/capital-gains">Tax on selling shares, funds or property<small>Capital gains, with the reliefs that cut it</small></a></li>
+          </ul></section>
+          <section class="pick-group"><h2>Loans and big purchases</h2><ul>
+            <li><a class="pick-link" href="/calculators/emi">EMI on a loan<small>Total interest, and what a prepayment saves</small></a></li>
+            <li><a class="pick-link" href="/calculators/home">Should I buy this home?<small>Stamp duty and charges by city, then the loan</small></a></li>
+            <li><a class="pick-link" href="/calculators/car">Which car is cheaper to own?<small>Petrol, diesel, hybrid or electric over the years</small></a></li>
+            <li><a class="pick-link" href="/calculators/debt">Which loan to clear first<small>Cards and loans in the order that saves most</small></a></li>
+          </ul></section>
+          <section class="pick-group"><h2>Saving and investing</h2><ul>
+            <li><a class="pick-link" href="/calculators/sip">SIP: what it could grow to<small>A monthly investment over the years</small></a></li>
+            <li><a class="pick-link" href="/calculators/goal">Saving for a goal<small>The monthly SIP that gets you there on time</small></a></li>
+            <li><a class="pick-link" href="/calculators/idle-money">Money sitting in a savings account<small>What it would earn elsewhere, after tax</small></a></li>
+            <li><a class="pick-link" href="/calculators/budget">Savings from your take-home<small>Your income against your expenses</small></a></li>
+          </ul></section>
+          <section class="pick-group"><h2>Retirement</h2><ul>
+            <li><a class="pick-link" href="/calculators/retirement">Will my money last?<small>The year it runs out, and what closes the gap</small></a></li>
+            <li><a class="pick-link" href="/nps">NPS<small>Corpus and pension at 60</small></a></li>
+          </ul></section>
+        </nav>
+        <p class="pick-fine"><a href="/about#privacy">Privacy policy</a></p>
       </div>
       <script>
-        // Before js/ask.js arrives: the two screen switches work, and a question asked is kept for it.
+        // "Salary in hand" and "All topics" switch the two screens of this page without a reload.
         (function () {
-          var root = document.documentElement, hero = document.getElementById('ask-hero'), box = document.getElementById('ask-q');
-          window.__tcAsk = window.__tcAsk || { queue: [] };
+          var root = document.documentElement;
           document.addEventListener('click', function (e) {
             var b = e.target.closest && e.target.closest('[data-to]');
             if (!b) return;
-            var to = b.getAttribute('data-to');
-            root.setAttribute('data-mode', to);
-            try { if (to === 'calc') localStorage.setItem('taxcompass.mode', 'calc'); else localStorage.removeItem('taxcompass.mode'); } catch (x) {}
+            root.setAttribute('data-mode', b.getAttribute('data-to'));
             window.scrollTo(0, 0);
-            var f = to === 'calc' ? document.querySelector('#tax-quick input.quick-ctc') : box;
+            var f = b.getAttribute('data-to') === 'calc' && document.querySelector('#tax-quick input.quick-ctc');
             if (f && window.matchMedia('(pointer: fine)').matches) f.focus();
           });
-          function keep(q) { if (hero.hasAttribute('data-live') || !q) return; window.__tcAsk.queue.push(q); box.value = q; hero.classList.add('is-waiting'); }
-          document.getElementById('ask-form').addEventListener('submit', function (e) { if (hero.hasAttribute('data-live')) return; e.preventDefault(); keep(box.value.trim()); });
-          hero.addEventListener('click', function (e) { var c = e.target.closest && e.target.closest('.ask-chip'); if (c && !hero.hasAttribute('data-live')) keep(c.textContent); });
         })();
       </script>
       <div class="panel-head">
         <h1>How much of your CTC do you take home?</h1>
-        <button type="button" class="ask-switch ask-switch-back" data-to="chat">Ask a question instead</button>
+        <button type="button" class="pick-back" data-to="pick">← All calculators</button>
       </div>
       <!-- The card as it looks before a CTC is typed, so it is on screen with the page itself; quick.js
            draws the working one over it and takes over anything already typed or tapped. -->
@@ -484,7 +489,7 @@
       </div>
       <div class="footer-bottom">
         <span>© 2026 TaxCompass India · <a href="/about">About &amp; sources</a> · <a href="#profile-panel" data-open-profile>Restore a saved profile</a> · <span data-feedback-badge hidden></span></span>
-        <span>Your entries stay in your browser. Only a question typed into Ask is sent, to be answered; it is not stored.</span>
+        <span>Your entries stay in your browser.</span>
       </div>
       <p class="footer-legal">General information only, not legal, tax or investment advice; the Income-tax Act, Rules and notifications prevail. Projections and past returns are illustrations, not promises. TaxCompass does not recommend any fund or investment and is not a SEBI-registered investment adviser; consult a chartered accountant or a registered adviser before acting.</p>
     </div>

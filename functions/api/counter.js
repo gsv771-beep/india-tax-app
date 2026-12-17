@@ -11,6 +11,7 @@
  */
 import { json, ensureSchema, bump, istDay } from '../_lib.js';
 import { cfTotals } from '../_cf-analytics.js';
+import { pruneAskReports } from './ask-feedback.js';
 
 const EVENTS = { visit: 'visits', compare: 'comparisons', workbook: 'workbooks', ask: 'asks', tip: 'tips', answer: 'answers', deeper: 'deeper', want: 'reverse', example: 'examples', hike: 'hikes', pfin: 'pfInCtc' };
 const CALCS = ['salary', 'budget', 'emi', 'sip', 'home', 'compare', 'capital-gains', 'retirement', 'goal', 'insurance', 'debt', 'offer', 'car', 'idle-money'];
@@ -55,5 +56,10 @@ export async function onRequestPost({ request, env }) {
   const name = counterName(body.event);
   if (!name) return json({ error: 'Unknown event.' }, 400);
   if (!env.DB) return json({ ok: false, available: false });
-  try { await ensureSchema(env.DB); await bump(env.DB, name); return json({ ok: true }); } catch { return json({ ok: false }); }
+  try {
+    await ensureSchema(env.DB); await bump(env.DB, name);
+    // Ask is retired, so no new report triggers the 90-day clean-up of old "Not right?" reports: each visit does
+    if (name === 'visits') await pruneAskReports(env.DB);
+    return json({ ok: true });
+  } catch { return json({ ok: false }); }
 }

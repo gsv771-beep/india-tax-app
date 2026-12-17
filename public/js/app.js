@@ -216,8 +216,6 @@ async function boot() {
     // 1. the landing card: usable as soon as the rates are in
     const off = onProfileChange((p, source) => { if (!appData) earlyChange = source; else off(); });
     initQuick(rates);
-    // the chat the landing page opens on: small, and wanted at once, so not left for the idle moment
-    import('./ask.js').then((m) => m.initAsk()).catch(() => {});
     initCounter();
     restWanted = true;
     // 2. the rest: now if this is not the plain landing page (another page, a fold named in the address,

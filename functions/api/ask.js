@@ -133,6 +133,8 @@ function readers(env) {
 }
 
 export async function onRequestPost({ request, env }) {
+  // Ask was retired in December 2026: the site opens on its calculators instead. Off unless ASK_ENABLED is "1".
+  if (!env || env.ASK_ENABLED !== '1') return json({ error: 'Ask has been retired. Every calculation is on the calculators: https://taxcompass.org/' }, 410);
   let body; try { body = await request.json(); } catch { return json({ error: 'Invalid JSON body.' }, 400); }
   const q = String((body && body.q) || '').replace(/\s+/g, ' ').trim();
   if (q.length < 3) return json({ error: 'Ask a question.' }, 400);
