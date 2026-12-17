@@ -59,22 +59,14 @@ const lakhs = (n) => `₹${(n / 1e5).toFixed(2).replace(/\.?0+$/, '')} lakh`;
 const ctcLabel = (c) => `₹${c / 1e5} lakh`;
 
 const body = `
-  <p class="lead">Every January the email arrives: submit your investment proofs by the 31st. Meera, 29, an analyst in Gurugram on a CTC of ₹18 lakh, starts the usual hunt for 80C receipts. A colleague is certain the old regime is the smart one: “You pay rent. HRA alone makes it worth it.”</p>
-  <div class="talk">
-    <p><b>Meera</b>“So I switch to the old regime and claim my rent?”</p>
-    <p><b>Colleague</b>“Rent, PF, insurance. It all adds up.”</p>
-  </div>
-  <p>It adds up. It doesn’t add up to enough.</p>
+  <p class="lead">Every January the email arrives: submit your investment proofs. Meera, 29, an analyst in Gurugram on ₹18 lakh, starts hunting for 80C receipts. A colleague is sure: “You pay rent. HRA alone makes the old regime worth it.”</p>
+  <p>It doesn’t.</p>
 
   <h2>Meera’s deductions</h2>
-  <p>She pays ₹30,000 a month in rent, has a ₹25,000 health policy, and her PF already counts towards 80C. In the old regime that is what she can take off her income:</p>
   ${ledger([['Her PF, counted in 80C', meera.claimed.s80c], ['HRA exemption, on ₹30,000 rent', meera.claimed.hra], ['Health insurance (80D)', meera.claimed.health]],
-    `<tfoot><tr><th scope="row">What she can claim</th><td>${inr(meera.claimed.total)}</td></tr><tr class="sub"><th scope="row">What the old regime needs, just to tie</th><td>${inr(meera.needed)}</td></tr></tfoot>`)}
-  <p>She is ${inr(meera.needed - meera.claimed.total)} short. The bill, a year:</p>
-  ${ledger([['Income tax, new regime', meera.tax.new], ['Income tax, old regime', meera.tax.old]],
-    `<tfoot><tr class="cash"><th scope="row">The new regime saves her</th><td>${inr(meera.saves)}</td></tr></tfoot>`)}
+    `<tfoot><tr><th scope="row">What she can claim</th><td>${inr(meera.claimed.total)}</td></tr><tr class="sub"><th scope="row">What the old regime needs, just to tie</th><td>${inr(meera.needed)}</td></tr><tr class="cash"><th scope="row">The new regime saves her</th><td>${inr(meera.saves)}</td></tr></tfoot>`)}
   <div class="figure"><div class="big">${lakhs(meera.needed)}</div><span class="cap">of deductions before the old regime even ties, on an ₹18 lakh salary</span></div>
-  <p>Suppose she does everything the receipts-hunt is for: tops 80C up to the full ₹1.5 lakh and puts ₹50,000 into NPS. That is ${inr(extraLocked)} more locked away for the year, and the old regime still loses: ${inr(meeraMax.tax.old)} against ${inr(meeraMax.tax.new)}. The new regime still saves her ${inr(meeraMax.saves)}.</p>
+  <p>Even if she fills 80C and puts ₹50,000 into NPS, locking away ${inr(extraLocked)} more, the new regime still saves her ${inr(meeraMax.saves)}.</p>
 
   <section class="box" aria-label="Run the numbers">
     <div class="box-head"><b>Run the numbers</b><span>Our salary calculator</span></div>
@@ -92,41 +84,23 @@ const body = `
     </div>
   </section>
 
-  <h2>The break-even, salary by salary</h2>
-  <p>The same sum at every salary: the old-regime deductions, in total, at which the two regimes cost exactly the same. Your PF counts towards it.</p>
-  <table class="cities"><thead><tr><th scope="col">CTC</th><th scope="col">Tax, new regime</th><th scope="col">Tax, old, PF only</th><th scope="col">Deductions to tie</th></tr></thead><tbody>
-  ${ladder.map((r) => `<tr${r.ctc === 1800000 ? ' class="hi"' : ''}><td>${ctcLabel(r.ctc)}</td><td>${inr(r.newTax)}</td><td>${inr(r.oldTax)}</td><td>${lakhs(r.needed)}</td></tr>`).join('')}
+  <h2>Only rent can close the gap</h2>
+  <p>Without rent, the most a salaried person can usually claim is ${lakhs(usualMax)}: 80C, health insurance, NPS and ₹2 lakh of home-loan interest (${lakhs(withParents)} with senior parents’ insurance). From ₹12 lakh up, the old regime needs at least ${lakhs(smallestNeed)}. So without rent, the new regime wins at every salary from ₹12 lakh up.</p>
+  <p>Rent is different: the HRA exemption grows with it, up to 50% of Basic in eight cities and 40% elsewhere. Here is the rent at which the old regime starts to win:</p>
+  <table class="cities"><thead><tr><th scope="col">CTC</th><th scope="col">Deductions to tie</th><th scope="col">Rent, eight cities</th><th scope="col">Rent, elsewhere</th></tr></thead><tbody>
+  ${rentRows.map((r) => `<tr${r.ctc === 1800000 ? ' class="hi"' : ''}><td>${ctcLabel(r.ctc)}</td><td>${lakhs(ladder.find((l) => l.ctc === r.ctc).needed)}</td>${[r.metro, r.other].map((v) => (v ? `<td>${inr(v)}</td>` : '<td class="no">never</td>')).join('')}</tr>`).join('')}
   </tbody></table>
-  <p class="note">Up to a taxable income of ₹12 lakh the new regime’s rebate wipes the tax out, which is why ₹10 and ₹12 lakh need so much. Above ₹30 lakh the gap stops growing: both regimes are at 30% on the next rupee.</p>
+  <p class="note">Rent a month, with 80C full, ₹25,000 health insurance and ₹50,000 in NPS. The eight cities: Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune, Ahmedabad; Gurugram and Noida are “elsewhere”. “Never”: at ₹12 lakh the new regime’s tax is nil; at ₹18–25 lakh elsewhere, the 40% cap runs out first. Education-loan interest and donations have no cap and can change this.</p>
 
-  <h2>Why only rent can do it</h2>
-  <p>Add up every deduction most salaried people can get without paying rent: ₹1.5 lakh in 80C, ₹25,000 of health insurance, ₹50,000 in NPS and the full ₹2 lakh of interest on a home loan. It comes to ${lakhs(usualMax)}. With ₹50,000 more for senior parents’ health insurance, ${lakhs(withParents)}. The smallest break-even from ₹12 lakh up is ${lakhs(smallestNeed)}.</p>
-  <p>So with no rent, even claiming all of that, the new regime wins at every salary from ₹12 lakh up:</p>
-  <table class="cities"><thead><tr><th scope="col">CTC</th><th scope="col">Claimed, no rent</th><th scope="col">Needed to tie</th><th scope="col">New regime saves</th></tr></thead><tbody>
-  ${noRent.filter((r) => r.ctc >= 1200000).map((r) => `<tr><td>${ctcLabel(r.ctc)}</td><td>${lakhs(r.claimed)}</td><td>${lakhs(r.needed)}</td><td>${inr(r.saves)}</td></tr>`).join('')}
-  </tbody></table>
-  <p class="note">Two deductions have no cap and can change this: interest on an education loan (80E) and donations (80G). If you have a large one, run your own numbers.</p>
-  <p>The HRA exemption is different. It grows with your rent and your salary, and it is the only claim that can reach the break-even on its own. In eight cities it can reach 50% of Basic; everywhere else it stops at 40%.</p>
+  <h2>New this year: Bengaluru</h2>
+  <p>From April 2026, Bengaluru, Hyderabad, Pune and Ahmedabad get the 50% that Mumbai and Delhi always had. Meera on the same salary, paying ₹45,000 rent in Bengaluru with 80C and NPS full: the old regime now wins by ${inr(blr.saves)}. Under last year’s rule, the new regime won by ${inr(blrBefore.saves)}.</p>
 
-  <h2>The rent that tips it</h2>
-  <p>With 80C full, ₹25,000 of health insurance and ₹50,000 in NPS, this is the monthly rent above which the old regime starts to win. The eight cities are Mumbai, Delhi, Kolkata and Chennai and, new this year, Bengaluru, Hyderabad, Pune and Ahmedabad.</p>
-  <table class="cities"><thead><tr><th scope="col">CTC</th><th scope="col">The eight cities</th><th scope="col">Anywhere else</th></tr></thead><tbody>
-  ${rentRows.map((r) => `<tr${r.ctc === 1800000 ? ' class="hi"' : ''}><td>${ctcLabel(r.ctc)}</td>${[r.metro, r.other].map((v) => (v ? `<td>${inr(v)}</td>` : '<td class="no">never</td>')).join('')}</tr>`).join('')}
-  </tbody></table>
-  <p class="note">“Never”: at ₹12 lakh the new regime’s tax is already nil, so nothing beats it; at ₹18 to ₹25 lakh outside the eight cities, the 40% cap on the HRA exemption runs out before the break-even. Gurugram and Noida count as “anywhere else”; only Delhi itself is in the first column.</p>
-  <p>Move Meera to Mumbai on the same salary, paying ₹45,000 rent, with 80C full and ₹50,000 in NPS, and the answer flips: the old regime costs ${inr(mumbai.tax.old)}, the new ${inr(mumbai.tax.new)}. The old regime saves her ${inr(mumbai.saves)}.</p>
-  <p><b>New this year: the same is now true in Bengaluru.</b> The Income-tax Rules, 2026 moved Bengaluru, Hyderabad, Pune and Ahmedabad up to 50% from April 2026. At last year’s 40%, the same Bengaluru flat gave an old-regime tax of ${inr(blrBefore.tax.old)}, and the new regime won by ${inr(blrBefore.saves)}. Now the old regime wins by ${inr(blr.saves)}: a swing of ${inr(blrBefore.saves + blr.saves)} from one rule.</p>
-
-  <div class="aside"><h3>Four things the guides get wrong</h3><ul>
-    <li>HRA is 50% of Basic in eight cities from FY 2026-27, not four. Many guides still put Bengaluru, Hyderabad, Pune and Ahmedabad at 40%.</li>
-    <li>The standard deduction is ${inr(std.new_regime)} in the new regime but ${inr(std.old_regime)} in the old. Many comparisons use ${inr(std.new_regime)} for both, which flatters the old regime by up to ${inr(stdGap)} a year.</li>
-    <li>Your PF is already inside 80C. On ₹18 lakh it fills ${inr(meera.claimed.epf)} of the ₹1.5 lakh before you buy anything.</li>
-    <li>Your employer’s NPS contribution counts in both regimes (up to 14% of Basic in the new, 10% at a private employer in the old), so it moves both, and the new regime more.</li>
+  <div class="aside"><h3>Two things the guides get wrong</h3><ul>
+    <li>The old regime’s standard deduction is ${inr(std.old_regime)}, not ${inr(std.new_regime)}. Using ${inr(std.new_regime)} for both flatters it by up to ${inr(stdGap)} a year.</li>
+    <li>HRA is 50% of Basic in eight cities now, not four.</li>
   </ul></div>
 
-  <h2>What to do in January</h2>
-  <p>Run the box with your own numbers. If it says new, the proofs your employer asks for don’t change your tax this year. If it says old, they are what your employer needs to deduct less tax each month.</p>
-  <p>Whatever you told your employer, the choice that counts is the one in your return. With no business income you can pick either regime every year when you file, as long as you file by the original due date: 31 July 2027 for income earned in 2026-27.</p>
+  <p>Run the box with your own numbers. Whatever you told your employer, the choice that counts is the one in your return: with no business income you can pick either regime each year, if you file by 31 July 2027 for this year’s income.</p>
 
   <p class="share-end">Know someone collecting 80C receipts this month? <button type="button" class="share-btn" data-share>Share</button></p>`;
 
@@ -139,7 +113,7 @@ write(SLUG, page({
   description: `On an ₹18 lakh salary the old tax regime needs ${lakhs(meera.needed)} of deductions just to tie with the new one. Without rent, the usual deductions top out at ${lakhs(usualMax)}. The break-even at every salary from ₹10 lakh to ₹50 lakh, and the rent that tips it, for FY 2026-27.`,
   kicker: 'The honest math · Tax',
   headline: 'Without rent, the old tax regime can’t win',
-  deck: 'January is when salaried India hunts for 80C receipts. We ran every salary from ₹10 lakh to ₹50 lakh through both regimes, with every usual deduction claimed to the limit. Only the rent you pay can still tip it.',
+  deck: 'We ran every salary from ₹12 lakh to ₹50 lakh through both regimes, with every usual deduction claimed. Only the rent you pay can still tip it.',
   byline: '<span><b>TaxCompass desk</b> · Figures from our salary calculator</span><span>FY 2026-27 rates</span>',
   body,
   madeUp: 'Meera is made up; every figure is real arithmetic from the TaxCompass salary calculator. Not advice: your own salary structure, rent and deductions decide it, so run your numbers or ask a chartered accountant before you choose.',
