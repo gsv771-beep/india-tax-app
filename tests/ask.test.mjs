@@ -9,9 +9,12 @@ import { BANK, split } from './ask-bank.mjs';
 import { FRESH } from './ask-fresh.mjs';
 import { REVIEW } from './ask-review.mjs';
 import { FRESH2, FIRST_RUN } from './ask-fresh2.mjs';
-import { onRequestPost as askPost, _resetLimits } from '../functions/api/ask.js';
+import { onRequestPost as rawAskPost, _resetLimits } from '../functions/api/ask.js';
 import { istDay } from '../functions/_lib.js';
-import { onRequestPost as feedbackPost, scrub, cleanReading, _resetFeedbackLimits } from '../functions/api/ask-feedback.js';
+import { onRequestPost as rawFeedbackPost, scrub, cleanReading, _resetFeedbackLimits } from '../functions/api/ask-feedback.js';
+// Ask is retired and its endpoints are off unless ASK_ENABLED is "1"; these tests keep the code honest with it on
+const askPost = (c) => rawAskPost({ ...c, env: { ASK_ENABLED: '1', ...(c.env || {}) } });
+const feedbackPost = (c) => rawFeedbackPost({ ...c, env: { ASK_ENABLED: '1', ...(c.env || {}) } });
 import { figuresIn } from '../public/js/ask-calc.js';
 import { inputsFor, applyInputs, parseAmount, checkInputs } from '../public/js/ask-inputs.js';
 import { nextContext } from '../public/js/ask-context.js';
@@ -872,6 +875,16 @@ ok('input: gpt-oss gets instructions and input', typeof modelInput('@cf/openai/g
   ok('api: "if rent is 80k" with a let-out house is the rent paid; the house is worked out with everything known', r.facts.rent_paid === 80000 && !r.facts.letout_rent && r.ask === 'letout' && /old regime is cheaper by ₹72,900/.test(r.answer.text) && /HRA ₹6\.35 lakh/.test(r.answer.notes[0]), r.answer.text);
   r = await post({ q: 'and at 9%?', facts: { loan: 'x', evil: 1 }, ask: '<b>' });
   ok('api: a junk sheet is cleaned, not trusted', !('evil' in r.facts) && r.facts.loan === undefined && !/<b>/.test(JSON.stringify(r)));
+}
+
+// retired: with ASK_ENABLED unset, both endpoints answer 410 and nothing is read or called
+{
+  let called = 0;
+  const env = { ASSETS: { fetch: async () => { called++; return new Response('{}'); } }, AI: { run: async () => { called++; return {}; } }, GROQ_API_KEY: 'k' };
+  const r = await rawAskPost({ request: new Request('https://taxcompass.org/api/ask', { method: 'POST', body: JSON.stringify({ q: '25 LPA in hand?' }) }), env });
+  ok('retired: /api/ask answers 410 without the flag, and touches no data or AI', r.status === 410 && called === 0);
+  const f = await rawFeedbackPost({ request: new Request('https://taxcompass.org/api/ask-feedback', { method: 'POST', body: JSON.stringify({ q: 'x', consent: true }) }), env: {} });
+  ok('retired: /api/ask-feedback answers 410 without the flag', f.status === 410);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');

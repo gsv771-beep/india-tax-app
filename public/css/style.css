@@ -1295,9 +1295,30 @@ body:has(#tax:not([hidden])) .profile-panel:not(.open) { display: none; }
 
 /* Ask: the chat the landing page opens on (#ask-hero in index.html, js/ask.js), and the switch between it
    and the calculator. data-mode on <html> is set by the head script before anything draws. */
-html[data-mode="chat"][data-tab="tax"] #profile-panel,
-html[data-mode="chat"] #tax > :not(#ask-hero):not(script) { display: none !important; }
-html[data-mode="calc"] #ask-hero { display: none; }
+html[data-mode="pick"][data-tab="tax"] #profile-panel,
+html[data-mode="pick"] #tax > :not(#pick-hero):not(script) { display: none !important; }
+html[data-mode="calc"] #pick-hero, #ask-hero { display: none; }
+
+/* The landing page: what you want to work out, as a plain list; each line opens a calculator. */
+.pick-hero { max-width: 880px; margin: 0 auto; padding: clamp(24px, 6vh, 56px) 0 32px; }
+.pick-intro { text-align: center; margin-bottom: 28px; }
+.pick-eyebrow { margin: 0 0 12px; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-3); }
+.pick-title { text-wrap: balance; margin: 0; font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.1; letter-spacing: -.02em; font-weight: 700; }
+.pick-sub { text-wrap: balance; margin: 12px auto 0; max-width: 36em; color: var(--muted); font-size: 1.02rem; }
+.pick-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 680px) { .pick-groups { grid-template-columns: 1fr; } }
+.pick-group { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 6px; }
+.pick-group h2 { margin: 0 0 4px; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pick-group ul { list-style: none; margin: 0; padding: 0; }
+.pick-group li + li { border-top: 1px solid var(--line); }
+.pick-link { display: block; width: 100%; text-align: left; font: inherit; font-weight: 600; color: var(--text); background: none; border: 0; padding: 11px 22px 11px 0; position: relative; text-decoration: none; cursor: pointer; }
+.pick-link small { display: block; font-weight: 400; color: var(--muted); font-size: .86rem; margin-top: 2px; }
+.pick-link::after { content: "→"; position: absolute; right: 0; top: 11px; color: var(--accent-2); }
+.pick-link:hover, .pick-link:focus-visible { color: var(--accent-2); }
+.pick-fine { text-align: center; margin: 20px 0 0; font-size: .78rem; }
+.pick-fine a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.pick-back { font: inherit; background: none; border: 0; padding: 4px; cursor: pointer; color: var(--accent-2); font-weight: 600; font-size: .9rem; }
+.pick-back:hover { text-decoration: underline; }
 
 .ask-hero { max-width: 720px; margin: 0 auto; padding: clamp(28px, 9vh, 88px) 0 32px; display: flex; flex-direction: column; gap: 14px; }
 .ask-intro { text-align: center; margin-bottom: 10px; }

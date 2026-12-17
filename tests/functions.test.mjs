@@ -35,6 +35,20 @@ function fakeDb() {
 }
 const post = (fn, body, env = {}) => fn({ request: new Request('http://x/api', { method: 'POST', headers: { 'user-agent': 'test' }, body: JSON.stringify(body) }), env });
 
+// Ask retired: a visit still deletes "Not right?" reports older than 90 days, and a missing table is no error
+{
+  const sqls = []; const db = fakeDb(); const prep = db.prepare;
+  db.prepare = (sql) => { sqls.push(sql); return prep(sql); };
+  const r = await (await post(counterPost, { event: 'visit' }, { DB: db })).json();
+  ok('visit: counted, and old Ask reports are deleted', r.ok === true && sqls.some((q) => /DELETE FROM ask_feedback WHERE ts < \?/.test(q)));
+  const failing = { prepare: (sql) => (/ask_feedback/.test(sql) ? { bind() { return this; }, async run() { throw new Error('no such table'); } } : prep(sql)), batch: db.batch };
+  const r2 = await (await post(counterPost, { event: 'visit' }, { DB: failing })).json();
+  ok('visit: no ask_feedback table is not an error', r2.ok === true);
+  sqls.length = 0;
+  await post(counterPost, { event: 'compare' }, { DB: db });
+  ok('other events do not run the clean-up', !sqls.some((q) => /ask_feedback/.test(q)));
+}
+
 // feedback guards
 {
   let r = await post(feedbackPost, { name: 'A', message: 'hello there' }, {});
