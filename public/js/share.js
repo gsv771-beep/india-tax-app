@@ -6,7 +6,8 @@
  *
  * Privacy: nothing is loaded from the networks. The icons are drawn here (Simple Icons, CC0 1.0) and each one is
  * a plain link to the network's own share page, opened only when it is tapped. What is shared is the page's
- * canonical address, never the figures typed in (a calculator's address can carry them, ?ctc=).
+ * canonical address, never the figures typed in (a calculator's address can carry them, ?ctc=). Each share is
+ * counted (which network, and the article if it is one): a count, nothing about who.
  */
 const ICON = {
   facebook: { color: '#0866FF', full: true, d: 'M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z' },
@@ -64,8 +65,20 @@ const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stro
 
 let pop = null, owner = null;
 
+/** Count a share: the way out that was tapped, and on an article that it was shared. Counts only, once per tab each
+ * (like every counter on the site), sent as the page goes, so it never delays the share. */
+function countShare(net) {
+  const slug = (location.pathname.match(/^\/articles\/([a-z0-9-]+)/) || [])[1];
+  for (const event of [`share:${net}`, ...(slug ? [`shared:${slug}`] : [])]) {
+    try {
+      if (sessionStorage.getItem(`tc.counted.${event}`)) continue;
+      sessionStorage.setItem(`tc.counted.${event}`, '1');
+    } catch (e) { /* no storage: count anyway */ }
+    try { fetch('/api/counter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event }), keepalive: true }).catch(() => {}); } catch (e) { /* never in the way */ }
+  }
+}
+
 function build() {
-  const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
   pop = document.createElement('div');
   pop.className = 'share-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Share this page');
   pop.innerHTML = `<section><h3>Share via</h3><div class="row">${Object.keys(ICON).map((k) => `<a data-net="${k}" target="_blank" rel="noopener noreferrer" aria-label="Share on ${NAME[k]}" title="${NAME[k]}">${svg(k)}</a>`).join('')}</div></section>`
@@ -73,12 +86,13 @@ function build() {
   document.body.append(pop);
   pop.querySelector('[data-copy]').addEventListener('click', async () => {
     const { url } = shareTarget(), done = pop.querySelector('.done');
+    countShare('copy');
     try { await navigator.clipboard.writeText(url); done.textContent = 'Copied'; } catch (e) {
       // no clipboard access (an old browser, or not https): show the address to copy by hand
       done.textContent = url;
     }
   });
-  pop.addEventListener('click', (e) => { if (e.target.closest('a[data-net]')) setTimeout(close, 0); });
+  pop.addEventListener('click', (e) => { const a = e.target.closest('a[data-net]'); if (a) { countShare(a.dataset.net); setTimeout(close, 0); } });
 }
 
 function place(btn) {
@@ -104,7 +118,14 @@ function close() {
 }
 
 /** Draw the icon into every Share button that has none yet (the markup only says "Share"). */
+let styled = false;
+function style() {
+  if (styled) return; styled = true;
+  const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
+}
+
 export function dress(root = document) {
+  style();   // the button's own look, before anyone taps it
   root.querySelectorAll('[data-share]:not([data-dressed])').forEach((b) => {
     b.setAttribute('data-dressed', ''); b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false');
     b.insertAdjacentHTML('afterbegin', SHARE_ICON);

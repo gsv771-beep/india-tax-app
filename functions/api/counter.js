@@ -4,6 +4,7 @@
  * GET  /api/counter?days=30        -> the same, plus days: [{ day: 'YYYY-MM-DD' (IST), visits, answers, ..., calculations }], newest last
  * POST /api/counter { event }      -> adds one to: visit | compare | workbook | answer | deeper | want | example | hike | pfin | calc:<calculator>
  *                                     | read:<article> | run:<article> (an article opened; its Run-the-numbers box used)
+ *                                     | share:<network> (facebook, x, linkedin, whatsapp, copy) | shared:<article> (js/share.js)
  * Each event counts at most once per browser tab (js/feedback.js). Counts only: no cookies, no identifiers, nothing
  * typed. Backed by D1 (binding `DB`). Without the binding, GET reports available:false and POST is a no-op.
  *
@@ -18,9 +19,12 @@ const EVENTS = { visit: 'visits', compare: 'comparisons', workbook: 'workbooks',
 const CALCS = ['salary', 'budget', 'emi', 'sip', 'home', 'compare', 'capital-gains', 'retirement', 'goal', 'insurance', 'debt', 'offer', 'car', 'idle-money'];
 // articles: read:<slug> when one is opened, run:<slug> when its Run-the-numbers box is used (once per tab each)
 const ARTICLES = ['flat-cost'];
+// shares: which way out was tapped in the Share box, on any page; and, on an article, that it was shared
+const NETWORKS = ['facebook', 'x', 'linkedin', 'whatsapp', 'copy'];
 const counterName = (event) => EVENTS[event]
   || (typeof event === 'string' && event.startsWith('calc:') && CALCS.includes(event.slice(5)) ? event : null)
-  || (typeof event === 'string' && /^(read|run):/.test(event) && ARTICLES.includes(event.split(':')[1]) ? event : null);
+  || (typeof event === 'string' && /^(read|run|shared):/.test(event) && ARTICLES.includes(event.split(':')[1]) ? event : null)
+  || (typeof event === 'string' && event.startsWith('share:') && NETWORKS.includes(event.slice(6)) ? event : null);
 
 export async function onRequestGet({ env, request }) {
   if (!env.DB) return json({ available: false });
@@ -28,11 +32,13 @@ export async function onRequestGet({ env, request }) {
     await ensureSchema(env.DB);
     const { results } = await env.DB.prepare('SELECT name, value FROM counters').all();
     const counts = { visits: 0, comparisons: 0, workbooks: 0, asks: 0, tips: 0, calculations: 0, answers: 0, deeper: 0, reverse: 0, examples: 0, hikes: 0, pfInCtc: 0 };
-    const calculators = {}, articles = {};
+    const calculators = {}, articles = {}, shares = {};
+    const article = (slug) => (articles[slug] ||= { reads: 0, runs: 0, shares: 0 });
     for (const r of results || []) {
       if (r.name in counts) counts[r.name] = r.value;
       else if (r.name.startsWith('calc:')) { calculators[r.name.slice(5)] = r.value; counts.calculations += r.value; }
-      else if (/^(read|run):/.test(r.name)) { const [kind, slug] = r.name.split(':'); (articles[slug] ||= { reads: 0, runs: 0 })[kind === 'read' ? 'reads' : 'runs'] = r.value; }
+      else if (/^(read|run|shared):/.test(r.name)) { const [kind, slug] = r.name.split(':'); article(slug)[{ read: 'reads', run: 'runs', shared: 'shares' }[kind]] = r.value; }
+      else if (r.name.startsWith('share:')) shares[r.name.slice(6)] = r.value;
     }
     counts.calculations += counts.comparisons;   // one public number: a tax comparison is a calculation like any other
     const cf = await cfTotals(env, env.DB);        // Cloudflare's own figures, mirrored daily; null until the secrets are set
@@ -51,7 +57,7 @@ export async function onRequestGet({ env, request }) {
       }
       days = [...by.values()];
     }
-    return json({ available: true, counts, calculators, articles, cf, ...(days ? { days } : {}) });
+    return json({ available: true, counts, calculators, articles, shares, cf, ...(days ? { days } : {}) });
   } catch (e) {
     return json({ available: false, error: 'counter unavailable' });
   }

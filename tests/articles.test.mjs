@@ -25,7 +25,12 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   ok('flat-cost: the box loads the site’s own engine, not a copy', html.includes("from '/engine/property.js'") && html.includes("from '/engine/loan-eligibility.js'") && !/function propertyCost/.test(html));
   ok('flat-cost: no third-party fonts or scripts', !/fonts\.googleapis|fonts\.gstatic|<script[^>]+src="https?:/.test(html));
   ok('flat-cost: its own canonical address', html.includes('<link rel="canonical" href="https://taxcompass.org/articles/flat-cost/">'));
-  ok('flat-cost: made-up characters are said to be made up', /Ankit and Priya are made up/.test(html));
+  ok('flat-cost: made-up characters are said to be made up, outside the folded notes', /<p class="made-up">Ankit and Priya are made up/.test(html));
+  ok('flat-cost: the notes are folded away, and every marker leads to its note', (() => {
+    const refs = [...html.matchAll(/href="#note-(\d+)"/g)].map((m) => m[1]), ids = [...html.matchAll(/<li id="note-(\d+)">/g)].map((m) => m[1]);
+    return /<details class="endnote" id="notes">/.test(html) && !/<details class="endnote" id="notes" open/.test(html) && refs.length > 0 && refs.every((r) => ids.includes(r));
+  })());
+  ok('flat-cost: no note repeats itself', ![...html.matchAll(/<li id="note-\d+">([^<]*)/g)].some((m) => { const s = m[1].split('. ').filter(Boolean); return new Set(s).size < s.length || /^(.{20,}).*\1/.test(m[1]); }));
   ok('flat-cost: listed in the sitemap', pub('sitemap.xml').includes('<loc>https://taxcompass.org/articles/flat-cost/</loc>'));
 }
 
@@ -54,6 +59,7 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   ok('share: a calculator shares its address without the figures', t.url === 'https://taxcompass.org/calculators/salary' && t.title === 'In-hand salary', JSON.stringify(t));
   const index = pub('index.html'), app = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8'), sp = readFileSync(new URL('../public/engine/salary-page.js', import.meta.url), 'utf8');
   ok('share: every calculator heading and both salary pages have the button, and the app loads the script', (index.match(/class="share-btn" data-share/g) || []).length === 3 && (sp.match(/data-share/g) || []).length === 2 && app.includes("import('./share.js')"));
+  ok('share: the button is styled as soon as the script runs, not on the first tap', /export function dress\(root = document\) \{\n  style\(\);/.test(readFileSync(new URL('../public/js/share.js', import.meta.url), 'utf8')));
   ok('share: nothing is loaded from the networks', !/<script[^>]+src="https?:/.test(readFileSync(new URL('../public/js/share.js', import.meta.url), 'utf8')));
 }
 
@@ -75,6 +81,8 @@ ok('the app’s click handler asks isAppLink', /if \(!isAppLink\(href\)\) return
   const post = (event) => counterPost({ request: new Request('http://x/api/counter', { method: 'POST', body: JSON.stringify({ event }) }), env: { DB: db } }).then((r) => r.status);
   ok('counter: read:flat-cost and run:flat-cost are counted', (await post('read:flat-cost')) === 200 && (await post('run:flat-cost')) === 200 && seen.includes('read:flat-cost') && seen.includes('run:flat-cost'), JSON.stringify(seen));
   ok('counter: an unknown article is refused', (await post('read:anything')) === 400);
+  ok('counter: shares are counted by network and by article', (await post('share:whatsapp')) === 200 && (await post('share:copy')) === 200 && (await post('shared:flat-cost')) === 200 && ['share:whatsapp', 'share:copy', 'shared:flat-cost'].every((n) => seen.includes(n)), JSON.stringify(seen));
+  ok('counter: an unknown network or article is refused', (await post('share:myspace')) === 400 && (await post('shared:nope')) === 400);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll article tests passed');
