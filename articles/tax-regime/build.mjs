@@ -119,7 +119,7 @@ write(SLUG, page({
   madeUp: 'Meera is made up; every figure is real arithmetic from the TaxCompass salary calculator. Not advice: your own salary structure, rent and deductions decide it, so run your numbers or ask a chartered accountant before you choose.',
   notes,
   sources,
-  more: [{ href: '/articles/flat-cost/', title: 'The ₹1 crore flat that needs ₹40.38 lakh on day one' }],
+  more: [{ href: '/articles/prepay-or-invest/', title: 'Prepay the home loan or invest? It comes down to 8.7%' }, { href: '/articles/flat-cost/', title: 'The ₹1 crore flat that needs ₹40.38 lakh on day one' }],
   script: `import { quickAnswer } from '/js/quick-engine.js';
 let RATES;
 try { RATES = await fetch('/data/tax_rates.json').then((r) => r.json()); }
