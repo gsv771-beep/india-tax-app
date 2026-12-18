@@ -23,6 +23,7 @@
 :root{--paper:#f8e8da;--sheet:#fcf3eb;--ink:#1b2a41;--ink-2:#3b4658;--muted:#5f6672;--rule:#d8b99f;--rule-2:#1b2a41;--ox:#7a1f2b;--ox-soft:#f4dcd6;--field:#ffffff;color-scheme:light}
 /* salmon paper, as India's business papers: no dark edition */
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif 4",Georgia,"Noto Serif",serif;font-size:18px;line-height:1.62;-webkit-text-size-adjust:100%}
 .num,.ledger,.box,.mast-top,.kicker,.byline,.edition,nav,footer{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px}
@@ -96,7 +97,12 @@ h2{font-size:1.45rem;line-height:1.2;margin:2.1em 0 .5em;padding-top:.6em;border
 .endnote summary{cursor:pointer;font-weight:600;color:var(--ink-2);padding:6px 0}
 .endnote[open] summary{margin-bottom:4px}
 .note-ref{color:var(--ox);text-decoration:none}
-.endnote ol{padding-left:1.2em;margin:.4em 0 .8em}
+.endnote ol,.endnote ul{padding-left:1.2em;margin:.4em 0 .8em}
+.endnote li{margin:.2em 0}
+.plan{width:100%;border-collapse:collapse;font-family:Inter,system-ui,sans-serif;font-size:.88rem;margin:10px 0 6px}
+.plan th,.plan td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.plan thead th{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--rule-2)}
+.plan th[scope=row]{font-weight:700;white-space:nowrap;padding-left:0}
 .more{margin:30px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-family:Inter,system-ui,sans-serif;font-size:.86rem}
 .more b{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 .more a{font-family:"Source Serif 4",Georgia,serif;font-size:1.05rem;font-weight:600;color:var(--ink);text-decoration:none}
@@ -107,7 +113,7 @@ a{color:var(--ox)}
 </style></head><body>
 <div class="wrap">
 <header class="mast">
-  <div class="mast-top"><span>Friday, 18 December 2026</span><span>Money, worked out</span><span>Free · No sign-up</span></div>
+  <div class="mast-top"><span>Published Friday, 18 December 2026</span><span>Money, worked out</span><span>Free · No sign-up</span></div>
   <a class="mast-name" href="/" aria-label="TaxCompass home">Tax<span>Compass</span></a>
   <p class="mast-tag">Know the number. Make the decision.</p>
   <nav aria-label="Calculators"><a href="/calculators/salary">Salary</a><a href="/calculators/capital-gains">Tax on gains</a><a href="/calculators/home">Homes</a><a href="/calculators/emi" aria-current="page">Loans</a><a href="/calculators/sip">Investing</a><a href="/calculators/retirement">Retirement</a></nav>
@@ -116,54 +122,67 @@ a{color:var(--ox)}
 <article>
   <p class="kicker">The honest math · Loans</p>
   <h1>Prepay the home loan or invest? It comes down to 8.7%</h1>
-  <p class="deck">Two borrowers, the same ₹80 lakh loan, the same ₹2 lakh a year. One prepays, one invests. After 20 years and after tax, investing wins only if the market beats 8.7% a year, every year.</p>
+  <p class="deck">Two borrowers, the same ₹80 lakh loan, the same ₹2 lakh a year. One prepays, one invests. After 20 years and after tax, investing comes out ahead only if the market averages more than 8.7% a year.</p>
   <div class="byline"><span><b>TaxCompass desk</b> · Figures from our EMI calculator</span><span>FY 2026-27 tax</span><button type="button" class="share-btn" data-share>Share</button></div>
 
-  <p class="lead">Rohan and Neha took the same home loan in the same month: ₹80 lakh at 7.8% for 20 years, an EMI of ₹65,923. Each gets about ₹2 lakh spare every March, from the bonus. Rohan puts his into the loan. Neha puts hers into an equity fund.</p>
+  <p class="lead">Rohan and Neha took the same home loan in the same month: ₹80 lakh at 7.8% for 20 years, an EMI of ₹65,923. Each has ₹2 lakh spare once a year. Rohan puts his into the loan. Neha puts hers into an equity fund.</p>
   <div class="talk">
-    <p><b>Rohan</b>“Every rupee I prepay earns 7.8%, guaranteed. And I’m out of debt years sooner.”</p>
+    <p><b>Rohan</b>“Every rupee I prepay saves 7.8%, guaranteed. And I’m out of debt years sooner.”</p>
     <p><b>Neha</b>“The market does better than 7.8% over twenty years. Why lock it in a loan?”</p>
   </div>
-  <p>Both are right about something. Here is who comes out ahead, and when.</p>
+  <p>Here is the catch in Neha’s plan. Prepaying saves 7.8% with no tax on it. Equity gains are taxed when you sell, at 13% (12.5% plus 4% cess). So the fund has to average about 8.7% a year before tax just to match Rohan. The whole question is whether the market beats 8.7% on average, over 20 years.</p>
 
-  <h2>What prepaying does</h2>
-  <table class="cities"><thead><tr><th scope="col">On the ₹80 lakh loan</th><th scope="col">Closes in</th><th scope="col">Total interest</th></tr></thead><tbody>
-  <tr><td>Nothing extra</td><td>20 years</td><td>₹78.2 lakh</td></tr><tr class="hi"><td>₹2 lakh a year (Rohan)</td><td>13 years</td><td>₹48.2 lakh</td></tr><tr><td>EMI raised 5% a year</td><td>12.4 years</td><td>₹51.0 lakh</td></tr><tr><td>Both</td><td>10 years</td><td>₹39.1 lakh</td></tr>
+  <h2>Same money, two plans</h2>
+  <p>Both spend exactly the same: the EMI every month and ₹2 lakh once a year, ₹1.98 crore each over 20 years. Only where the money goes differs.</p>
+  <table class="plan"><thead><tr><th scope="col"></th><th scope="col">Years 1 to 13</th><th scope="col">Years 14 to 20</th></tr></thead><tbody>
+    <tr><th scope="row">Rohan</th><td>EMI, plus ₹2 lakh a year into the loan</td><td>No loan: the ₹65,923 a month and ₹2 lakh a year go into the fund</td></tr>
+    <tr><th scope="row">Neha</th><td>EMI, plus ₹2 lakh a year into the fund</td><td>EMI, plus ₹2 lakh a year into the fund</td></tr>
   </tbody></table>
-  <p>Rohan’s ₹2 lakh a year closes the loan 7 years early and saves ₹30.0 lakh of interest. Raising the EMI 5% a year as well would close it in 10 years.</p>
+  <p class="note">Over 20 years Rohan invests ₹70.04 lakh, all of it after year 13; Neha invests ₹40 lakh, spread over all 20.</p>
 
-  <h2>What investing does</h2>
-  <p>To compare fairly, both spend exactly the same for 20 years. Neha pays the EMI and invests ₹2 lakh every year. Rohan’s loan is gone after 13 years; from then on he has no EMI, so he puts the ₹65,923 a month and his ₹2 lakh a year into the same investment as Neha. At 20 years neither owes anything. What has each built, after tax?</p>
-  <table class="cities"><thead><tr><th scope="col">Grows at</th><th scope="col">Rohan</th><th scope="col">Neha</th><th scope="col">Ahead</th></tr></thead><tbody>
-    <tr><td>FD, 7%</td><td>82.6</td><td>64.9</td><td>Rohan +17.7</td></tr>
-    <tr><td>Equity, 10%</td><td>95.1</td><td>105.0</td><td>Neha +9.9</td></tr>
-    <tr class="hi"><td>Equity, 12%</td><td>101.3</td><td>130.7</td><td>Neha +29.5</td></tr>
+  <h2>What prepaying does to the loan</h2>
+  <table class="cities"><thead><tr><th scope="col">₹80 lakh at 7.8%</th><th scope="col">Closes in</th><th scope="col">Total interest</th></tr></thead><tbody>
+  <tr><td>Nothing extra</td><td>20 years</td><td>₹78.2 lakh</td></tr><tr class="hi"><td>Rohan, ₹2 lakh a year</td><td>13 years</td><td>₹48.2 lakh</td></tr>
   </tbody></table>
-  <p class="note">₹ lakh after 20 years, after tax. Rohan prepaid; Neha invested. FD interest taxed every year at 30% plus cess (7% becomes 4.82%). Equity taxed once, when sold at year 20: 12.5% on gains above ₹1.25 lakh, plus cess.</p>
-  <div class="figure"><div class="big">8.7%</div><span class="cap">a year, every year for 20 years: the return Neha needs just to tie with Rohan</span></div>
-  <p>An FD can’t get there: after tax it earns less than the loan costs, so prepaying wins by ₹17.7 lakh. Equity can, but only above 8.7%, and nobody can promise that for twenty years. At 12% Neha is ₹29.5 lakh ahead; at 10% only ₹9.9 lakh.</p>
+  <p>Rohan’s loan closes 7 years early, and he pays ₹30.0 lakh less interest.</p>
+
+  <h2>The 20-year scoreboard</h2>
+  <table class="cities"><thead><tr><th scope="col">The fund grows at</th><th scope="col">Rohan (₹ lakh)</th><th scope="col">Neha (₹ lakh)</th><th scope="col">Ahead (₹ lakh)</th></tr></thead><tbody>
+    <tr><td>FD, 7%</td><td>82.6</td><td>64.9</td><td>Rohan 17.7</td></tr>
+    <tr><td>Equity, 10%</td><td>95.1</td><td>105.0</td><td>Neha 9.9</td></tr>
+    <tr class="hi"><td>Equity, 12%</td><td>101.3</td><td>130.7</td><td>Neha 29.4</td></tr>
+  </tbody></table>
+  <p class="note">What each has after 20 years, after tax; neither owes anything then. FD interest is taxed every year at 31.2% (the 30% slab plus 4% cess), so 7% earns 4.82%. Equity is taxed once, at sale in year 20, at 13% on gains above ₹1.25 lakh. Today’s tax rules are assumed for all 20 years.</p>
+  <div class="figure"><div class="big">8.7%</div><span class="cap">the average yearly return, compounded over 20 years, that equity needs just to tie with Rohan</span></div>
+  <p>An FD can’t get there: in the 30% bracket it would need 11.8% before tax to tie, and even with no tax at all, 8.1%. Equity can, if it averages more than 8.7%: at 12% Neha is ₹29.4 lakh ahead, at 10% only ₹9.9 lakh.</p>
 
   <section class="box" aria-label="Run the numbers">
-    <div class="box-head"><b>Run the numbers</b><span>Our EMI calculator</span></div>
+    <div class="box-head"><b>Run it with your own loan</b><span>Our EMI calculator</span></div>
     <div class="box-body">
       <div class="fields">
         <label>Loan still to pay (₹)<input id="r-loan" inputmode="numeric" value="80,00,000"></label>
         <label>Interest rate (% a year)<input id="r-rate" inputmode="decimal" value="7.8"></label>
         <label>Years left<input id="r-years" inputmode="numeric" value="20"></label>
-        <label>Extra you could pay a year (₹)<input id="r-extra" inputmode="numeric" value="2,00,000"></label>
+        <label>Extra you could pay once a year (₹)<input id="r-extra" inputmode="numeric" value="2,00,000"></label>
         <label>Or invest it in<select id="r-kind"><option value="equity">An equity fund</option><option value="fd">A fixed deposit</option></select></label>
-        <label>At a return of (% a year) <small>an assumption, not a promise</small><input id="r-ret" inputmode="decimal" value="12"></label>
+        <label>Average return (% a year) <small>an assumption, not a promise</small><input id="r-ret" inputmode="decimal" value="12"></label>
+        <label id="r-slab-wrap" hidden>Your tax slab <small>FD interest is taxed at it every year</small><select id="r-slab"><option value="0">No tax</option><option value="0.05">5%</option><option value="0.1">10%</option><option value="0.2">20%</option><option value="0.3" selected>30%</option></select></label>
       </div>
       <div id="r-out" aria-live="polite"></div>
     </div>
   </section>
 
   <h2>What the numbers leave out</h2>
-  <p><b>Certainty.</b> Rohan’s 7.8% is guaranteed. Neha’s return isn’t: a bad few years near the end can wipe out the lead, and she still owes the EMI through them.</p>
+  <p><b>Certainty.</b> Rohan’s 7.8% is guaranteed. Neha’s 8.7% is an average: some years will be far below it, and a bad few years near the end can wipe out her lead while she still owes the EMI.</p>
   <p><b>The 7 years.</b> From year 14 Rohan has no EMI at all. If a job goes, that matters more than any table.</p>
-  <p><b>The tax regime.</b> In the new regime, interest on a home you live in earns no deduction, so prepaying saves the full 7.8%. In the old regime, the first ₹2 lakh of interest a year is deductible, but on this loan the interest stays above that for the first 16 years, so an early prepayment still saves interest that was never deductible.</p>
   <p><b>What Rohan does after.</b> His lead depends on investing the EMI once the loan is gone. If he spends it instead, he has had 7 years of a much lighter month, but Neha ends with more.</p>
+  <p><b>The tax regime.</b> In the new regime, interest on a home you live in earns no deduction, so prepaying saves the full 7.8%. In the old regime, the first ₹2 lakh of interest a year is deductible. Rohan’s interest stays above that until year 11 (without prepaying it would for 16 years); after that, in the 30% bracket, each prepaid rupee saves about 5.4%, not 7.8%.</p>
   <p><b>An emergency fund comes first.</b> Money prepaid into a loan does not come back out.</p>
+
+  <div class="aside"><h3>Want to close it even faster?</h3><ul>
+    <li>Raising the EMI 5% every year, with no prepayment, closes the same loan in 12.4 years.</li>
+    <li>Doing both, the 5% rise and ₹2 lakh a year, closes it in 10 years, with ₹39.1 lakh of interest in all.</li>
+  </ul></div>
 
   <p class="share-end">Know someone deciding what to do with a bonus? <button type="button" class="share-btn" data-share>Share</button></p>
 
@@ -172,7 +191,7 @@ a{color:var(--ox)}
   <details class="endnote" id="notes">
     <summary>Sources and notes</summary>
     
-    <p>Loan and investments worked out month by month by the TaxCompass EMI calculator’s engine. Both borrowers pay the EMI of ₹65,923 for up to 20 years plus ₹2 lakh at the end of every year; the prepayer’s ₹2 lakh goes into the loan (the EMI stays the same and the term shortens) and, once the loan is closed, everything the loan no longer takes is invested. Home-loan rates in late 2026 run about 7.6% to 7.8%; at 7.6% the tie falls by about 0.2 points. Returns are assumptions, not forecasts; past returns are not a promise. FD interest is taxed every year at the 30% slab plus 4% cess. Equity is taxed once, at sale after 20 years: long-term gains above ₹1.25 lakh at 12.5% plus cess (section 198 of the Income-tax Act, 2025; formerly 112A); selling a little each year to use the ₹1.25 lakh exemption every year would raise the equity figures slightly. Home-loan interest on a home you live in: deductible up to ₹2 lakh a year in the old regime only (section 24(b) of the 1961 Act); nothing in the new regime. TaxCompass does not recommend any fund or investment and is not a SEBI-registered investment adviser.</p>
+    <ul><li>Worked out month by month by the TaxCompass EMI calculator’s engine. Both pay the EMI of ₹65,923 for up to 20 years plus ₹2 lakh once a year, at the end of each loan year: ₹1.98 crore each. Rohan’s ₹2 lakh goes into the loan (the EMI stays the same and the term shortens); once the loan is closed, everything it no longer takes is invested.</li><li>Home-loan rates in late 2026 run about 7.6% to 7.8%; at 7.6% the break-even falls by about 0.2 points.</li><li>Returns are assumptions, not forecasts; past returns are not a promise.</li><li>FD interest: taxed every year at the 30% slab plus 4% cess, 31.2% in all. Equity: taxed once, at sale after 20 years, on long-term gains above ₹1.25 lakh at 12.5% plus cess, 13% in all (section 198 of the Income-tax Act, 2025; formerly 112A). Selling a little each year to use the ₹1.25 lakh exemption every year would raise the equity figures slightly. Today’s rates are assumed for all 20 years.</li><li>Home-loan interest on a home you live in: deductible up to ₹2 lakh a year in the old regime only, and nothing in the new regime (section 24(b) of the Income-tax Act, 1961; its number in the 2025 Act is not confirmed here).</li><li>TaxCompass does not recommend any fund or investment and is not a SEBI-registered investment adviser.</li></ul>
   </details>
   <p class="more"><b>Also in The honest math</b><a href="/articles/tax-regime/">Without rent, the old tax regime can’t win</a><br><a href="/articles/flat-cost/">The ₹1 crore flat that needs ₹40.38 lakh on day one</a></p>
 </article>
@@ -200,15 +219,18 @@ function paint() {
   if (!TAX) return;
   const principal = amount($('r-loan').value), rate = parseFloat($('r-rate').value), years = Math.round(parseFloat($('r-years').value)), extra = amount($('r-extra').value), ret = parseFloat($('r-ret').value);
   if (!(principal >= 10000 && rate > 0 && rate < 30 && years >= 1 && years <= 40 && extra > 0 && ret >= 0 && ret < 40)) { $('r-out').innerHTML = '<p class="warn">Fill in the loan, the rate, the years left, the extra a year and a return.</p>'; return; }
-  const r = prepayOrInvest({ principal, ratePct: rate, years, extraYearly: extra, returnPct: ret, kind: $('r-kind').value, tax: TAX });
+  const kind = $('r-kind').value;
+  $('r-slab-wrap').hidden = kind !== 'fd';
+  const r = prepayOrInvest({ principal, ratePct: rate, years, extraYearly: extra, returnPct: ret, kind, tax: { ...TAX, fdRate: kind === 'fd' ? +$('r-slab').value : TAX.fdRate } });
   $('r-out').innerHTML = '<table class="ledger"><tbody>'
     + '<tr><th scope="row"><span>Prepaying closes the loan in</span></th><td>' + yrs(r.loan.prepaidMonths) + ' (not ' + yrs(r.loan.months) + ')</td></tr>'
     + '<tr><th scope="row"><span>Interest it saves</span></th><td>' + l2(r.loan.interestSaved) + '</td></tr>'
     + '<tr><th scope="row"><span>After ' + years + ' years, if you prepay</span></th><td>' + l2(r.prepayer.value) + '</td></tr>'
     + '<tr><th scope="row"><span>After ' + years + ' years, if you invest</span></th><td>' + l2(r.investor.value) + '</td></tr>'
     + '</tbody></table>'
-    + '<p class="verdict">' + (r.ahead === 'prepay' ? 'Prepaying' : 'Investing') + ' comes out ahead by ' + l2(r.by) + '.</p>'
-    + '<p class="warn">They tie at a return of ' + r.breakEvenPct.toFixed(1) + '% a year. Both after tax; the return is your assumption. <a href="/calculators/emi">The EMI calculator</a> adds step-up EMIs and one-off prepayments.</p>';
+    // the lead from the two figures shown, so the box adds up as it reads
+    + '<p class="verdict">' + (r.ahead === 'prepay' ? 'Prepaying' : 'Investing') + ' comes out ahead by ₹' + Math.abs(+(r.investor.value / 1e5).toFixed(1) - +(r.prepayer.value / 1e5).toFixed(1)).toFixed(1) + ' lakh.</p>'
+    + '<p class="warn">They tie at an average return of ' + r.breakEvenPct.toFixed(1) + '% a year. Both after tax; the return is your assumption. <a href="/calculators/emi">The EMI calculator</a> adds step-up EMIs and one-off prepayments.</p>';
 }
 document.querySelectorAll('.box input, .box select').forEach((e) => e.addEventListener('input', () => { used(); paint(); }));
 paint();
