@@ -19,7 +19,8 @@ const near = (name, a, e, tol = 1) => ok(name, Math.abs(a - e) <= tol, `got ${Ma
 ok('every supported city has charge data', PROPERTY_CITIES.every((c) => charges.cities[c]));
 for (const c of PROPERTY_CITIES) {
   const sd = charges.cities[c].stamp_duty;
-  ok(`${c}: stamp duty has a confidence and a source`, ['verified', 'corroborated', 'unverified'].includes(sd.confidence) && sd.sources.length > 0);
+  // 'under review': a figure we have reason to doubt, shown with its warning until checked at the official source
+  ok(`${c}: stamp duty has a confidence and a source`, (['verified', 'corroborated', 'unverified'].includes(sd.confidence) || (sd.confidence === 'under review' && !!sd.conflict)) && sd.sources.length > 0);
   ok(`${c}: registration has a rate`, charges.cities[c].registration.rate > 0);
 }
 

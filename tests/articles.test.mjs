@@ -19,17 +19,16 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   const loan = maxLoanByLtv(1e7, policy);
   const r = propertyCost({ city: 'Pune', price: 1e7, status: 'under_construction', buyer: 'man', loanAmount: loan, builderPct: data.customary.builder_charges_estimate.default_rate }, data);
   // if a rate in the data changes, these fail: rebuild the article (node articles/home-buying/build.mjs) and re-read it
-  ok('flat-cost: the cash on day one in the page is the engine’s, on today’s data', html.includes(`Cash needed on day one</th><td>${inr(r.total - loan)}`), inr(r.total - loan));
+  ok('flat-cost: the buyer’s own cash in the page is the engine’s, on today’s data', html.includes(`Your own cash</th><td>${inr(r.total - loan)}`), inr(r.total - loan));
   ok('flat-cost: the total cost in the page is the engine’s', html.includes(inr(r.total)), inr(r.total));
   ok('flat-cost: the bank’s limit is the RBI band (75% above ₹75 lakh)', loan === 7500000);
   ok('flat-cost: the box loads the site’s own engine, not a copy', html.includes("from '/engine/property.js'") && html.includes("from '/engine/loan-eligibility.js'") && !/function propertyCost/.test(html));
   ok('flat-cost: no third-party fonts or scripts', !/fonts\.googleapis|fonts\.gstatic|<script[^>]+src="https?:/.test(html));
   ok('flat-cost: its own canonical address', html.includes('<link rel="canonical" href="https://taxcompass.org/articles/flat-cost/">'));
   ok('flat-cost: made-up characters are said to be made up, outside the folded notes', /<p class="made-up">Ankit and Priya are made up/.test(html));
-  ok('flat-cost: the notes are folded away, and every marker leads to its note', (() => {
-    const refs = [...html.matchAll(/href="#note-(\d+)"/g)].map((m) => m[1]), ids = [...html.matchAll(/<li id="note-(\d+)">/g)].map((m) => m[1]);
-    return /<details class="endnote" id="notes">/.test(html) && !/<details class="endnote" id="notes" open/.test(html) && refs.length > 0 && refs.every((r) => ids.includes(r));
-  })());
+  ok('flat-cost: the notes are folded away, and every marker (†) leads to them', /<details class="endnote" id="notes">/.test(html) && !/<details class="endnote" id="notes" open/.test(html) && /href="#notes" class="note-ref"[^>]*>†</.test(html) && /<li>† Indicative figures/.test(html));
+  ok('flat-cost: no raw confidence labels or doubled full stops in the notes', !/secondary sources agree; not yet checked|is corroborated:|is unverified;|\.\./.test(html.slice(html.indexOf('<details class="endnote"'))));
+  ok('flat-cost: a city under review is left out of the comparison, and the page says why', !/<td>Chennai/.test(html) && /Chennai is left out for now/.test(html));
   ok('flat-cost: no note repeats itself', ![...html.matchAll(/<li id="note-\d+">([^<]*)/g)].some((m) => { const s = m[1].split('. ').filter(Boolean); return new Set(s).size < s.length || /^(.{20,}).*\1/.test(m[1]); }));
   ok('flat-cost: listed in the sitemap', pub('sitemap.xml').includes('<loc>https://taxcompass.org/articles/flat-cost/</loc>'));
 }

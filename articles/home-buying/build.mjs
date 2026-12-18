@@ -1,5 +1,5 @@
 /**
- * "The ₹1 crore flat that needs ₹40.38 lakh on day one": the cost of a Pune flat, line by line, with a "Run the
+ * "The ₹1 crore flat that needs ₹40.38 lakh of your own cash": the cost of a Pune flat, line by line, with a "Run the
  * numbers" box that runs the site's own home-buying engine (public/engine/property.js) and loan rules
  * (loan-eligibility.js) on the site's own data. Every figure in the text is computed here with the same engine;
  * if the engine and the copy disagree, the build stops. The page around it is articles/lib/page.mjs.
@@ -20,34 +20,39 @@ const BUILDER = data.customary.builder_charges_estimate.default_rate;
 const run = (o) => propertyCost({ city: 'Pune', price, status: 'under_construction', buyer: 'man', loanAmount: loan, builderPct: BUILDER, ...o }, data);
 const pune = run({}), ready = run({ status: 'ready' }), woman = run({ buyer: 'woman' });
 const cash = pune.total - loan, planned = price * 0.2;
-const cities = PROPERTY_CITIES.map((c) => { const r = run({ city: c }); return { c, extra: r.hiddenTotal, cash: r.total - loan, warn: r.warnings }; }).sort((a, b) => a.extra - b.extra);
+// Chennai is left out until Tamil Nadu's rates are confirmed at the official source (property_charges.json: under review)
+const LEFT_OUT = PROPERTY_CITIES.filter((c) => data.cities[c].stamp_duty.confidence === 'under review');
+const SHOWN = PROPERTY_CITIES.filter((c) => !LEFT_OUT.includes(c));
+const cities = SHOWN.map((c) => { const r = run({ city: c }); return { c, extra: r.hiddenTotal, cash: r.total - loan, warn: r.warnings }; }).sort((a, b) => a.extra - b.extra);
 const line = (id) => pune.lines.find((l) => l.id === id);
 // which cities charge women less stamp duty, from the data rather than typed in
 const sd = (c) => data.cities[c].stamp_duty;
-const womenLess = PROPERTY_CITIES.filter((c) => sd(c).by_buyer && sd(c).by_buyer.woman < sd(c).by_buyer.man);
-const womenSame = PROPERTY_CITIES.filter((c) => !womenLess.includes(c));
+const womenLess = SHOWN.filter((c) => sd(c).by_buyer && sd(c).by_buyer.woman < sd(c).by_buyer.man);
+const womenSame = SHOWN.filter((c) => !womenLess.includes(c));
 const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0]);
 const builderPct = Math.round(1000 * BUILDER) / 10;
 const expect = { total: 11537500, extra: 1537500, loan: 7500000, cash: 4037500, readyLess: 500000, womanLess: 100000 };
 const got = { total: pune.total, extra: pune.hiddenTotal, loan, cash, readyLess: pune.total - ready.total, womanLess: pune.total - woman.total };
 for (const k of Object.keys(expect)) if (Math.round(got[k]) !== expect[k]) throw new Error(`${k}: engine ${got[k]}, copy ${expect[k]}`);
 
-// footnotes for figures the data does not mark as verified; a marker links to its note in the folded notes
-const { notes, mark } = footnotes();
-const SAYS = { corroborated: 'two or more secondary sources agree; not yet checked at the official source', unverified: 'not verified; your lender or registrar will quote the exact figure' };
-const billRows = pune.lines.filter((l) => l.id !== 'price').map((l) => [l.label.replace(/ \(.*\)$/, ''), l.amount, l.confidence && l.confidence !== 'verified' ? mark(`${l.label.replace(/ \(.*\)$/, '')}: ${SAYS[l.confidence] || l.confidence}.`) : '']);
-const cityRows = cities.map((x) => [x.c, x.extra, x.cash, x.warn.length ? x.warn.map((w) => mark(w)).join('') : '']);
+// one marker, †, for any figure not yet confirmed at an official source; one plain note lists them, from the data
+const IND = '<sup><a href="#notes" class="note-ref" aria-label="Indicative: see Sources and notes">†</a></sup>';
+const billRows = pune.lines.filter((l) => l.id !== 'price').map((l) => [l.label.replace(/ \(.*\)$/, ''), l.amount, l.confidence && l.confidence !== 'verified' ? IND : '']);
+const cityRows = cities.map((x) => [x.c, x.extra, x.cash, x.warn.length ? IND : '']);
+const sdIndicative = SHOWN.filter((c) => data.cities[c].stamp_duty.confidence !== 'verified');
+const modtIndicative = SHOWN.filter((c) => (data.cities[c].mortgage_deed_stamp || {}).confidence && data.cities[c].mortgage_deed_stamp.confidence !== 'verified');
+const notes = [];
 
 
 const SLUG = 'flat-cost';
 write(SLUG, page({
   slug: SLUG, published: '2026-12-17', section: 'homes',
-  title: `The ₹1 crore flat that needs ${lakh(cash)} on day one`,
-  description: `A ₹1 crore under-construction flat in Pune costs ${inr(pune.total)} once stamp duty, GST, the builder’s extras and loan charges are added, and needs ${lakh(cash)} in cash on day one. Worked out line by line, for seven cities.`,
+  title: `The ₹1 crore flat that needs ${lakh(cash)} of your own cash`,
+  description: `A ₹1 crore under-construction flat in Pune costs ${inr(pune.total)} once stamp duty, GST, the builder’s extras and loan charges are added, and needs ${lakh(cash)} of the buyer’s own cash on day one. Worked out line by line, for seven cities.`,
   kicker: 'The honest math · Homes',
-  headline: `The ₹1 crore flat that needs ${lakh(cash)} on day one`,
+  headline: `The ₹1 crore flat that needs ${lakh(cash)} of your own cash`,
   deck: 'Ankit and Priya planned for a 20% down payment on a flat in Pune. The bill that arrived was twice that. Here is every line of it.',
-  byline: '<span><b>TaxCompass desk</b> · Figures from our home-buying calculator</span><span>Rates as of September 2026</span>',
+  byline: '<span><b>TaxCompass desk</b> · Figures from our home-buying calculator</span><span>Rates as of September 2026; Pune checked December 2026</span>',
   body: `
   <p class="lead">The flat was ₹1 crore, under construction, in Pune. Ankit, 31, had done the sum everyone does: the bank lends 80%, so they needed 20%. Twenty lakh, saved over six years, sitting in a fixed deposit.</p>
   <div class="talk">
@@ -62,12 +67,13 @@ write(SLUG, page({
   <p>That is ${(pune.hiddenPct * 100).toFixed(1)}% on top of the price. The two big lines are the state’s stamp duty, ${inr(line('stamp_duty').amount)}, and GST at 5%, ${inr(line('gst').amount)}, which is charged only because the flat is still being built.</p>
 
   <h2>Then the bank’s limit</h2>
-  <p>The second surprise is the loan itself. The RBI caps a home loan at 80% of the price only up to ₹75 lakh of loan; above that, the cap is 75%. On a ₹1 crore flat, the most any bank can lend is ${lakh(loan)}.</p>
+  <p>The second surprise is the loan itself. The RBI lets a bank lend 80% of the price only while the loan stays within ₹75 lakh; above that, the cap is 75%. On a ₹1 crore flat, 80% would be ₹80 lakh, past the ₹75 lakh line, so the 75% cap applies: the most any bank can lend is ${lakh(loan)}.</p>
   <table class="ledger"><tbody>
     <tr><th scope="row"><span>What the flat really costs</span></th><td>${inr(pune.total)}</td></tr>
     <tr><th scope="row"><span>The most the bank can lend</span></th><td>− ${inr(loan)}</td></tr>
-  </tbody><tfoot><tr class="cash"><th scope="row">Cash needed on day one</th><td>${inr(cash)}</td></tr></tfoot></table>
-  <div class="figure"><div class="big">${lakh(cash)}</div><span class="cap">in cash, not the ${lakh(planned)} they had planned for</span></div>
+  </tbody><tfoot><tr class="cash"><th scope="row">Your own cash</th><td>${inr(cash)}</td></tr></tfoot></table>
+  <div class="figure"><div class="big">${lakh(cash)}</div><span class="cap">of their own cash, not the ${lakh(planned)} they had planned for</span></div>
+  <p>For a flat still being built, it isn’t one cheque. Stamp duty and registration usually go when the agreement is registered; the rest is paid in instalments as construction goes on, with GST on each. But all of it comes from their pocket before the keys.</p>
 
   <section class="box" aria-label="Run the numbers">
     <div class="box-head"><b>Run the numbers</b><span>Our home-buying calculator</span></div>
@@ -85,19 +91,19 @@ write(SLUG, page({
   </section>
 
   <h2>It depends where you buy</h2>
-  <p>The same ₹1 crore under-construction flat, the same ${lakh(loan)} loan, in seven cities. Stamp duty is a state matter, and it moves the bill by more than ${lakh(cities.at(-1).extra - cities[0].extra)}.</p>
-  <table class="cities"><thead><tr><th scope="col">City</th><th scope="col">On top of the price</th><th scope="col">Cash on day one</th></tr></thead><tbody>
+  <p>The same ₹1 crore under-construction flat, the same ${lakh(loan)} loan, in ${SHOWN.length} cities. Stamp duty is a state matter, and it moves the bill by more than ${lakh(cities.at(-1).extra - cities[0].extra)}.</p>
+  <table class="cities"><thead><tr><th scope="col">City</th><th scope="col">On top of the price</th><th scope="col">Your own cash</th></tr></thead><tbody>
   ${cityRows.map(([c, e, k, m]) => `<tr${c === 'Pune' ? ' class="is-pune"' : ''}><td>${c}${m}</td><td>${inr(e)}</td><td>${inr(k)}</td></tr>`).join('')}
   </tbody></table>
-  <p class="note">A man buying in his own name; registration, loan charges and the builder’s extras (estimated at ${builderPct}%) included.</p>
+  <p class="note">A man buying in his own name; registration, loan charges and the builder’s extras (estimated at ${builderPct}%) included. Delhi’s figure includes a ₹100 pasting fee on registration. † Indicative: see the notes.${LEFT_OUT.length ? ` ${list(LEFT_OUT)} is left out for now: Tamil Nadu changed its registration fee and how new flats are registered in 2023, and our figures for it are being re-checked.` : ''}</p>
 
   <h2>Two things that change the bill</h2>
   <p><b>A ready flat carries no GST.</b> Bought ready to move in, the same Pune flat costs ${inr(pune.total - ready.total)} less: ${inr(ready.total)} instead of ${inr(pune.total)}. Under construction, if you rent meanwhile, you may pay rent and EMI together until possession.</p>
-  <p><b>Some states charge women less stamp duty.</b> In Pune, a flat in a woman’s sole name pays one point less: ${inr(pune.total - woman.total)} on this one. ${list(womenLess.filter((c) => c !== 'Pune'))} have similar concessions; ${list(womenSame)} do not.</p>
+  <p><b>Some states charge women less stamp duty.</b> In Pune, a flat in a woman’s sole name pays one point less: ${inr(pune.total - woman.total)} on this one, if it is in Priya’s name alone; buying jointly with Ankit loses it. ${list(womenLess.filter((c) => c !== 'Pune'))} have similar concessions; ${list(womenSame)} do not.</p>
   <div class="aside"><h3>Not on this bill</h3><ul>
     <li>The builder’s extras above are an estimate (${builderPct}% of the price, the middle of the usual 2–3%): parking, club membership, a maintenance deposit. The builder’s cost sheet has the real figures, and some of them carry 18% GST.</li>
     <li>Interiors, if the flat comes bare.</li>
-    <li>1% TDS: above ₹50 lakh you deduct it from what you pay the seller and deposit it yourself. It comes out of the price, not on top, but it is a form to file on the day.</li>
+    <li>1% TDS: above ₹50 lakh you deduct 1% from each payment to the builder and deposit it with the government yourself. It comes out of the price, not on top, but it is paperwork with every instalment.</li>
   </ul></div>
 
   <h2>The number to save for</h2>
@@ -107,7 +113,11 @@ write(SLUG, page({
 `,
   madeUp: 'Ankit and Priya are made up; every figure is real arithmetic from the TaxCompass home-buying calculator. Not advice: check the figures with your sub-registrar and lender before you sign.',
   notes,
-  sources: 'Pune’s stamp duty (5% + 1% metro cess + 1% local body tax, 1 point less for a woman buying alone) and registration (1%, capped at ₹30,000) were checked at the Maharashtra Department of Registration and Stamps (igrmaharashtra.gov.in) in December 2026; the other cities’ rates are as of September 2026, and states change them by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit: Master Circular – Housing Finance, RBI/2024-25/11, 2 April 2024 (90% up to ₹30 lakh, 80% up to ₹75 lakh, 75% above); stamp duty and registration cannot be counted in the price the bank lends against.',
+  sources: [
+    `† Indicative figures, not yet confirmed at the official source: ${[sdIndicative.length ? `stamp duty in ${list(sdIndicative)}` : '', modtIndicative.length ? `stamp duty on the mortgage deed in ${list(modtIndicative)}` : ''].filter(Boolean).join('; ')}. Two or more secondary sources agree on each; your lender and sub-registrar will quote the exact figure.`,
+    'Bengaluru: inside BBMP limits a 10% cess and a 2% surcharge are charged on the duty itself, so 5% becomes 5.6%; one lender page describes a smaller add-on, and the larger figure is used here.',
+    'Pune’s stamp duty (5% + 1% metro cess + 1% local body tax, 1 point less for a woman buying alone) and registration (1%, capped at ₹30,000) were checked at the Maharashtra Department of Registration and Stamps (igrmaharashtra.gov.in) in December 2026; the other cities’ rates are as of September 2026, and states change them by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit: Master Circular – Housing Finance, RBI/2024-25/11, 2 April 2024 (90% up to ₹30 lakh, 80% up to ₹75 lakh, 75% above); stamp duty and registration cannot be counted in the price the bank lends against.',
+  ],
   more: [{ href: '/articles/prepay-or-invest/', title: 'Prepay the home loan or invest? It comes down to 8.7%' }, { href: '/articles/tax-regime/', title: 'Without rent, the old tax regime can’t win' }],
   script: `import { propertyCost } from '/engine/property.js';
 import { maxLoanByLtv } from '/engine/loan-eligibility.js';
@@ -126,7 +136,7 @@ function paint() {
   $('r-out').innerHTML = '<table class="ledger"><tbody><tr><th scope="row"><span>Price</span></th><td>' + inr(price) + '</td></tr>' + rows + '</tbody><tfoot>'
     + '<tr><th scope="row">The flat really costs</th><td>' + inr(r.total) + '</td></tr>'
     + '<tr class="sub"><th scope="row">The bank lends' + (typed > most ? ' (capped by the RBI limit)' : '') + '</th><td>− ' + inr(loan) + '</td></tr>'
-    + '<tr class="cash"><th scope="row">Cash needed on day one</th><td>' + inr(r.total - loan) + '</td></tr></tfoot></table>'
+    + '<tr class="cash"><th scope="row">Your own cash</th><td>' + inr(r.total - loan) + '</td></tr></tfoot></table>'
     + (r.warnings.length ? '<p class="warn">' + r.warnings.join(' ') + '</p>' : '')
     + '<p class="warn"><a href="/calculators/home">The full home-buying calculator</a> adds brokerage, interiors and your own cost sheet.</p>';
 }

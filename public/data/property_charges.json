@@ -85,11 +85,11 @@
       "stamp_duty": {
         "by_buyer": { "man": 0.07, "woman": 0.07, "joint": 0.07 },
         "composition": "7% of the higher of market and guideline value. No gender concession on stamp duty.",
-        "confidence": "verified",
+        "confidence": "under review", "conflict": "Tamil Nadu cut the registration fee on sale deeds from 4% to 2% in 2023 and, from December 2023, registers a new flat from a builder as one deed at a lower combined rate. These figures may be several lakh too high; confirm at tnreginet.gov.in",
         "as_of": "2026-09",
         "sources": ["https://cleartax.in/s/stamp-duty-and-registration-charges-in-tamil-nadu", "https://homefirstindia.com/blog/article/stamp-duty-registration-charges-tamil-nadu"]
       },
-      "registration": { "rate": 0.04, "cap": null, "note": "4% of value, the highest of the seven cities: statutory total 11%. Women buying property up to ₹10 lakh pay 3% (not modelled; below the price range this tool is for).", "confidence": "verified" },
+      "registration": { "rate": 0.04, "cap": null, "note": "4% of value, the highest of the seven cities: statutory total 11%. Women buying property up to ₹10 lakh pay 3% (not modelled; below the price range this tool is for).", "confidence": "under review" },
       "mortgage_deed_stamp": { "rate": 0.001, "cap": 25000, "note": "Stamp duty on deposit of title deeds, 0.1% of loan, capped.", "confidence": "corroborated" }
     },
     "Kolkata": {
