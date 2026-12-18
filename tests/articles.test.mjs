@@ -60,6 +60,38 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   for (const slug of rebuilt) ok(`${slug}: the committed page is what its build makes today`, readFileSync(path.join(out, slug, 'index.html'), 'utf8') === pub(`articles/${slug}/index.html`));
 }
 
+// ---- every link to an article carries that article's current title (the front page, the stats page, the other articles) ----
+{
+  const { readdirSync } = await import('node:fs');
+  const slugs = readdirSync(new URL('../public/articles/', import.meta.url));
+  const title = Object.fromEntries(slugs.map((s) => [s, (pub(`articles/${s}/index.html`).match(/<meta property="og:title" content="([^"]+)"/) || [])[1].replace(/&amp;/g, '&')]));
+  const pages = { 'index.html': pub('index.html'), 'stats/index.html': pub('stats/index.html'), ...Object.fromEntries(slugs.map((s) => [`articles/${s}`, pub(`articles/${s}/index.html`)])) };
+  const stale = [];
+  for (const [where, html] of Object.entries(pages)) for (const m of html.matchAll(/href="\/articles\/([a-z0-9-]+)\/"[^>]*>([^<]+)</g)) {
+    const [, slug, text] = m;
+    if (/^Read the story/.test(text) || text.trim().split(' ').length < 4) continue;   // "Read the story →", short names on the stats page
+    if (title[slug] && text.trim() !== title[slug]) stale.push(`${where} → ${slug}: "${text.trim()}"`);
+  }
+  const statsFull = [...pages['stats/index.html'].matchAll(/'([a-z0-9-]+)': \['[^']*', '([^']+)'\]/g)].filter(([, s, t]) => title[s] && t !== title[s]).map(([, s, t]) => `stats → ${s}: "${t}"`);
+  ok('every link to an article shows its current title', stale.length + statsFull.length === 0, [...stale, ...statsFull].join('; '));
+}
+
+// ---- prepay or invest: the engine behind the third article and its box ----
+{
+  const { prepayOrInvest } = await import('../public/engine/prepay-or-invest.js');
+  const tax = { fdRate: 0.3, cess: 0.04, ltcgRate: 0.125, ltcgExemption: 125000 };
+  const run = (returnPct, kind) => prepayOrInvest({ principal: 5000000, ratePct: 8.5, years: 20, extraYearly: 100000, returnPct, kind, tax });
+  const fd = run(7, 'fd'), eq = run(12, 'equity');
+  // both spend the same: the EMI for the whole term plus the extra every year; what the prepayer's loan no longer takes is invested
+  const outflow = eq.emi * 240 + 100000 * 20;
+  const prepayerLoan = outflow - eq.prepayer.put;
+  ok('prepay or invest: both spend exactly the same over the term', Math.abs((eq.emi * 240 + eq.investor.put) - outflow) < 1 && prepayerLoan > 0 && prepayerLoan < outflow);
+  ok('prepay or invest: an FD after tax loses to prepaying an 8.5% loan; 12% equity wins', fd.ahead === 'prepay' && eq.ahead === 'invest' && Math.round(eq.loan.prepaidMonths) === 168);
+  ok('prepay or invest: the tie is a little above the loan rate (tax on the gains)', eq.breakEvenPct > 8.5 && eq.breakEvenPct < 10, eq.breakEvenPct.toFixed(2));
+  ok('prepay or invest: at the tie return the two end level', Math.abs(run(eq.breakEvenPct, 'equity').by) < 500);
+  ok('prepay or invest: the article runs this engine in its box', pub('articles/prepay-or-invest/index.html').includes("from '/engine/prepay-or-invest.js'"));
+}
+
 // ---- /stats: the counter page ----
 {
   const html = pub('stats/index.html');

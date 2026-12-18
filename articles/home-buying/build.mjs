@@ -108,7 +108,7 @@ write(SLUG, page({
   madeUp: 'Ankit and Priya are made up; every figure is real arithmetic from the TaxCompass home-buying calculator. Not advice: check the figures with your sub-registrar and lender before you sign.',
   notes,
   sources: 'Pune’s stamp duty (5% + 1% metro cess + 1% local body tax, 1 point less for a woman buying alone) and registration (1%, capped at ₹30,000) were checked at the Maharashtra Department of Registration and Stamps (igrmaharashtra.gov.in) in December 2026; the other cities’ rates are as of September 2026, and states change them by notification. Stamp duty is charged on the higher of the agreed price and the government’s guideline value. The loan cap is the RBI’s loan-to-value limit: Master Circular – Housing Finance, RBI/2024-25/11, 2 April 2024 (90% up to ₹30 lakh, 80% up to ₹75 lakh, 75% above); stamp duty and registration cannot be counted in the price the bank lends against.',
-  more: [{ href: '/articles/tax-regime/', title: 'Without rent, the old tax regime can’t win' }],
+  more: [{ href: '/articles/prepay-or-invest/', title: 'Prepay the home loan or invest? It comes down to 8.7%' }, { href: '/articles/tax-regime/', title: 'Without rent, the old tax regime can’t win' }],
   script: `import { propertyCost } from '/engine/property.js';
 import { maxLoanByLtv } from '/engine/loan-eligibility.js';
 let DATA, POLICY;
