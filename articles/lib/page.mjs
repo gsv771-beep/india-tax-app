@@ -43,6 +43,7 @@ const CSS = `
 :root{--paper:#f8e8da;--sheet:#fcf3eb;--ink:#1b2a41;--ink-2:#3b4658;--muted:#5f6672;--rule:#d8b99f;--rule-2:#1b2a41;--ox:#7a1f2b;--ox-soft:#f4dcd6;--field:#ffffff;color-scheme:light}
 /* salmon paper, as India's business papers: no dark edition */
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif 4",Georgia,"Noto Serif",serif;font-size:18px;line-height:1.62;-webkit-text-size-adjust:100%}
 .num,.ledger,.box,.mast-top,.kicker,.byline,.edition,nav,footer{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px}
@@ -116,7 +117,12 @@ h2{font-size:1.45rem;line-height:1.2;margin:2.1em 0 .5em;padding-top:.6em;border
 .endnote summary{cursor:pointer;font-weight:600;color:var(--ink-2);padding:6px 0}
 .endnote[open] summary{margin-bottom:4px}
 .note-ref{color:var(--ox);text-decoration:none}
-.endnote ol{padding-left:1.2em;margin:.4em 0 .8em}
+.endnote ol,.endnote ul{padding-left:1.2em;margin:.4em 0 .8em}
+.endnote li{margin:.2em 0}
+.plan{width:100%;border-collapse:collapse;font-family:Inter,system-ui,sans-serif;font-size:.88rem;margin:10px 0 6px}
+.plan th,.plan td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.plan thead th{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--rule-2)}
+.plan th[scope=row]{font-weight:700;white-space:nowrap;padding-left:0}
 .more{margin:30px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-family:Inter,system-ui,sans-serif;font-size:.86rem}
 .more b{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 .more a{font-family:"Source Serif 4",Georgia,serif;font-size:1.05rem;font-weight:600;color:var(--ink);text-decoration:none}
@@ -142,7 +148,7 @@ if (/^#note-\\d+$/.test(location.hash)) document.getElementById('notes').open = 
 /**
  * The whole page. a: { slug, published (YYYY-MM-DD), title, description, section (a NAV key), kicker, headline,
  * deck, byline (html), body (html: the story, its box and the share line), madeUp (text), notes (array of html),
- * sources (html, the closing paragraph of the notes), more ([{ href, title }]: other articles), script (the box's
+ * sources (html: one closing paragraph of the notes, or an array of html items shown as a list), more ([{ href, title }]: other articles), script (the box's
  * module code, after PRELUDE; it may import from /js/ and /engine/) }
  */
 export function page(a) {
@@ -165,7 +171,7 @@ export function page(a) {
 <style>${CSS}</style></head><body>
 <div class="wrap">
 <header class="mast">
-  <div class="mast-top"><span>${dateline}</span><span>Money, worked out</span><span>Free · No sign-up</span></div>
+  <div class="mast-top"><span>Published ${dateline}</span><span>Money, worked out</span><span>Free · No sign-up</span></div>
   <a class="mast-name" href="/" aria-label="TaxCompass home">Tax<span>Compass</span></a>
   <p class="mast-tag">Know the number. Make the decision.</p>
   <nav aria-label="Calculators">${nav}</nav>
@@ -183,7 +189,7 @@ ${a.body}
   <details class="endnote" id="notes">
     <summary>Sources and notes</summary>
     ${a.notes.length ? `<ol>${a.notes.map((n, i) => `<li id="note-${i + 1}">${n}</li>`).join('')}</ol>` : ''}
-    <p>${a.sources}</p>
+    ${Array.isArray(a.sources) ? `<ul>${a.sources.map((x) => `<li>${x}</li>`).join('')}</ul>` : `<p>${a.sources}</p>`}
   </details>
 ${a.more && a.more.length ? `  <p class="more"><b>Also in The honest math</b>${a.more.map((m) => `<a href="${m.href}">${m.title}</a>`).join('<br>')}</p>\n` : ''}</article>
 </div>

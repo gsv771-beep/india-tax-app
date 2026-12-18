@@ -29,6 +29,15 @@ const fdAfterTax = 7 * (1 - TAX.fdRate * (1 + TAX.cess));
 // above that, a prepaid rupee cuts interest that was never deductible, so it still saves the full loan rate
 const yearsAboveCap = plain.years.filter((y) => y.interest > hlCap).length;
 const yrs = (m) => `${+(m / 12).toFixed(1)} years`;
+const totalOut = plain.emi * plain.months + EXTRA * 20;                       // what each of them spends over the 20 years
+const rohanYearBelowCap = prepay.years.findIndex((y) => y.interest < hlCap) + 1;  // on his own, prepaid loan
+const oldRegimeCost = RATE * (1 - 0.3 * (1 + TAX.cess));                       // what a prepaid rupee saves once interest is under the cap, 30% slab
+const fdTie = fd.breakEvenPct, fdTieNoTax = prepayOrInvest({ principal: PRINCIPAL, ratePct: RATE, years: 20, extraYearly: EXTRA, returnPct: 7, kind: 'fd', tax: { ...TAX, fdRate: 0 } }).breakEvenPct;
+const eqTaxPct = +(TAX.ltcgRate * (1 + TAX.cess) * 100).toFixed(1), fdTaxPct = +(30 * (1 + TAX.cess)).toFixed(1);
+// the scoreboard shows ₹ lakh to one decimal; the lead is worked out from the figures shown, so the table adds up
+const r1 = (n) => +(n / 1e5).toFixed(1);
+const lead = (x) => (r1(x.investor.value) - r1(x.prepayer.value)).toFixed(1).replace(/^-/, '');
+const crore = (n) => `₹${(n / 1e7).toFixed(2)} crore`;
 
 const expect = { emi: 65923, interest: 7821000, prepaidMonths: 156, saved: 3004000, stepMonths: 149, bothMonths: 120, fdBy: 1771000, eq10By: 989000, eq12By: 2946000, be: 8.7, aboveCap: 16 };
 const got = { emi: Math.round(plain.emi), interest: Math.round(plain.totalInterest / 1000) * 1000, prepaidMonths: prepay.months, saved: Math.round((plain.totalInterest - prepay.totalInterest) / 1000) * 1000, stepMonths: step.months, bothMonths: both.months, fdBy: Math.round(fd.by / 1000) * 1000, eq10By: Math.round(eq10.by / 1000) * 1000, eq12By: Math.round(eq12.by / 1000) * 1000, be: +be.toFixed(1), aboveCap: yearsAboveCap };
@@ -41,55 +50,75 @@ const n1 = (n) => (n / 1e5).toFixed(1);   // in a table headed ₹ lakh
 const ctcRow = (label, r) => `<tr><td>${label}</td><td>${yrs(r.months)}</td><td>${l2(r.totalInterest)}</td></tr>`;
 
 const body = `
-  <p class="lead">Rohan and Neha took the same home loan in the same month: ${lakh(PRINCIPAL)} at ${RATE}% for 20 years, an EMI of ${inr(plain.emi)}. Each gets about ${lakh(EXTRA)} spare every March, from the bonus. Rohan puts his into the loan. Neha puts hers into an equity fund.</p>
+  <p class="lead">Rohan and Neha took the same home loan in the same month: ${lakh(PRINCIPAL)} at ${RATE}% for 20 years, an EMI of ${inr(plain.emi)}. Each has ${lakh(EXTRA)} spare once a year. Rohan puts his into the loan. Neha puts hers into an equity fund.</p>
   <div class="talk">
-    <p><b>Rohan</b>“Every rupee I prepay earns ${RATE}%, guaranteed. And I’m out of debt years sooner.”</p>
+    <p><b>Rohan</b>“Every rupee I prepay saves ${RATE}%, guaranteed. And I’m out of debt years sooner.”</p>
     <p><b>Neha</b>“The market does better than ${RATE}% over twenty years. Why lock it in a loan?”</p>
   </div>
-  <p>Both are right about something. Here is who comes out ahead, and when.</p>
+  <p>Here is the catch in Neha’s plan. Prepaying saves ${RATE}% with no tax on it. Equity gains are taxed when you sell, at ${eqTaxPct}% (12.5% plus 4% cess). So the fund has to average about ${be.toFixed(1)}% a year before tax just to match Rohan. The whole question is whether the market beats ${be.toFixed(1)}% on average, over 20 years.</p>
 
-  <h2>What prepaying does</h2>
-  <table class="cities"><thead><tr><th scope="col">On the ${lakh(PRINCIPAL)} loan</th><th scope="col">Closes in</th><th scope="col">Total interest</th></tr></thead><tbody>
-  ${ctcRow('Nothing extra', plain)}${ctcRow(`${lakh(EXTRA)} a year (Rohan)`, prepay).replace('<tr>', '<tr class="hi">')}${ctcRow('EMI raised 5% a year', step)}${ctcRow('Both', both)}
+  <h2>Same money, two plans</h2>
+  <p>Both spend exactly the same: the EMI every month and ${lakh(EXTRA)} once a year, ${crore(totalOut)} each over 20 years. Only where the money goes differs.</p>
+  <table class="plan"><thead><tr><th scope="col"></th><th scope="col">Years 1 to ${Math.ceil(prepay.months / 12)}</th><th scope="col">Years ${Math.ceil(prepay.months / 12) + 1} to 20</th></tr></thead><tbody>
+    <tr><th scope="row">Rohan</th><td>EMI, plus ${lakh(EXTRA)} a year into the loan</td><td>No loan: the ${inr(plain.emi)} a month and ${lakh(EXTRA)} a year go into the fund</td></tr>
+    <tr><th scope="row">Neha</th><td>EMI, plus ${lakh(EXTRA)} a year into the fund</td><td>EMI, plus ${lakh(EXTRA)} a year into the fund</td></tr>
   </tbody></table>
-  <p>Rohan’s ${lakh(EXTRA)} a year closes the loan ${yrs(plain.months - prepay.months)} early and saves ${l2(plain.totalInterest - prepay.totalInterest)} of interest. Raising the EMI 5% a year as well would close it in ${yrs(both.months)}.</p>
+  <p class="note">Over 20 years Rohan invests ${lakh(eq12.prepayer.put)}, all of it after year ${Math.ceil(prepay.months / 12)}; Neha invests ${lakh(eq12.investor.put)}, spread over all 20.</p>
 
-  <h2>What investing does</h2>
-  <p>To compare fairly, both spend exactly the same for 20 years. Neha pays the EMI and invests ${lakh(EXTRA)} every year. Rohan’s loan is gone after ${yrs(prepay.months)}; from then on he has no EMI, so he puts the ${inr(plain.emi)} a month and his ${lakh(EXTRA)} a year into the same investment as Neha. At 20 years neither owes anything. What has each built, after tax?</p>
-  <table class="cities"><thead><tr><th scope="col">Grows at</th><th scope="col">Rohan</th><th scope="col">Neha</th><th scope="col">Ahead</th></tr></thead><tbody>
-    <tr><td>FD, 7%</td><td>${n1(fd.prepayer.value)}</td><td>${n1(fd.investor.value)}</td><td>Rohan +${n1(fd.by)}</td></tr>
-    <tr><td>Equity, 10%</td><td>${n1(eq10.prepayer.value)}</td><td>${n1(eq10.investor.value)}</td><td>Neha +${n1(eq10.by)}</td></tr>
-    <tr class="hi"><td>Equity, 12%</td><td>${n1(eq12.prepayer.value)}</td><td>${n1(eq12.investor.value)}</td><td>Neha +${n1(eq12.by)}</td></tr>
+  <h2>What prepaying does to the loan</h2>
+  <table class="cities"><thead><tr><th scope="col">${lakh(PRINCIPAL)} at ${RATE}%</th><th scope="col">Closes in</th><th scope="col">Total interest</th></tr></thead><tbody>
+  ${ctcRow('Nothing extra', plain)}${ctcRow(`Rohan, ${lakh(EXTRA)} a year`, prepay).replace('<tr>', '<tr class="hi">')}
   </tbody></table>
-  <p class="note">₹ lakh after 20 years, after tax. Rohan prepaid; Neha invested. FD interest taxed every year at 30% plus cess (7% becomes ${fdAfterTax.toFixed(2)}%). Equity taxed once, when sold at year 20: ${Math.round(TAX.ltcgRate * 1000) / 10}% on gains above ${lakh(TAX.ltcgExemption)}, plus cess.</p>
-  <div class="figure"><div class="big">${be.toFixed(1)}%</div><span class="cap">a year, every year for 20 years: the return Neha needs just to tie with Rohan</span></div>
-  <p>An FD can’t get there: after tax it earns less than the loan costs, so prepaying wins by ${l2(fd.by)}. Equity can, but only above ${be.toFixed(1)}%, and nobody can promise that for twenty years. At 12% Neha is ${l2(eq12.by)} ahead; at 10% only ${l2(eq10.by)}.</p>
+  <p>Rohan’s loan closes ${yrs(plain.months - prepay.months)} early, and he pays ${l2(plain.totalInterest - prepay.totalInterest)} less interest.</p>
+
+  <h2>The 20-year scoreboard</h2>
+  <table class="cities"><thead><tr><th scope="col">The fund grows at</th><th scope="col">Rohan (₹ lakh)</th><th scope="col">Neha (₹ lakh)</th><th scope="col">Ahead (₹ lakh)</th></tr></thead><tbody>
+    <tr><td>FD, 7%</td><td>${n1(fd.prepayer.value)}</td><td>${n1(fd.investor.value)}</td><td>Rohan ${lead(fd)}</td></tr>
+    <tr><td>Equity, 10%</td><td>${n1(eq10.prepayer.value)}</td><td>${n1(eq10.investor.value)}</td><td>Neha ${lead(eq10)}</td></tr>
+    <tr class="hi"><td>Equity, 12%</td><td>${n1(eq12.prepayer.value)}</td><td>${n1(eq12.investor.value)}</td><td>Neha ${lead(eq12)}</td></tr>
+  </tbody></table>
+  <p class="note">What each has after 20 years, after tax; neither owes anything then. FD interest is taxed every year at ${fdTaxPct}% (the 30% slab plus 4% cess), so 7% earns ${fdAfterTax.toFixed(2)}%. Equity is taxed once, at sale in year 20, at ${eqTaxPct}% on gains above ${lakh(TAX.ltcgExemption)}. Today’s tax rules are assumed for all 20 years.</p>
+  <div class="figure"><div class="big">${be.toFixed(1)}%</div><span class="cap">the average yearly return, compounded over 20 years, that equity needs just to tie with Rohan</span></div>
+  <p>An FD can’t get there: in the 30% bracket it would need ${fdTie.toFixed(1)}% before tax to tie, and even with no tax at all, ${fdTieNoTax.toFixed(1)}%. Equity can, if it averages more than ${be.toFixed(1)}%: at 12% Neha is ₹${lead(eq12)} lakh ahead, at 10% only ₹${lead(eq10)} lakh.</p>
 
   <section class="box" aria-label="Run the numbers">
-    <div class="box-head"><b>Run the numbers</b><span>Our EMI calculator</span></div>
+    <div class="box-head"><b>Run it with your own loan</b><span>Our EMI calculator</span></div>
     <div class="box-body">
       <div class="fields">
         <label>Loan still to pay (₹)<input id="r-loan" inputmode="numeric" value="80,00,000"></label>
         <label>Interest rate (% a year)<input id="r-rate" inputmode="decimal" value="${RATE}"></label>
         <label>Years left<input id="r-years" inputmode="numeric" value="20"></label>
-        <label>Extra you could pay a year (₹)<input id="r-extra" inputmode="numeric" value="2,00,000"></label>
+        <label>Extra you could pay once a year (₹)<input id="r-extra" inputmode="numeric" value="2,00,000"></label>
         <label>Or invest it in<select id="r-kind"><option value="equity">An equity fund</option><option value="fd">A fixed deposit</option></select></label>
-        <label>At a return of (% a year) <small>an assumption, not a promise</small><input id="r-ret" inputmode="decimal" value="12"></label>
+        <label>Average return (% a year) <small>an assumption, not a promise</small><input id="r-ret" inputmode="decimal" value="12"></label>
+        <label id="r-slab-wrap" hidden>Your tax slab <small>FD interest is taxed at it every year</small><select id="r-slab"><option value="0">No tax</option><option value="0.05">5%</option><option value="0.1">10%</option><option value="0.2">20%</option><option value="0.3" selected>30%</option></select></label>
       </div>
       <div id="r-out" aria-live="polite"></div>
     </div>
   </section>
 
   <h2>What the numbers leave out</h2>
-  <p><b>Certainty.</b> Rohan’s ${RATE}% is guaranteed. Neha’s return isn’t: a bad few years near the end can wipe out the lead, and she still owes the EMI through them.</p>
-  <p><b>The ${yrs(plain.months - prepay.months)}.</b> From year ${Math.floor(prepay.months / 12) + 1} Rohan has no EMI at all. If a job goes, that matters more than any table.</p>
-  <p><b>The tax regime.</b> In the new regime, interest on a home you live in earns no deduction, so prepaying saves the full ${RATE}%. In the old regime, the first ${lakh(hlCap)} of interest a year is deductible, but on this loan the interest stays above that for the first ${yearsAboveCap} years, so an early prepayment still saves interest that was never deductible.</p>
+  <p><b>Certainty.</b> Rohan’s ${RATE}% is guaranteed. Neha’s ${be.toFixed(1)}% is an average: some years will be far below it, and a bad few years near the end can wipe out her lead while she still owes the EMI.</p>
+  <p><b>The ${yrs(plain.months - prepay.months)}.</b> From year ${Math.ceil(prepay.months / 12) + 1} Rohan has no EMI at all. If a job goes, that matters more than any table.</p>
   <p><b>What Rohan does after.</b> His lead depends on investing the EMI once the loan is gone. If he spends it instead, he has had ${yrs(plain.months - prepay.months)} of a much lighter month, but Neha ends with more.</p>
+  <p><b>The tax regime.</b> In the new regime, interest on a home you live in earns no deduction, so prepaying saves the full ${RATE}%. In the old regime, the first ${lakh(hlCap)} of interest a year is deductible. Rohan’s interest stays above that until year ${rohanYearBelowCap} (without prepaying it would for ${yearsAboveCap} years); after that, in the 30% bracket, each prepaid rupee saves about ${oldRegimeCost.toFixed(1)}%, not ${RATE}%.</p>
   <p><b>An emergency fund comes first.</b> Money prepaid into a loan does not come back out.</p>
+
+  <div class="aside"><h3>Want to close it even faster?</h3><ul>
+    <li>Raising the EMI 5% every year, with no prepayment, closes the same loan in ${yrs(step.months)}.</li>
+    <li>Doing both, the 5% rise and ${lakh(EXTRA)} a year, closes it in ${yrs(both.months)}, with ${l2(both.totalInterest)} of interest in all.</li>
+  </ul></div>
 
   <p class="share-end">Know someone deciding what to do with a bonus? <button type="button" class="share-btn" data-share>Share</button></p>`;
 
-const sources = `Loan and investments worked out month by month by the TaxCompass EMI calculator’s engine. Both borrowers pay the EMI of ${inr(plain.emi)} for up to 20 years plus ${lakh(EXTRA)} at the end of every year; the prepayer’s ${lakh(EXTRA)} goes into the loan (the EMI stays the same and the term shortens) and, once the loan is closed, everything the loan no longer takes is invested. Home-loan rates in late 2026 run about 7.6% to 7.8%; at 7.6% the tie falls by about 0.2 points. Returns are assumptions, not forecasts; past returns are not a promise. FD interest is taxed every year at the 30% slab plus 4% cess. Equity is taxed once, at sale after 20 years: long-term gains above ₹1.25 lakh at 12.5% plus cess (section 198 of the Income-tax Act, 2025; formerly 112A); selling a little each year to use the ₹1.25 lakh exemption every year would raise the equity figures slightly. Home-loan interest on a home you live in: deductible up to ₹2 lakh a year in the old regime only (section 24(b) of the 1961 Act); nothing in the new regime. TaxCompass does not recommend any fund or investment and is not a SEBI-registered investment adviser.`;
+const sources = [
+  `Worked out month by month by the TaxCompass EMI calculator’s engine. Both pay the EMI of ${inr(plain.emi)} for up to 20 years plus ${lakh(EXTRA)} once a year, at the end of each loan year: ${crore(totalOut)} each. Rohan’s ${lakh(EXTRA)} goes into the loan (the EMI stays the same and the term shortens); once the loan is closed, everything it no longer takes is invested.`,
+  'Home-loan rates in late 2026 run about 7.6% to 7.8%; at 7.6% the break-even falls by about 0.2 points.',
+  'Returns are assumptions, not forecasts; past returns are not a promise.',
+  `FD interest: taxed every year at the 30% slab plus 4% cess, ${fdTaxPct}% in all. Equity: taxed once, at sale after 20 years, on long-term gains above ₹1.25 lakh at 12.5% plus cess, ${eqTaxPct}% in all (section 198 of the Income-tax Act, 2025; formerly 112A). Selling a little each year to use the ₹1.25 lakh exemption every year would raise the equity figures slightly. Today’s rates are assumed for all 20 years.`,
+  'Home-loan interest on a home you live in: deductible up to ₹2 lakh a year in the old regime only, and nothing in the new regime (section 24(b) of the Income-tax Act, 1961; its number in the 2025 Act is not confirmed here).',
+  'TaxCompass does not recommend any fund or investment and is not a SEBI-registered investment adviser.',
+];
 
 const SLUG = 'prepay-or-invest';
 write(SLUG, page({
@@ -98,7 +127,7 @@ write(SLUG, page({
   description: `A ${lakh(PRINCIPAL)} home loan at ${RATE}% and ${lakh(EXTRA)} a year to spare. Prepaying closes it ${yrs(plain.months - prepay.months)} early and saves ${l2(plain.totalInterest - prepay.totalInterest)}; investing comes out ahead only if returns beat ${be.toFixed(1)}% a year for 20 years. Both worked out after tax.`,
   kicker: 'The honest math · Loans',
   headline: `Prepay the home loan or invest? It comes down to ${be.toFixed(1)}%`,
-  deck: `Two borrowers, the same ${lakh(PRINCIPAL)} loan, the same ${lakh(EXTRA)} a year. One prepays, one invests. After 20 years and after tax, investing wins only if the market beats ${be.toFixed(1)}% a year, every year.`,
+  deck: `Two borrowers, the same ${lakh(PRINCIPAL)} loan, the same ${lakh(EXTRA)} a year. One prepays, one invests. After 20 years and after tax, investing comes out ahead only if the market averages more than ${be.toFixed(1)}% a year.`,
   byline: '<span><b>TaxCompass desk</b> · Figures from our EMI calculator</span><span>FY 2026-27 tax</span>',
   body,
   madeUp: 'Rohan and Neha are made up; every figure is real arithmetic from the TaxCompass EMI calculator. Not advice: your loan, your tax bracket and how much risk you can carry decide it.',
@@ -115,15 +144,18 @@ function paint() {
   if (!TAX) return;
   const principal = amount($('r-loan').value), rate = parseFloat($('r-rate').value), years = Math.round(parseFloat($('r-years').value)), extra = amount($('r-extra').value), ret = parseFloat($('r-ret').value);
   if (!(principal >= 10000 && rate > 0 && rate < 30 && years >= 1 && years <= 40 && extra > 0 && ret >= 0 && ret < 40)) { $('r-out').innerHTML = '<p class="warn">Fill in the loan, the rate, the years left, the extra a year and a return.</p>'; return; }
-  const r = prepayOrInvest({ principal, ratePct: rate, years, extraYearly: extra, returnPct: ret, kind: $('r-kind').value, tax: TAX });
+  const kind = $('r-kind').value;
+  $('r-slab-wrap').hidden = kind !== 'fd';
+  const r = prepayOrInvest({ principal, ratePct: rate, years, extraYearly: extra, returnPct: ret, kind, tax: { ...TAX, fdRate: kind === 'fd' ? +$('r-slab').value : TAX.fdRate } });
   $('r-out').innerHTML = '<table class="ledger"><tbody>'
     + '<tr><th scope="row"><span>Prepaying closes the loan in</span></th><td>' + yrs(r.loan.prepaidMonths) + ' (not ' + yrs(r.loan.months) + ')</td></tr>'
     + '<tr><th scope="row"><span>Interest it saves</span></th><td>' + l2(r.loan.interestSaved) + '</td></tr>'
     + '<tr><th scope="row"><span>After ' + years + ' years, if you prepay</span></th><td>' + l2(r.prepayer.value) + '</td></tr>'
     + '<tr><th scope="row"><span>After ' + years + ' years, if you invest</span></th><td>' + l2(r.investor.value) + '</td></tr>'
     + '</tbody></table>'
-    + '<p class="verdict">' + (r.ahead === 'prepay' ? 'Prepaying' : 'Investing') + ' comes out ahead by ' + l2(r.by) + '.</p>'
-    + '<p class="warn">They tie at a return of ' + r.breakEvenPct.toFixed(1) + '% a year. Both after tax; the return is your assumption. <a href="/calculators/emi">The EMI calculator</a> adds step-up EMIs and one-off prepayments.</p>';
+    // the lead from the two figures shown, so the box adds up as it reads
+    + '<p class="verdict">' + (r.ahead === 'prepay' ? 'Prepaying' : 'Investing') + ' comes out ahead by ₹' + Math.abs(+(r.investor.value / 1e5).toFixed(1) - +(r.prepayer.value / 1e5).toFixed(1)).toFixed(1) + ' lakh.</p>'
+    + '<p class="warn">They tie at an average return of ' + r.breakEvenPct.toFixed(1) + '% a year. Both after tax; the return is your assumption. <a href="/calculators/emi">The EMI calculator</a> adds step-up EMIs and one-off prepayments.</p>';
 }
 document.querySelectorAll('.box input, .box select').forEach((e) => e.addEventListener('input', () => { used(); paint(); }));
 paint();`,
