@@ -133,7 +133,7 @@ write(SLUG, page({
   madeUp: 'Rohan and Neha are made up; every figure is real arithmetic from the TaxCompass EMI calculator. Not advice: your loan, your tax bracket and how much risk you can carry decide it.',
   notes,
   sources,
-  more: [{ href: '/articles/tax-regime/', title: 'Without rent, the old tax regime can’t win' }, { href: '/articles/flat-cost/', title: 'The ₹1 crore flat that needs ₹40.38 lakh on day one' }],
+  more: [{ href: '/articles/tax-regime/', title: 'Without rent, the old tax regime can’t win' }, { href: '/articles/flat-cost/', title: 'The ₹1 crore flat that needs ₹40.38 lakh of your own cash' }],
   script: `import { prepayOrInvest } from '/engine/prepay-or-invest.js';
 let TAX;
 try { const cg = await fetch('/data/capital_gains.json').then((r) => r.json()); TAX = { fdRate: 0.3, cess: cg.cess, ltcgRate: cg.assets.equity.ltcg_rate, ltcgExemption: cg.assets.equity.ltcg_exemption }; }

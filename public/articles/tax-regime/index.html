@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Without rent, the old tax regime can’t win · TaxCompass</title>
-<meta name="description" content="On an ₹18 lakh salary the old tax regime needs ₹6.03 lakh of deductions just to tie with the new one. Without rent, the usual deductions top out at ₹4.25 lakh. The break-even at every salary from ₹10 lakh to ₹50 lakh, and the rent that tips it, for FY 2026-27.">
+<meta name="description" content="On an ₹18 lakh salary the old tax regime needs ₹6.06 lakh of deductions just to tie with the new one. Without rent, the usual deductions top out at ₹4.25 lakh. The break-even at every salary from ₹10 lakh to ₹50 lakh, and the rent that tips it, for FY 2026-27.">
 <link rel="canonical" href="https://taxcompass.org/articles/tax-regime/">
 <meta property="og:type" content="article"><meta property="og:site_name" content="TaxCompass India"><meta property="og:url" content="https://taxcompass.org/articles/tax-regime/">
-<meta property="og:title" content="Without rent, the old tax regime can’t win"><meta property="og:description" content="On an ₹18 lakh salary the old tax regime needs ₹6.03 lakh of deductions just to tie with the new one. Without rent, the usual deductions top out at ₹4.25 lakh. The break-even at every salary from ₹10 lakh to ₹50 lakh, and the rent that tips it, for FY 2026-27.">
+<meta property="og:title" content="Without rent, the old tax regime can’t win"><meta property="og:description" content="On an ₹18 lakh salary the old tax regime needs ₹6.06 lakh of deductions just to tie with the new one. Without rent, the usual deductions top out at ₹4.25 lakh. The break-even at every salary from ₹10 lakh to ₹50 lakh, and the rent that tips it, for FY 2026-27.">
 <meta name="twitter:card" content="summary"><meta name="theme-color" content="#f8e8da"><meta property="article:published_time" content="2026-12-17">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/source-serif-4-latin-wght-normal-v5.woff2" as="font" type="font/woff2" crossorigin>
@@ -129,9 +129,10 @@ a{color:var(--ox)}
   <p>It doesn’t.</p>
 
   <h2>Meera’s deductions</h2>
-  <table class="ledger"><tbody><tr><th scope="row"><span>Her PF, counted in 80C</span></th><td>₹1,08,000</td></tr><tr><th scope="row"><span>HRA exemption, on ₹30,000 rent</span></th><td>₹2,70,000</td></tr><tr><th scope="row"><span>Health insurance (80D)</span></th><td>₹25,000</td></tr></tbody><tfoot><tr><th scope="row">What she can claim</th><td>₹4,03,000</td></tr><tr class="sub"><th scope="row">What the old regime needs, just to tie</th><td>₹6,03,238</td></tr><tr class="cash"><th scope="row">The new regime saves her</th><td>₹62,480</td></tr></tfoot></table>
-  <div class="figure"><div class="big">₹6.03 lakh</div><span class="cap">of deductions before the old regime even ties, on an ₹18 lakh salary</span></div>
-  <p>Even if she fills 80C and puts ₹50,000 into NPS, locking away ₹92,000 more, the new regime still saves her ₹33,780.</p>
+  <p>Her ₹18 lakh CTC pays a Basic of ₹9,00,000 and HRA of ₹4,50,000; ₹1,08,000 of it is her employer’s PF. Her payslip shows no professional tax. She pays ₹30,000 a month in rent and has a ₹25,000 health policy. In the old regime, this is what she can take off her income:</p>
+  <table class="ledger"><tbody><tr><th scope="row"><span>Her PF, counted in 80C</span></th><td>₹1,08,000</td></tr><tr><th scope="row"><span>HRA exemption, on ₹30,000 rent</span></th><td>₹2,70,000</td></tr><tr><th scope="row"><span>Health insurance (80D)</span></th><td>₹25,000</td></tr></tbody><tfoot><tr><th scope="row">What she can claim</th><td>₹4,03,000</td></tr><tr class="sub"><th scope="row">What the old regime needs, just to tie</th><td>₹6,05,638</td></tr><tr class="cash"><th scope="row">The new regime saves her</th><td>₹63,230</td></tr></tfoot></table>
+  <div class="figure"><div class="big">₹6.06 lakh</div><span class="cap">of deductions before the old regime even ties, on an ₹18 lakh salary</span></div>
+  <p>Even if she fills 80C and puts ₹50,000 into NPS, locking away ₹92,000 more, the new regime still saves her ₹34,520.</p>
 
   <section class="box" aria-label="Run the numbers">
     <div class="box-head"><b>Run the numbers</b><span>Our salary calculator</span></div>
@@ -143,6 +144,7 @@ a{color:var(--ox)}
         <label>80C beyond your PF (₹ a year) <small>PPF, ELSS, life cover, children’s fees</small><input id="r-80c" inputmode="numeric" placeholder="0"></label>
         <label>Health insurance (₹ a year) <small>your family’s; up to ₹25,000 counts</small><input id="r-health" inputmode="numeric" value="25,000"></label>
         <label>Your own NPS (₹ a year) <small>80CCD(1B), up to ₹50,000</small><input id="r-nps" inputmode="numeric" placeholder="0"></label>
+        <label>Professional tax (₹ a year) <small>as on your payslip; at most ₹2,500</small><input id="r-pt" inputmode="numeric" placeholder="0"></label>
         <label>Home-loan interest (₹ a year) <small>a home you live in, up to ₹2 lakh</small><input id="r-hl" inputmode="numeric" placeholder="0"></label>
       </div>
       <div id="r-out" aria-live="polite"></div>
@@ -150,15 +152,15 @@ a{color:var(--ox)}
   </section>
 
   <h2>Only rent can close the gap</h2>
-  <p>Without rent, the most a salaried person can usually claim is ₹4.25 lakh: 80C, health insurance, NPS and ₹2 lakh of home-loan interest (₹4.75 lakh with senior parents’ insurance). From ₹12 lakh up, the old regime needs at least ₹5.19 lakh. So without rent, the new regime wins at every salary from ₹12 lakh up.</p>
+  <p>Without rent, the most a salaried person can usually claim is ₹4.25 lakh: 80C, health insurance, NPS and ₹2 lakh of home-loan interest (₹4.75 lakh with senior parents’ insurance). From ₹12 lakh up, the old regime needs at least ₹5.21 lakh. So without rent, the new regime wins at every salary from ₹12 lakh up.</p>
   <p>Rent is different: the HRA exemption grows with it, up to 50% of Basic in eight cities and 40% elsewhere. Here is the rent at which the old regime starts to win:</p>
   <table class="cities"><thead><tr><th scope="col">CTC</th><th scope="col">Deductions to tie</th><th scope="col">Rent, eight cities</th><th scope="col">Rent, elsewhere</th></tr></thead><tbody>
-  <tr><td>₹12 lakh</td><td>₹5.76 lakh</td><td class="no">never</td><td class="no">never</td></tr><tr><td>₹15 lakh</td><td>₹5.19 lakh</td><td>₹31,000</td><td>₹31,000</td></tr><tr class="hi"><td>₹18 lakh</td><td>₹6.03 lakh</td><td>₹40,000</td><td class="no">never</td></tr><tr><td>₹20 lakh</td><td>₹6.66 lakh</td><td>₹46,000</td><td class="no">never</td></tr><tr><td>₹25 lakh</td><td>₹7.77 lakh</td><td>₹57,000</td><td class="no">never</td></tr><tr><td>₹30 lakh</td><td>₹7.98 lakh</td><td>₹61,000</td><td>₹61,000</td></tr><tr><td>₹40 lakh</td><td>₹7.98 lakh</td><td>₹65,000</td><td>₹65,000</td></tr><tr><td>₹50 lakh</td><td>₹7.98 lakh</td><td>₹69,000</td><td>₹69,000</td></tr>
+  <tr><td>₹12 lakh</td><td>₹5.78 lakh</td><td class="no">never</td><td class="no">never</td></tr><tr><td>₹15 lakh</td><td>₹5.21 lakh</td><td>₹31,000</td><td>₹31,000</td></tr><tr class="hi"><td>₹18 lakh</td><td>₹6.06 lakh</td><td>₹40,000</td><td class="no">never</td></tr><tr><td>₹20 lakh</td><td>₹6.68 lakh</td><td>₹46,000</td><td class="no">never</td></tr><tr><td>₹25 lakh</td><td>₹7.79 lakh</td><td>₹57,000</td><td class="no">never</td></tr><tr><td>₹30 lakh</td><td>₹8 lakh</td><td>₹61,000</td><td>₹61,000</td></tr><tr><td>₹40 lakh</td><td>₹8 lakh</td><td>₹65,000</td><td>₹65,000</td></tr><tr><td>₹50 lakh</td><td>₹8 lakh</td><td>₹69,000</td><td>₹69,000</td></tr>
   </tbody></table>
-  <p class="note">Rent a month, with 80C full, ₹25,000 health insurance and ₹50,000 in NPS. The eight cities: Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune, Ahmedabad; Gurugram and Noida are “elsewhere”. “Never”: at ₹12 lakh the new regime’s tax is nil; at ₹18–25 lakh elsewhere, the 40% cap runs out first. Education-loan interest and donations have no cap and can change this.</p>
+  <p class="note">Rent a month, with 80C full, ₹25,000 health insurance and ₹50,000 in NPS. The eight cities: Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune, Ahmedabad; Gurugram and Noida are “elsewhere”. Why the numbers move oddly: up to ₹12 lakh of taxable income the new regime’s tax is nil, so ₹12 lakh needs more deductions than ₹15 lakh; above ₹24 lakh both regimes charge 30% on the next rupee, so the amount needed stops growing. “Never”: at ₹12 lakh, rent and these deductions together stay below what is needed; at ₹18–25 lakh elsewhere, the 40% cap on HRA runs out first, and at ₹30 lakh a bigger Basic lifts that cap again. Education-loan interest, donations and disability deductions (80E, 80G, 80U, 80DD) can change all of this.</p>
 
   <h2>New this year: Bengaluru</h2>
-  <p>From April 2026, Bengaluru, Hyderabad, Pune and Ahmedabad get the 50% that Mumbai and Delhi always had. Meera on the same salary, paying ₹45,000 rent in Bengaluru with 80C and NPS full: the old regime now wins by ₹18,700. Under last year’s rule, the new regime won by ₹5,700.</p>
+  <p>From April 2026, Bengaluru, Hyderabad, Pune and Ahmedabad get the 50% that Mumbai and Delhi always had. Meera on the same salary, paying ₹45,000 rent in Bengaluru with 80C and NPS full: the old regime now wins by ₹18,200. Under last year’s rule, the new regime won by ₹6,440.</p>
 
   <div class="aside"><h3>Two things the guides get wrong</h3><ul>
     <li>The old regime’s standard deduction is ₹50,000, not ₹75,000. Using ₹75,000 for both flatters it by up to ₹7,800 a year.</li>
@@ -174,9 +176,9 @@ a{color:var(--ox)}
   <details class="endnote" id="notes">
     <summary>Sources and notes</summary>
     
-    <p>Assumptions, as in our salary calculator: Basic is 50% of the CTC and HRA is 50% of Basic; employer PF (12% of Basic) and gratuity are inside the CTC; professional tax ₹2,400 a year; age under 60; no income other than salary; 4% health and education cess included. Rates for FY 2026-27 (tax year 2026-27): the Income-tax Act, 2025 came into force on 1 April 2026 and renumbered the sections without changing slabs, rebate or standard deduction; we use the familiar 1961 numbers (80C, 80D, 24(b)). Standard deduction ₹75,000 (new) and ₹50,000 (old), section 19(1) of the 2025 Act, formerly 16(ia). The new regime’s rebate cancels the tax up to ₹12 lakh of taxable income (section 156, formerly 87A). HRA exemption: the least of the HRA received, rent paid minus 10% of Basic, and 50% of Basic in Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad (the last four from FY 2026-27, under rule 279 of the Income-tax Rules, 2026, Notification 22/2026, G.S.R. 198(E), 20 March 2026) or 40% elsewhere. Regime choice: section 202 of the 2025 Act (formerly 115BAC); without business income it is made in the return each year, by the due date. Deduction limits: 80C ₹1.5 lakh; 80D ₹25,000 for a family under 60 and ₹50,000 more for parents over 60; 80CCD(1B) ₹50,000; home-loan interest on a home you live in ₹2 lakh. Primary sources: the Income-tax Act, 2025 as amended by the Finance Act 2026 (incometaxindia.gov.in) and the Budget 2026 documents (indiabudget.gov.in).</p>
+    <p>Assumptions, as in our salary calculator: Basic is 50% of the CTC and HRA is 50% of Basic; employer PF (12% of Basic) is inside the CTC, gratuity is not; no professional tax (it is at most ₹2,500 a year and only some states charge it; the box has a field for it); age under 60; no income other than salary; 4% health and education cess included. Rates for FY 2026-27 (tax year 2026-27): the Income-tax Act, 2025 came into force on 1 April 2026 and renumbered the sections without changing slabs, rebate or standard deduction; we give the familiar 1961 numbers (80C, 80D, 24(b)) and, where confirmed, the 2025 ones. Standard deduction ₹75,000 (new) and ₹50,000 (old), section 19(1) of the 2025 Act, formerly 16(ia). The new regime’s rebate cancels the tax up to ₹12 lakh of taxable income (section 156, formerly 87A). HRA exemption: the least of the HRA received, rent paid minus 10% of Basic, and 50% of Basic in Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad (the last four from FY 2026-27, under rule 279 of the Income-tax Rules, 2026, Notification 22/2026, G.S.R. 198(E), 20 March 2026) or 40% elsewhere. Regime choice: section 202 of the 2025 Act (formerly 115BAC); without business income it is made in the return each year, by the due date. Deduction limits: 80C ₹1.5 lakh; 80D ₹25,000 for a family under 60 and ₹50,000 more for parents over 60; 80CCD(1B) ₹50,000; home-loan interest on a home you live in ₹2 lakh. Primary sources: the Income-tax Act, 2025 as amended by the Finance Act 2026 (incometaxindia.gov.in) and the Budget 2026 documents (indiabudget.gov.in).</p>
   </details>
-  <p class="more"><b>Also in The honest math</b><a href="/articles/prepay-or-invest/">Prepay the home loan or invest? It comes down to 8.7%</a><br><a href="/articles/flat-cost/">The ₹1 crore flat that needs ₹40.38 lakh on day one</a></p>
+  <p class="more"><b>Also in The honest math</b><a href="/articles/prepay-or-invest/">Prepay the home loan or invest? It comes down to 8.7%</a><br><a href="/articles/flat-cost/">The ₹1 crore flat that needs ₹40.38 lakh of your own cash</a></p>
 </article>
 </div>
 <footer><a href="/">TaxCompass</a> · Know the number. Make the decision. · <a href="/about">About &amp; sources</a> · <a href="/about#privacy">Privacy policy</a></footer>
@@ -202,7 +204,7 @@ function paint() {
   const ctc = amount($('r-ctc').value);
   if (!(ctc >= 100000)) { $('r-out').innerHTML = '<p class="warn">Type your CTC, for example 18,00,000 or 18 lakh.</p>'; return; }
   const v = (id) => { const n = amount($(id).value); return n > 0 ? n : 0; };
-  const a = quickAnswer({ ctc, city: $('r-city').value, rentMonthly: v('r-rent'), other80c: v('r-80c'), healthSelf: v('r-health'), nps1b: v('r-nps'), homeLoanInterest: v('r-hl') }, RATES);
+  const a = quickAnswer({ ctc, city: $('r-city').value, rentMonthly: v('r-rent'), other80c: v('r-80c'), healthSelf: v('r-health'), nps1b: v('r-nps'), homeLoanInterest: v('r-hl'), professionalTax: Math.min(2500, v('r-pt')) }, RATES);
   if (!a || a.error) { $('r-out').innerHTML = '<p class="warn">' + ((a && a.error) || 'That CTC could not be split into a salary.') + '</p>'; return; }
   const c = a.claimed;
   const rows = [['Your PF and other 80C', c.s80c], ['HRA exemption', c.hra], ['Health insurance', c.health], ['Your own NPS', c.nps], ['Home-loan interest', c.homeLoan]].filter((r) => r[1] > 0);
