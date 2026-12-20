@@ -380,6 +380,9 @@ table.compare.quick-breakdown-table tr.total th, table.compare.quick-breakdown-t
 .sp-faq h3:first-of-type { margin-top: 4px; }
 .sp-faq p { margin: 0; color: var(--text); }
 .sp-index td:first-child a { font-weight: 700; }
+.sp-read ul { margin: 0; padding-left: 1.1em; }
+.sp-read li { margin: 6px 0; }
+.sp-read a { font-weight: 700; }
 #salary .quick-slot { margin-top: 8px; }
 @media (max-width: 560px) {
   /* all three columns on a phone: the month is the figure people come for */

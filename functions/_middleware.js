@@ -23,9 +23,9 @@ export async function salarySsr(m, env, url) {
   if (m.tab !== 'salary' || !env || !env.ASSETS) return null;
   const rates = await loadRates(env, url).catch(() => null);
   if (!rates) return null;
-  if (!m.ctc) return { html: salaryIndexHtml(rates), desc: m.desc, jsonLd: null };
+  if (!m.ctc) return { html: salaryIndexHtml(rates), title: m.title, desc: m.desc, jsonLd: null };
   const model = salaryPageModel(m.ctc, rates);
-  return { html: salaryPageHtml(model), desc: model.answer, jsonLd: salaryJsonLd(model) };
+  return { html: salaryPageHtml(model), title: model.title, desc: model.answer, jsonLd: salaryJsonLd(model) };
 }
 
 export async function onRequest({ request, next, env }) {
@@ -39,11 +39,13 @@ export async function onRequest({ request, next, env }) {
   const m = metaFor(path);
   const ssr = await salarySsr(m, env, url);
   const desc = ssr ? ssr.desc : m.desc;
+  // a salary page's title carries its in-hand figure, which needs the rates
+  const title = ssr ? ssr.title : m.title;
   const set = (attr, value) => ({ element(e) { e.setAttribute(attr, value); } });
   let rw = new HTMLRewriter()
-    .on('title', { element(e) { e.setInnerContent(m.title); } })
+    .on('title', { element(e) { e.setInnerContent(title); } })
     .on('meta[name="description"]', set('content', desc))
-    .on('meta[property="og:title"]', set('content', m.title))
+    .on('meta[property="og:title"]', set('content', title))
     .on('meta[property="og:description"]', set('content', desc))
     .on('meta[property="og:url"]', set('content', m.url))
     .on('link[rel="canonical"]', set('href', m.url));

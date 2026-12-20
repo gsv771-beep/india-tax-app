@@ -12,8 +12,10 @@ export function showSalaryPage(sub, { rates }) {
   if (!root || !rates) return;
   const ctc = ctcFromSlug(sub);
   const key = ctc ? `ctc:${ctc}` : 'index';
+  const model = ctc ? salaryPageModel(ctc, rates) : null;
+  if (model) document.title = model.title;   // the same title the edge serves, with the in-hand figure
   if (root.dataset.shown !== key) {
-    root.innerHTML = ctc ? salaryPageHtml(salaryPageModel(ctc, rates)) : salaryIndexHtml(rates);
+    root.innerHTML = model ? salaryPageHtml(model) : salaryIndexHtml(rates);
     root.dataset.shown = key;
   }
   if (ctc) mountQuick(document.getElementById('salary-quick'), {

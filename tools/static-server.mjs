@@ -26,8 +26,8 @@ createServer(async (req, res) => {
     if (!p.startsWith(root)) { res.writeHead(403); return res.end(); }
     const st = await stat(p).catch(() => null);
     if (st?.isDirectory()) p = path.join(p, 'index.html');
-    // single-page app: paths without a file extension fall back to index.html (mirrors public/_redirects)
-    else if (!st && !path.extname(p)) p = path.join(root, 'index.html');
+    // single-page app: paths without a known file extension (/salary/3.5-lakh too) fall back to index.html, as Pages does
+    else if (!st && !types[path.extname(p)]) p = path.join(root, 'index.html');
     let body = await readFile(p);
     const headers = { 'content-type': types[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
     // text is compressed, as the live site's is, so load timings measured here are comparable

@@ -12,7 +12,7 @@
  *   ladder(rates)  -> the same answer at common CTCs, for the table shown before anything is typed
  *
  * The salary split is the in-hand calculator's own (salary.js), with its defaults (Basic 50% of CTC, HRA
- * 50% of Basic, employer PF and gratuity on top of the CTC rather than inside it, ₹2,400 professional tax), so following a link
+ * 50% of Basic, employer PF inside the CTC, gratuity outside it, ₹2,400 professional tax), so following a link
  * from here to that calculator shows the same figure. Pure; no DOM.
  */
 import { salaryBreakdown, fittingBasicPct } from '../engine/salary-split.js';

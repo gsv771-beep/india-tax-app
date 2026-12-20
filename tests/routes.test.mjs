@@ -5,7 +5,7 @@ import { metaFor, parsePath, PAGES, CALCS, REMOVED } from '../public/js/routes.j
 let failures = 0;
 const ok = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ' (' + detail + ')' : ''}`); if (!cond) failures++; };
 
-ok('root is the front page, with its own title', metaFor('/').tab === 'tax' && metaFor('/').sub === null && /worked out/.test(metaFor('/').title) && metaFor('/').url === 'https://taxcompass.org/');
+ok('root is the front page, with its own title', metaFor('/').tab === 'tax' && metaFor('/').sub === null && /^TaxCompass India: in-hand salary, old vs new regime FY 2026-27/.test(metaFor('/').title) && metaFor('/').url === 'https://taxcompass.org/');
 ok('the salary calculator has its own address and the salary title', metaFor('/calculators/salary').tab === 'tax' && metaFor('/calculators/salary').sub === 'salary' && /in-hand salary/i.test(metaFor('/calculators/salary').title) && /regime/i.test(metaFor('/calculators/salary').title) && metaFor('/calculators/salary').url === 'https://taxcompass.org/calculators/salary');
 ok('index.html is the landing page too', metaFor('/index.html').tab === 'tax');
 ok('/tax, the salary calculator’s old address, resolves to it', metaFor('/tax').url === 'https://taxcompass.org/calculators/salary' && /regime/.test(metaFor('/tax').title));
