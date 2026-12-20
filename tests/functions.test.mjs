@@ -3,6 +3,7 @@ import { onRequestPost as feedbackPost, onRequestGet as feedbackGet } from '../f
 import { onRequestGet as counterGet, onRequestPost as counterPost } from '../functions/api/counter.js';
 import { onRequestPost as workbookPost } from '../functions/api/send-workbook.js';
 import { onRequestGet as adminGet, onRequestPost as adminPost } from '../functions/api/feedback-admin.js';
+import { commentHold, signAction } from '../functions/_lib.js';
 import { displayName } from '../functions/_lib.js';
 
 let failures = 0;
@@ -17,10 +18,14 @@ function fakeDb() {
     async run() {
       if (/INSERT INTO counters/.test(sql)) { const [name] = this._args; counters.set(name, (counters.get(name) || 0) + 1); return { success: true }; }
       if (/INSERT INTO counter_days/.test(sql)) { const [day, name] = this._args; const k = `${day}|${name}`; days.set(k, (days.get(k) || 0) + 1); return { success: true }; }
-      if (/INSERT INTO feedback/.test(sql)) { const [ts, name, email, rating, message, page, ua, public_ok] = this._args; feedback.push({ id: feedback.length + 1, ts, name, email, rating, message, page, ua, public_ok: public_ok || 0, approved: 0 }); return { success: true }; }
+      if (/INSERT INTO feedback/.test(sql)) { const [ts, name, email, rating, message, page, ua, public_ok, approved] = this._args; feedback.push({ id: feedback.length + 1, ts, name, email, rating, message, page, ua, public_ok: public_ok || 0, approved: approved || 0 }); return { success: true, meta: { last_row_id: feedback.length } }; }
       if (/UPDATE feedback SET approved/.test(sql)) { const [approved, id] = this._args; const row = feedback.find((r) => r.id === id); if (row) row.approved = approved; return { success: true }; }
       if (/ALTER TABLE/.test(sql)) throw new Error('duplicate column');   // as SQLite does once the column exists
       return { success: true };
+    },
+    async first() {
+      if (/FROM feedback WHERE id = \?/.test(sql)) { const [id] = this._args; return feedback.find((r) => r.id === id) || null; }
+      return null;
     },
     async all() {
       if (/FROM counters/.test(sql)) return { results: [...counters].map(([name, value]) => ({ name, value })) };
@@ -130,17 +135,53 @@ const post = (fn, body, env = {}) => fn({ request: new Request('http://x/api', {
   j = await (await feedbackGet({ env })).json();
   ok('wall: the approved item appears with first name and initial', j.items.length === 1 && j.items[0].name === 'Priya S.' && j.items[0].message === 'Loved the EMI tool' && j.items[0].rating === 5);
   ok('admin: a short or missing token never authorises', (await adminGet({ request: new Request('http://x/api/feedback-admin', { headers: { authorization: 'Bearer short' } }), env: { DB: fakeDb(), FEEDBACK_ADMIN_TOKEN: 'short' } })).status === 401);
-  // comments under an article: the same table and approval, read back for that article alone
-  await post(feedbackPost, { name: 'Kavya Menon', message: 'My HR put gratuity inside the CTC too', page: '/articles/ctc-vs-in-hand/', publicOk: true }, env);
-  await post(feedbackPost, { name: 'Spam', message: 'not approved', page: '/articles/ctc-vs-in-hand/', publicOk: true }, env);
-  await adminPost({ request: new Request('http://x/api/feedback-admin', { method: 'POST', headers: { authorization: 'Bearer a-long-enough-secret-token' }, body: JSON.stringify({ id: 3, approved: true }) }), env });
+  // comments under an article: up at once, unless they carry contact details; the email's one-tap links are signed
+  {
+    const r1 = await (await post(feedbackPost, { name: 'Kavya Menon', message: 'My HR put gratuity inside the CTC too', page: '/articles/ctc-vs-in-hand/', publicOk: true }, env)).json();
+    ok('comments: a clean comment goes up at once', r1.ok && r1.posted === true && r1.held === false && env.DB._feedback.at(-1).approved === 1);
+    const r2 = await (await post(feedbackPost, { name: 'Ravi', message: 'Call me on 98765 43210 for a better deal', page: '/articles/ctc-vs-in-hand/', publicOk: true }, env)).json();
+    ok('comments: one with a phone number waits for the owner', r2.ok && r2.posted === false && r2.held === true && env.DB._feedback.at(-1).approved === 0);
+  }
+  ok('comments: links, emails, phones, 12-digit numbers and PANs are held; amounts and sums are not',
+    commentHold('see www.example.com').includes('a link') && commentHold('mail me a@b.co').includes('an email address') && commentHold('+91 9876543210').includes('a phone number')
+    && commentHold('1234 5678 9012').includes('a 12-digit number') && commentHold('my pan ABCDE1234F').includes('what looks like a PAN')
+    && commentHold('₹11,465 a month, ₹2,00,000 a year at 7.8% for 20 years; 2026-27').length === 0);
   const forPage = (q) => feedbackGet({ request: new Request(`http://x/api/feedback?page=${encodeURIComponent(q)}`), env });
-  r = await forPage('/articles/ctc-vs-in-hand/'); j = await r.json();
-  ok('comments: an article gets only its own approved comments, first name and initial', j.items.length === 1 && j.items[0].name === 'Kavya M.' && j.items[0].page === '/articles/ctc-vs-in-hand/' && /max-age=60/.test(r.headers.get('cache-control')));
-  j = await (await forPage('/articles/flat-cost/')).json();
-  ok('comments: another article has none', j.items.length === 0);
-  j = await (await forPage('/calculators/emi')).json();
-  ok('comments: a page that is not an article gets the whole wall, as before', j.items.length === 2);
+  let rp = await forPage('/articles/ctc-vs-in-hand/'); let jp = await rp.json();
+  ok('comments: an article gets only its own showing comments, first name and initial', jp.items.length === 1 && jp.items[0].name === 'Kavya M.' && jp.items[0].page === '/articles/ctc-vs-in-hand/' && /max-age=60/.test(rp.headers.get('cache-control')));
+  ok('comments: another article has none', (await (await forPage('/articles/flat-cost/')).json()).items.length === 0);
+  ok('comments: a page that is not an article gets the whole wall, as before', (await (await forPage('/calculators/emi')).json()).items.length === 2);
+  {
+    const kavya = env.DB._feedback.find((r) => r.name === 'Kavya Menon').id, ravi = env.DB._feedback.find((r) => r.name === 'Ravi').id;
+    const sig = await signAction(env, 'hide', kavya);
+    const open = (q) => adminGet({ request: new Request(`http://x/api/feedback-admin?${q}`), env });
+    let r = await open(`act=hide&id=${kavya}&sig=${sig}`); let h = await r.text();
+    ok('email link: opens a page with one button and changes nothing by itself', r.status === 200 && /Remove this comment\?/.test(h) && /<form method="post"/.test(h) && /noindex/.test(r.headers.get('x-robots-tag')) && env.DB._feedback.find((x) => x.id === kavya).approved === 1);
+    ok('email link: a forged or reused signature is refused', (await open(`act=hide&id=${ravi}&sig=${sig}`)).status === 400 && (await open(`act=show&id=${kavya}&sig=${sig}`)).status === 400 && (await open(`act=hide&id=${kavya}&sig=00`)).status === 400);
+    const form = (fields) => adminPost({ request: new Request('http://x/api/feedback-admin', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() }), env });
+    r = await form({ act: 'hide', id: String(kavya), sig: 'f'.repeat(64) });
+    ok('email link: the button with a bad signature does nothing', r.status === 400 && env.DB._feedback.find((x) => x.id === kavya).approved === 1);
+    r = await form({ act: 'hide', id: String(kavya), sig }); h = await r.text();
+    ok('email link: the button removes the comment', r.status === 200 && /Removed/.test(h) && env.DB._feedback.find((x) => x.id === kavya).approved === 0 && /href="\/articles\/ctc-vs-in-hand\/#comments"/.test(h));
+    r = await form({ act: 'show', id: String(ravi), sig: await signAction(env, 'show', ravi) });
+    ok('email link: approving a held comment shows it', r.status === 200 && env.DB._feedback.find((x) => x.id === ravi).approved === 1);
+    ok('email link: no token on the deployment, no links', (await signAction({ FEEDBACK_ADMIN_TOKEN: 'short' }, 'hide', 1)) === null);
+  }
+  // the owner's email for a comment: says it went up, and carries the signed one-tap Remove link
+  {
+    const realFetch = globalThis.fetch; const sent = [];
+    globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return new Response('{}', { status: 200 }); };
+    try {
+      const menv = { DB: fakeDb(), FEEDBACK_ADMIN_TOKEN: 'a-long-enough-secret-token', BREVO_API_KEY: 'k', MAIL_FROM_EMAIL: 'me@x.org' };
+      await post(feedbackPost, { name: 'Mak', message: 'Interesting read', page: '/articles/tax-regime/', publicOk: true }, menv);
+      const sig = await signAction(menv, 'hide', 1);
+      const html = (sent[0] && (sent[0].htmlContent || sent[0].html)) || '';
+      ok('comment email: says it is posted and links straight to removing it', /Posted on the site/.test(html) && html.includes(`/api/feedback-admin?act=hide&id=1&sig=${sig}">Remove this comment</a>`));
+      await post(feedbackPost, { name: 'Ravi', message: 'Call 9876543210', page: '/articles/tax-regime/', publicOk: true }, menv);
+      const held = (sent[1] && (sent[1].htmlContent || sent[1].html)) || '';
+      ok('comment email: a held one says why, and links to approving it', /Held: it contains a phone number/.test(held) && held.includes(`act=show&id=2&sig=${await signAction(menv, 'show', 2)}`) && /\(held\)/.test(sent[1].subject));
+    } finally { globalThis.fetch = realFetch; }
+  }
   ok('displayName: single names stay, blanks become Anonymous', displayName('Rahul') === 'Rahul' && displayName('') === 'Anonymous' && displayName('Anita Rao Iyer') === 'Anita I.');
 }
 
