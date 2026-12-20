@@ -46,6 +46,7 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
     ok(`${slug}: links to it use the slash address`, !home.includes(`href="/articles/${slug}"`) && !pub('sitemap.xml').includes(`<loc>https://taxcompass.org/articles/${slug}</loc>`));
     ok(`${slug}: in the sitemap, and its reads and uses are counted`, pub('sitemap.xml').includes(`<loc>https://taxcompass.org/articles/${slug}/</loc>`) && new RegExp(`ARTICLES = \\[[^\\]]*'${slug}'`).test(readFileSync(new URL('../functions/api/counter.js', import.meta.url), 'utf8')) && html.includes(`count('read:${slug}')`));
     ok(`${slug}: the notes open from a link straight to one`, html.includes(String.raw`if (/^#note-\d+$/.test(location.hash))`));
+    ok(`${slug}: has a comment box for its own address`, html.includes(`<section id="comments" class="comments" data-page="/articles/${slug}/"`) && html.includes('<script type="module" src="/js/comments.js"></script>'));
   }
   // every article is built by articles/<dir>/build.mjs on the shared page (articles/lib/page.mjs): rebuilt now, it is
   // exactly what is committed, so no page is ever left behind its engine, its rates or its template

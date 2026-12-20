@@ -26,6 +26,7 @@ function fakeDb() {
       if (/FROM counters/.test(sql)) return { results: [...counters].map(([name, value]) => ({ name, value })) };
       if (/FROM counter_days/.test(sql)) { const [since] = this._args; return { results: [...days].map(([k, value]) => { const [day, name] = k.split('|'); return { day, name, value }; }).filter((r) => r.day >= since).sort((a, b) => a.day.localeCompare(b.day)) }; }
       if (/COUNT\(rating\)/.test(sql)) { const rated = feedback.filter((r) => r.rating != null); return { results: [{ count: rated.length, average: rated.length ? rated.reduce((a, r) => a + r.rating, 0) / rated.length : null }] }; }
+      if (/WHERE approved = 1 AND page = \?/.test(sql)) { const [page] = this._args; return { results: feedback.filter((r) => r.approved === 1 && r.page === page) }; }
       if (/WHERE approved = 1/.test(sql)) return { results: feedback.filter((r) => r.approved === 1).slice().reverse() };
       if (/FROM feedback ORDER BY/.test(sql)) return { results: feedback.slice().reverse().map(({ email, ua, ...r }) => r) };   // the real query names its columns
       return { results: [] };
@@ -129,6 +130,17 @@ const post = (fn, body, env = {}) => fn({ request: new Request('http://x/api', {
   j = await (await feedbackGet({ env })).json();
   ok('wall: the approved item appears with first name and initial', j.items.length === 1 && j.items[0].name === 'Priya S.' && j.items[0].message === 'Loved the EMI tool' && j.items[0].rating === 5);
   ok('admin: a short or missing token never authorises', (await adminGet({ request: new Request('http://x/api/feedback-admin', { headers: { authorization: 'Bearer short' } }), env: { DB: fakeDb(), FEEDBACK_ADMIN_TOKEN: 'short' } })).status === 401);
+  // comments under an article: the same table and approval, read back for that article alone
+  await post(feedbackPost, { name: 'Kavya Menon', message: 'My HR put gratuity inside the CTC too', page: '/articles/ctc-vs-in-hand/', publicOk: true }, env);
+  await post(feedbackPost, { name: 'Spam', message: 'not approved', page: '/articles/ctc-vs-in-hand/', publicOk: true }, env);
+  await adminPost({ request: new Request('http://x/api/feedback-admin', { method: 'POST', headers: { authorization: 'Bearer a-long-enough-secret-token' }, body: JSON.stringify({ id: 3, approved: true }) }), env });
+  const forPage = (q) => feedbackGet({ request: new Request(`http://x/api/feedback?page=${encodeURIComponent(q)}`), env });
+  r = await forPage('/articles/ctc-vs-in-hand/'); j = await r.json();
+  ok('comments: an article gets only its own approved comments, first name and initial', j.items.length === 1 && j.items[0].name === 'Kavya M.' && j.items[0].page === '/articles/ctc-vs-in-hand/' && /max-age=60/.test(r.headers.get('cache-control')));
+  j = await (await forPage('/articles/flat-cost/')).json();
+  ok('comments: another article has none', j.items.length === 0);
+  j = await (await forPage('/calculators/emi')).json();
+  ok('comments: a page that is not an article gets the whole wall, as before', j.items.length === 2);
   ok('displayName: single names stay, blanks become Anonymous', displayName('Rahul') === 'Rahul' && displayName('') === 'Anonymous' && displayName('Anita Rao Iyer') === 'Anita I.');
 }
 

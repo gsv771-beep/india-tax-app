@@ -99,6 +99,21 @@ h2{font-size:1.45rem;line-height:1.2;margin:2.1em 0 .5em;padding-top:.6em;border
 .endnote summary{cursor:pointer;font-weight:600;color:var(--ink-2);padding:6px 0}
 .endnote[open] summary{margin-bottom:4px}
 .note-ref{color:var(--ox);text-decoration:none}
+/* comments: shown once the owner approves them; the form posts to the feedback endpoint */
+.comments{margin:34px 0 0;border-top:3px double var(--rule-2);padding-top:14px}
+.comments h2{margin-top:0}
+.c-item{border-bottom:1px solid var(--rule);padding:10px 0}
+.c-meta{font-family:Inter,system-ui,sans-serif;font-size:.78rem;color:var(--muted);margin:0 0 4px}.c-meta b{color:var(--ink)}
+.c-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.c-none{font-style:italic;color:var(--muted);margin:6px 0}
+.c-form{display:grid;gap:6px;margin-top:14px;font-family:Inter,system-ui,sans-serif;font-size:.86rem}
+.c-form input,.c-form textarea{font:inherit;font-size:1rem;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;width:100%}
+.c-form input:focus,.c-form textarea:focus{outline:2px solid var(--ox);outline-offset:1px;border-color:var(--ox)}
+.c-form small{color:var(--muted);font-weight:400}
+.c-rules,.c-status{font-size:.78rem;color:var(--muted);margin:2px 0}
+.c-send{justify-self:start;font:inherit;font-weight:700;color:#fff;background:var(--ox);border:0;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer}
+.c-send:disabled{opacity:.6}
+.c-trap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .endnote ol,.endnote ul{padding-left:1.2em;margin:.4em 0 .8em}
 .endnote li{margin:.2em 0}
 .plan{width:100%;border-collapse:collapse;font-family:Inter,system-ui,sans-serif;font-size:.88rem;margin:10px 0 6px}
@@ -196,10 +211,13 @@ a{color:var(--ox)}
     <ul><li>Worked out month by month by the TaxCompass EMI calculator’s engine. Both pay the EMI of ₹65,923 for up to 20 years plus ₹2 lakh once a year, at the end of each loan year: ₹1.98 crore each. Rohan’s ₹2 lakh goes into the loan (the EMI stays the same and the term shortens); once the loan is closed, everything it no longer takes is invested.</li><li>Home-loan rates in late 2026 run about 7.6% to 7.8%; at 7.6% the break-even falls by about 0.2 points.</li><li>Returns are assumptions, not forecasts; past returns are not a promise.</li><li>FD interest: taxed every year at the 30% slab plus 4% cess, 31.2% in all. Equity: taxed once, at sale after 20 years, on long-term gains above ₹1.25 lakh at 12.5% plus cess, 13% in all (section 198 of the Income-tax Act, 2025; formerly 112A). Selling a little each year to use the ₹1.25 lakh exemption every year would raise the equity figures slightly. Today’s rates are assumed for all 20 years.</li><li>Home-loan interest on a home you live in: deductible up to ₹2 lakh a year in the old regime only, and nothing in the new regime (section 24(b) of the Income-tax Act, 1961; its number in the 2025 Act is not confirmed here).</li><li>TaxCompass does not recommend any fund or investment and is not a SEBI-registered investment adviser.</li></ul>
   </details>
   <p class="more"><b>Also in The honest math</b><a href="/articles/tax-regime/">Without rent, the old tax regime can’t win</a><br><a href="/articles/flat-cost/">The ₹1 crore flat that needs ₹40.38 lakh of your own cash</a></p>
+
+  <section id="comments" class="comments" data-page="/articles/prepay-or-invest/" aria-label="Comments"></section>
 </article>
 </div>
 <footer><a href="/">TaxCompass</a> · Know the number. Make the decision. · <a href="/about">About &amp; sources</a> · <a href="/about#privacy">Privacy policy</a></footer>
 <script type="module" src="/js/share.js"></script>
+<script type="module" src="/js/comments.js"></script>
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const inr = (n) => (n < 0 ? '−' : '') + '₹' + Math.round(Math.abs(n)).toLocaleString('en-IN');

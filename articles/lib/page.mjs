@@ -119,6 +119,21 @@ h2{font-size:1.45rem;line-height:1.2;margin:2.1em 0 .5em;padding-top:.6em;border
 .endnote summary{cursor:pointer;font-weight:600;color:var(--ink-2);padding:6px 0}
 .endnote[open] summary{margin-bottom:4px}
 .note-ref{color:var(--ox);text-decoration:none}
+/* comments: shown once the owner approves them; the form posts to the feedback endpoint */
+.comments{margin:34px 0 0;border-top:3px double var(--rule-2);padding-top:14px}
+.comments h2{margin-top:0}
+.c-item{border-bottom:1px solid var(--rule);padding:10px 0}
+.c-meta{font-family:Inter,system-ui,sans-serif;font-size:.78rem;color:var(--muted);margin:0 0 4px}.c-meta b{color:var(--ink)}
+.c-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.c-none{font-style:italic;color:var(--muted);margin:6px 0}
+.c-form{display:grid;gap:6px;margin-top:14px;font-family:Inter,system-ui,sans-serif;font-size:.86rem}
+.c-form input,.c-form textarea{font:inherit;font-size:1rem;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;width:100%}
+.c-form input:focus,.c-form textarea:focus{outline:2px solid var(--ox);outline-offset:1px;border-color:var(--ox)}
+.c-form small{color:var(--muted);font-weight:400}
+.c-rules,.c-status{font-size:.78rem;color:var(--muted);margin:2px 0}
+.c-send{justify-self:start;font:inherit;font-weight:700;color:#fff;background:var(--ox);border:0;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer}
+.c-send:disabled{opacity:.6}
+.c-trap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .endnote ol,.endnote ul{padding-left:1.2em;margin:.4em 0 .8em}
 .endnote li{margin:.2em 0}
 .plan{width:100%;border-collapse:collapse;font-family:Inter,system-ui,sans-serif;font-size:.88rem;margin:10px 0 6px}
@@ -193,10 +208,13 @@ ${a.body}
     ${a.notes.length ? `<ol>${a.notes.map((n, i) => `<li id="note-${i + 1}">${n}</li>`).join('')}</ol>` : ''}
     ${Array.isArray(a.sources) ? `<ul>${a.sources.map((x) => `<li>${x}</li>`).join('')}</ul>` : `<p>${a.sources}</p>`}
   </details>
-${a.more && a.more.length ? `  <p class="more"><b>Also in The honest math</b>${a.more.map((m) => `<a href="${m.href}">${m.title}</a>`).join('<br>')}</p>\n` : ''}</article>
+${a.more && a.more.length ? `  <p class="more"><b>Also in The honest math</b>${a.more.map((m) => `<a href="${m.href}">${m.title}</a>`).join('<br>')}</p>\n` : ''}
+  <section id="comments" class="comments" data-page="/articles/${a.slug}/" aria-label="Comments"></section>
+</article>
 </div>
 <footer><a href="/">TaxCompass</a> · Know the number. Make the decision. · <a href="/about">About &amp; sources</a> · <a href="/about#privacy">Privacy policy</a></footer>
 <script type="module" src="/js/share.js"></script>
+<script type="module" src="/js/comments.js"></script>
 <script type="module">
 ${PRELUDE(a.slug)}${a.script}
 </script></body></html>`;

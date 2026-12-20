@@ -24,7 +24,8 @@ function pageLabel(path) {
 export async function feedbackWallCard() {
   const d = await loadWall();
   if (!d.available) return null;
-  const publicItems = d.items.filter((it) => String(it.message || '').trim().length >= 20);
+  // comments under articles have their own place, under the article
+  const publicItems = d.items.filter((it) => !String(it.page || '').startsWith('/articles/') && String(it.message || '').trim().length >= 20);
   if (publicItems.length < 3 && !(d.rating.count >= 5)) return null;
   const head = d.rating.average != null && d.rating.count >= 5
     ? el('p', { class: 'wall-rating' }, [stars(Math.round(d.rating.average)), ` ${d.rating.average} out of 5 from ${d.rating.count} people who rated the site`])
