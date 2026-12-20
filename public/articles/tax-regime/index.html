@@ -72,7 +72,9 @@ h2{font-size:1.45rem;line-height:1.2;margin:2.1em 0 .5em;padding-top:.6em;border
 .cities th:first-child,.cities td:first-child{text-align:left;white-space:nowrap}
 .cities thead th{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--rule-2);vertical-align:bottom}
 .cities tr.is-pune td,.cities tr.hi td{color:var(--ox);font-weight:700}
-.cities td.no{color:var(--muted);font-style:italic}
+.cities .no{color:var(--muted);font-style:italic}
+/* a table whose row labels are sentences: they wrap rather than push the page wider than a phone */
+.cities.labels td:first-child{white-space:normal;padding-right:8px}
 .note{font-family:Inter,system-ui,sans-serif;font-size:.8rem;color:var(--muted);margin:0 0 1em}
 /* the boxed calculation: the real engine, modern inputs */
 .box{margin:34px -6px;border:2px solid var(--rule-2);background:var(--sheet)}
