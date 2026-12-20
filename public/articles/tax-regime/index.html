@@ -99,6 +99,21 @@ h2{font-size:1.45rem;line-height:1.2;margin:2.1em 0 .5em;padding-top:.6em;border
 .endnote summary{cursor:pointer;font-weight:600;color:var(--ink-2);padding:6px 0}
 .endnote[open] summary{margin-bottom:4px}
 .note-ref{color:var(--ox);text-decoration:none}
+/* comments: shown once the owner approves them; the form posts to the feedback endpoint */
+.comments{margin:34px 0 0;border-top:3px double var(--rule-2);padding-top:14px}
+.comments h2{margin-top:0}
+.c-item{border-bottom:1px solid var(--rule);padding:10px 0}
+.c-meta{font-family:Inter,system-ui,sans-serif;font-size:.78rem;color:var(--muted);margin:0 0 4px}.c-meta b{color:var(--ink)}
+.c-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.c-none{font-style:italic;color:var(--muted);margin:6px 0}
+.c-form{display:grid;gap:6px;margin-top:14px;font-family:Inter,system-ui,sans-serif;font-size:.86rem}
+.c-form input,.c-form textarea{font:inherit;font-size:1rem;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;width:100%}
+.c-form input:focus,.c-form textarea:focus{outline:2px solid var(--ox);outline-offset:1px;border-color:var(--ox)}
+.c-form small{color:var(--muted);font-weight:400}
+.c-rules,.c-status{font-size:.78rem;color:var(--muted);margin:2px 0}
+.c-send{justify-self:start;font:inherit;font-weight:700;color:#fff;background:var(--ox);border:0;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer}
+.c-send:disabled{opacity:.6}
+.c-trap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .endnote ol,.endnote ul{padding-left:1.2em;margin:.4em 0 .8em}
 .endnote li{margin:.2em 0}
 .plan{width:100%;border-collapse:collapse;font-family:Inter,system-ui,sans-serif;font-size:.88rem;margin:10px 0 6px}
@@ -181,10 +196,13 @@ a{color:var(--ox)}
     <p>Assumptions, as in our salary calculator: Basic is 50% of the CTC and HRA is 50% of Basic; employer PF (12% of Basic) is inside the CTC, gratuity is not; no professional tax (it is at most ₹2,500 a year and only some states charge it; the box has a field for it); age under 60; no income other than salary; 4% health and education cess included. Rates for FY 2026-27 (tax year 2026-27): the Income-tax Act, 2025 came into force on 1 April 2026 and renumbered the sections without changing slabs, rebate or standard deduction; we give the familiar 1961 numbers (80C, 80D, 24(b)) and, where confirmed, the 2025 ones. Standard deduction ₹75,000 (new) and ₹50,000 (old), section 19(1) of the 2025 Act, formerly 16(ia). The new regime’s rebate cancels the tax up to ₹12 lakh of taxable income (section 156, formerly 87A). HRA exemption: the least of the HRA received, rent paid minus 10% of Basic, and 50% of Basic in Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad (the last four from FY 2026-27, under rule 279 of the Income-tax Rules, 2026, Notification 22/2026, G.S.R. 198(E), 20 March 2026) or 40% elsewhere. Regime choice: section 202 of the 2025 Act (formerly 115BAC); without business income it is made in the return each year, by the due date. Deduction limits: 80C ₹1.5 lakh; 80D ₹25,000 for a family under 60 and ₹50,000 more for parents over 60; 80CCD(1B) ₹50,000; home-loan interest on a home you live in ₹2 lakh. Primary sources: the Income-tax Act, 2025 as amended by the Finance Act 2026 (incometaxindia.gov.in) and the Budget 2026 documents (indiabudget.gov.in).</p>
   </details>
   <p class="more"><b>Also in The honest math</b><a href="/articles/prepay-or-invest/">Prepay the home loan or invest? It comes down to 8.7%</a><br><a href="/articles/flat-cost/">The ₹1 crore flat that needs ₹40.38 lakh of your own cash</a></p>
+
+  <section id="comments" class="comments" data-page="/articles/tax-regime/" aria-label="Comments"></section>
 </article>
 </div>
 <footer><a href="/">TaxCompass</a> · Know the number. Make the decision. · <a href="/about">About &amp; sources</a> · <a href="/about#privacy">Privacy policy</a></footer>
 <script type="module" src="/js/share.js"></script>
+<script type="module" src="/js/comments.js"></script>
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const inr = (n) => (n < 0 ? '−' : '') + '₹' + Math.round(Math.abs(n)).toLocaleString('en-IN');

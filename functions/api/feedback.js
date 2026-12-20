@@ -5,6 +5,8 @@
  * Stores the feedback in D1 (binding `DB`) when available and emails it to you via Brevo when configured.
  * Works with either one; returns 503 only if neither is set up.
  * GET  /api/feedback  -> { available, rating: { average, count }, items: [{ name, rating, message, page, ts }] }
+ * GET  /api/feedback?page=/articles/<slug>/  -> the same, with only that page's approved items: an article's comments.
+ * Comments are feedback sent from an article's comment box: same table, same email, same approval page.
  * The items are the ones you approved on /api/feedback-admin; names are first name plus an initial.
  */
 import { json, escapeHtml, ensureSchema, brevoConfigured, brevoSend, displayName } from '../_lib.js';
@@ -38,7 +40,7 @@ export async function onRequestPost({ request, env }) {
       const html = `<p><strong>${escapeHtml(name)}</strong>${rating ? ` · rated ${rating}/5` : ''}</p>
 <p style="white-space:pre-wrap;border-left:3px solid #14532d;padding-left:12px">${escapeHtml(message)}</p>
 <p style="color:#777;font-size:12px">Page: ${escapeHtml(page || '-')}<br>${publicOk ? 'Happy for it to be shown on the site.' : 'Did not agree to it being shown on the site.'}<br>${stored ? 'Stored; approve it for the public wall at /api/feedback-admin.' : 'Not stored (no database binding).'}</p>`;
-      await brevoSend(env, { toEmail: env.MAIL_FROM_EMAIL, toName: env.MAIL_FROM_NAME || 'TaxCompass', subject: `TaxCompass feedback from ${name}${rating ? ` (${rating}/5)` : ''}`, html });
+      await brevoSend(env, { toEmail: env.MAIL_FROM_EMAIL, toName: env.MAIL_FROM_NAME || 'TaxCompass', subject: page.startsWith('/articles/') ? `TaxCompass comment on ${page} from ${name}` : `TaxCompass feedback from ${name}${rating ? ` (${rating}/5)` : ''}`, html });
       mailed = true;
     } catch { mailed = false; }
   }
@@ -46,13 +48,17 @@ export async function onRequestPost({ request, env }) {
   return json({ ok: true, stored, mailed });
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ available: false });
+  // ?page=/articles/<slug>/ : one article's approved comments
+  const only = request ? new URL(request.url).searchParams.get('page') : null;
+  const page = only && /^\/articles\/[a-z0-9-]+\/$/.test(only) ? only : null;
   try {
     await ensureSchema(env.DB);
     const [{ results: agg }, { results: rows }] = await Promise.all([
       env.DB.prepare('SELECT COUNT(rating) AS count, AVG(rating) AS average FROM feedback WHERE rating IS NOT NULL').all(),
-      env.DB.prepare('SELECT name, rating, message, page, ts FROM feedback WHERE approved = 1 ORDER BY ts DESC LIMIT 60').all(),
+      page ? env.DB.prepare('SELECT name, rating, message, page, ts FROM feedback WHERE approved = 1 AND page = ? ORDER BY ts ASC LIMIT 200').bind(page).all()
+        : env.DB.prepare('SELECT name, rating, message, page, ts FROM feedback WHERE approved = 1 ORDER BY ts DESC LIMIT 60').all(),
     ]);
     const a = (agg && agg[0]) || {};
     const body = {
@@ -60,6 +66,6 @@ export async function onRequestGet({ env }) {
       rating: { count: +a.count || 0, average: a.average ? +(+a.average).toFixed(1) : null },
       items: (rows || []).map((r) => ({ name: displayName(r.name), rating: r.rating, message: r.message, page: r.page, ts: r.ts })),
     };
-    return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+    return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${page ? 60 : 300}` } });
   } catch { return json({ available: false }); }
 }
