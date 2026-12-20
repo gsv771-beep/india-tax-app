@@ -42,6 +42,43 @@ export function adminAuthorised(request, env) {
   return diff === 0;
 }
 
+/**
+ * Why a comment should wait for the owner rather than appear at once: it carries a link, an email address,
+ * a phone number, an Aadhaar-like number or a PAN. Returns the reasons (empty when it can go up straight away).
+ */
+export function commentHold(text) {
+  const t = String(text || '');
+  const why = [];
+  if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|in|net|org|io|co|xyz|info|biz|me|ly|app|site)\b)/i.test(t)) why.push('a link');
+  if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(t)) why.push('an email address');
+  if (/(?:\+?91[\s-]?)?\b[6-9](?:[\s-]?\d){9}\b/.test(t)) why.push('a phone number');
+  if (/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/.test(t)) why.push('a 12-digit number');
+  if (/\b[a-z]{5}\d{4}[a-z]\b/i.test(t)) why.push('what looks like a PAN');
+  return why;
+}
+
+/**
+ * A signature for a one-tap action from the owner's email (show or hide one feedback row), keyed on
+ * FEEDBACK_ADMIN_TOKEN, so the link works without typing the token and cannot be forged or reused for
+ * another row. Null when the token is not set.
+ */
+export async function signAction(env, act, id) {
+  const key = String(env.FEEDBACK_ADMIN_TOKEN || '').trim();
+  if (key.length < 16 || !globalThis.crypto || !crypto.subtle) return null;
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', k, enc.encode(`feedback:${act}:${id}`));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export async function verifyAction(env, act, id, sig) {
+  const want = await signAction(env, act, id);
+  const got = String(sig || '');
+  if (!want || got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  return diff === 0;
+}
+
 /** The calendar day in India (IST, UTC+5:30), as YYYY-MM-DD: the day a count is filed under. */
 export function istDay(now = Date.now()) {
   return new Date(now + 5.5 * 3600 * 1000).toISOString().slice(0, 10);

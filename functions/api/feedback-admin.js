@@ -3,12 +3,37 @@
  *   GET  /api/feedback-admin                       -> the admin page (plain HTML, noindex); asks for the token once
  *   GET  /api/feedback-admin  Authorization: Bearer -> { items: [every feedback row, newest first] }
  *   POST /api/feedback-admin  Authorization: Bearer  { id, approved: true|false } -> { ok }
+ *   GET  /api/feedback-admin?act=show|hide&id=&sig=  -> a page with one button to confirm (the link in the owner's email)
+ *   POST /api/feedback-admin  (form: act, id, sig)  -> does it, and says so
+ * The email links carry a signature (functions/_lib.js signAction) instead of the token. They only open a page with
+ * a button, because mail apps and link scanners open links by themselves and must not remove anything.
  * The token is FEEDBACK_ADMIN_TOKEN (Cloudflare Pages -> Settings -> Variables and Secrets; 16+ characters,
  * mark as secret). Without it, the page says so and nothing can be changed. Emails are never shown here.
  */
-import { json, ensureSchema, adminAuthorised } from '../_lib.js';
+import { json, ensureSchema, adminAuthorised, verifyAction, escapeHtml } from '../_lib.js';
+
+const small = (title, body, status = 200) => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title}</title>
+<style>body{font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;margin:0;background:#f8e8da;color:#1b2a41}main{max-width:560px;margin:0 auto;padding:28px 16px}h1{font-size:1.25rem}blockquote{background:#fff;border-left:3px solid #7a1f2b;margin:12px 0;padding:10px 14px;white-space:pre-wrap}.muted{color:#5f6672;font-size:.9rem}button{font:inherit;font-weight:700;padding:12px 20px;border-radius:8px;border:0;background:#7a1f2b;color:#fff;cursor:pointer;min-height:44px}a{color:#7a1f2b}</style></head><body><main>${body}</main></body></html>`, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } });
+const ACTS = { show: { verb: 'Approve', done: 'Approved: it now shows under the article.', to: 1 }, hide: { verb: 'Remove', done: 'Removed: it no longer shows under the article.', to: 0 } };
+
+/** The one-tap link from the owner's email: check it, show the item, and ask for one tap to confirm. */
+async function confirmPage(url, env) {
+  const act = url.searchParams.get('act'), id = Number.parseInt(url.searchParams.get('id'), 10), sig = url.searchParams.get('sig') || '';
+  if (!ACTS[act] || !(id > 0) || !(await verifyAction(env, act, id, sig))) return small('Link not valid', '<h1>This link is not valid</h1><p class="muted">It may have been copied incompletely. Use the moderation page at /api/feedback-admin instead.</p>', 400);
+  if (!env.DB) return small('Not available', '<h1>No database bound</h1>', 503);
+  await ensureSchema(env.DB);
+  const row = await env.DB.prepare('SELECT id, name, message, page, approved FROM feedback WHERE id = ?').bind(id).first();
+  if (!row) return small('Not found', '<h1>That comment is no longer there</h1>', 404);
+  const state = row.approved ? 'It is showing on the site now.' : 'It is not showing on the site now.';
+  return small(`${ACTS[act].verb} this comment`, `<h1>${ACTS[act].verb} this comment?</h1>
+<p class="muted">${escapeHtml(row.name)} on ${escapeHtml(row.page || '-')}. ${state}</p>
+<blockquote>${escapeHtml(row.message)}</blockquote>
+<form method="post" action="/api/feedback-admin"><input type="hidden" name="act" value="${act}"><input type="hidden" name="id" value="${id}"><input type="hidden" name="sig" value="${escapeHtml(sig)}"><button type="submit">${ACTS[act].verb} it</button></form>`);
+}
 
 export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  if (url.searchParams.has('act')) return confirmPage(url, env);
   if (!request.headers.get('authorization')) return page(env);
   if (!adminAuthorised(request, env)) return json({ error: 'Wrong token.' }, 401);
   if (!env.DB) return json({ error: 'No database bound.' }, 503);
@@ -21,6 +46,18 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  // the confirm button behind an email link: a signed form, no token
+  if ((request.headers.get('content-type') || '').includes('application/x-www-form-urlencoded')) {
+    const f = await request.formData();
+    const act = String(f.get('act') || ''), id = Number.parseInt(f.get('id'), 10), sig = String(f.get('sig') || '');
+    if (!ACTS[act] || !(id > 0) || !(await verifyAction(env, act, id, sig))) return small('Link not valid', '<h1>This link is not valid</h1>', 400);
+    if (!env.DB) return small('Not available', '<h1>No database bound</h1>', 503);
+    await ensureSchema(env.DB);
+    const row = await env.DB.prepare('SELECT page FROM feedback WHERE id = ?').bind(id).first();
+    await env.DB.prepare('UPDATE feedback SET approved = ? WHERE id = ?').bind(ACTS[act].to, id).run();
+    const back = row && /^\/articles\/[a-z0-9-]+\/$/.test(row.page || '') ? ` <a href="${row.page}#comments">See the article</a> (it can take a minute to update).` : '';
+    return small('Done', `<h1>${ACTS[act].done}</h1><p>${back}</p>`);
+  }
   if (!adminAuthorised(request, env)) return json({ error: 'Wrong token.' }, 401);
   if (!env.DB) return json({ error: 'No database bound.' }, 503);
   let body; try { body = await request.json(); } catch { return json({ error: 'Invalid JSON body.' }, 400); }
