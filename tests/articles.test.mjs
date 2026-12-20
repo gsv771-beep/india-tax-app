@@ -106,6 +106,22 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   ok('stats: a browser left out is not counted by articles or the Share box', art.includes("localStorage.getItem('taxcompass.nocount.v1')") && share.includes("localStorage.getItem('taxcompass.nocount.v1')") && html.includes("const NOCOUNT = 'taxcompass.nocount.v1'"));
 }
 
+// ---- every inline script on the served pages parses: one stray bracket stops a whole page (the stats page did) ----
+{
+  const { execFileSync: run } = await import('node:child_process');
+  const { mkdtempSync: tmp, writeFileSync: put, readdirSync } = await import('node:fs');
+  const path = await import('node:path'); const { tmpdir } = await import('node:os');
+  const dir = tmp(path.join(tmpdir(), 'scripts-'));
+  const files = ['index.html', 'stats/index.html', ...readdirSync(new URL('../public/articles/', import.meta.url)).map((s) => `articles/${s}/index.html`)];
+  const broken = [];
+  for (const f of files) [...pub(f).matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)].forEach((m, i) => {
+    const file = path.join(dir, `${f.replace(/\W+/g, '-')}-${i}.mjs`);
+    put(file, m[1]);
+    try { run(process.execPath, ['--check', file], { stdio: 'pipe' }); } catch (e) { broken.push(`${f} script ${i}: ${String(e.stderr).split('\n').find((l) => /Error/.test(l))}`); }
+  });
+  ok('every inline script on the front page, the stats page and the articles parses', broken.length === 0, broken.join('; '));
+}
+
 // ---- /articles/tax-regime: the figures the home page quotes are the article's own ----
 {
   const html = pub('articles/tax-regime/index.html'), home = pub('index.html');
