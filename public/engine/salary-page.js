@@ -19,6 +19,7 @@ const link = (ctc) => `<a href="/salary/${salarySlug(ctc)}">${lpaShort(ctc)}</a>
  * against each article's own title).
  */
 export const READ_NEXT = [
+  { href: '/articles/ctc-vs-in-hand/', title: 'Higher CTC, lower in-hand: why Arjun gets ₹11,465 less a month than Kabir', why: 'why a bigger CTC can pay less every month, and who is really richer' },
   { href: '/articles/tax-regime/', title: 'Without rent, the old tax regime can’t win', why: 'how much you would need to claim before the old regime pays' },
   { href: '/articles/prepay-or-invest/', title: 'Prepay the home loan or invest? It comes down to 8.7%', why: 'what a spare ₹2 lakh a year does against an ₹80 lakh loan' },
   { href: '/articles/flat-cost/', title: 'The ₹1 crore flat that needs ₹40.38 lakh of your own cash', why: 'the cash a home needs beyond the loan, city by city' },

@@ -14,7 +14,7 @@
     "backup": "node tools/backup.mjs",
     "stamp": "node tools/stamp.mjs",
     "pretest": "node tools/stamp.mjs",
-    "articles": "node articles/home-buying/build.mjs && node articles/tax-regime/build.mjs && node articles/prepay-or-invest/build.mjs"
+    "articles": "node articles/home-buying/build.mjs && node articles/tax-regime/build.mjs && node articles/prepay-or-invest/build.mjs && node articles/ctc-vs-in-hand/build.mjs"
   },
   "devDependencies": {
     "exceljs": "^4.4.0",
