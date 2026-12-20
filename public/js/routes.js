@@ -10,15 +10,15 @@ export const ORIGIN = 'https://taxcompass.org';
 export const PAGES = {
   // the salary calculator, /calculators/salary: the salary question, then the payslip and the full tax calculation.
   // It shares the #tax panel with the front page, /, which has its own title (HOME).
-  tax: { title: 'In-hand salary and old vs new tax regime from your CTC', desc: 'Type your CTC and see your monthly in-hand salary and whether the old or new tax regime saves you more, for FY 2026-27. Add your rent, home loan, 80C and NPS to see if the old regime can still win. Free, and the figures you enter stay in your browser.' },
+  tax: { title: 'Income tax calculator FY 2026-27: old vs new regime and in-hand salary, free Excel', desc: 'Type your CTC and see your monthly in-hand salary and whether the old or new tax regime saves you more, for FY 2026-27 (Tax Year 2026-27). Add your rent, home loan, 80C and NPS to see if the old regime can still win, and download the comparison as a free Excel workbook, no sign-up. The figures you enter stay in your browser.' },
   calculators: { title: 'More tools: buying a home, choosing a car, retirement', desc: 'Three bigger decisions worked through: what a home really costs with duty, charges and the loan; which car is cheaper to own; and whether your savings will last through retirement.' },
   nps: { title: 'NPS explained, with a corpus and pension projector', desc: 'How the National Pension System works, what your contributions could grow into, the lump sum and pension at 60, and its tax treatment in the old and new regimes.' },
-  salary: { title: 'In-hand salary by CTC, ₹3 lakh to ₹2 crore (FY 2026-27)', desc: 'What every common CTC pays in hand each month, the income tax in the old and new regimes, and the deductions at which the old regime wins. Pick your salary for the full breakup.' },
+  salary: { title: 'In hand salary for every CTC, 3 LPA to ₹2 crore (FY 2026-27)', desc: 'What every common CTC pays in hand each month, the income tax in the old and new regimes, and the deductions at which the old regime wins. Pick your salary for the full breakup.' },
   about: { title: 'About, sources and methodology', desc: 'How TaxCompass India computes its numbers, where the data comes from, how fresh it is, and what stays private.' },
 };
 
 /** The front page, /: the lead story and the calculators. */
-export const HOME = { title: 'TaxCompass India: salary, tax, loans and investing, worked out', desc: 'Free calculators for Indian salaries, income tax, loans, SIPs and retirement, and the honest math behind big money decisions. Figures worked out step by step; what you type stays in your browser.' };
+export const HOME = { title: 'TaxCompass India: in-hand salary, old vs new regime FY 2026-27, loans and investing', desc: 'Free calculators for Indian salaries, income tax, loans, SIPs and retirement, and the honest math behind big money decisions. Figures worked out step by step; what you type stays in your browser.' };
 
 export const CALCS = {
   salary: { title: 'In-hand salary calculator from CTC', desc: 'Split a CTC into basic, HRA, allowances, PF and gratuity, then take off PF, professional tax and income tax under the lower regime to get the monthly take-home.' , lead: 'What reaches your bank each month, line by line.' },
@@ -41,9 +41,10 @@ export const CALCS = {
  */
 export const SALARY_CTCS = [
   ...Array.from({ length: 28 }, (_, i) => (i + 3) * 100000),                        // ₹3 lakh to ₹30 lakh, every lakh
-  3200000, 3500000, 4000000, 4500000, 5000000, 6000000, 7000000, 7500000, 8000000, 9000000,
+  350000, 450000, 550000, 650000, 750000, 850000, 950000,                           // the half-lakh offers people search for
+  3200000, 3500000, 3600000, 4000000, 4200000, 4500000, 5000000, 5500000, 6000000, 7000000, 7500000, 8000000, 9000000,
   10000000, 15000000, 20000000,
-];
+].sort((a, b) => a - b);
 export function salarySlug(ctc) {
   return ctc >= 10000000 ? `${+(ctc / 10000000).toFixed(2)}-crore` : `${+(ctc / 100000).toFixed(2)}-lakh`;
 }
@@ -53,7 +54,17 @@ export function ctcFromSlug(slug) {
   const ctc = Math.round(+m[1] * (m[2] === 'crore' ? 10000000 : 100000));
   return SALARY_CTCS.includes(ctc) ? ctc : null;
 }
-/** "₹18 lakh", "₹1.5 crore": how the salary pages name a CTC. */
+/**
+ * "18 LPA", "₹1.5 crore": how people type a salary into a search box, so the salary pages' titles,
+ * headings and links use it. lpaName adds the other form ("18 LPA (₹18 lakh CTC)").
+ */
+export function lpaShort(ctc) {
+  return ctc >= 10000000 ? ctcWords(ctc) : `${+(ctc / 100000).toFixed(2)} LPA`;
+}
+export function lpaName(ctc) {
+  return ctc >= 10000000 ? `${ctcWords(ctc)} (${+(ctc / 100000).toFixed(2)} LPA)` : `${lpaShort(ctc)} (${ctcWords(ctc)} CTC)`;
+}
+/** "₹18 lakh", "₹1.5 crore": how the salary pages name a CTC in their sentences. */
 export function ctcWords(ctc) {
   return ctc >= 10000000 ? `₹${+(ctc / 10000000).toFixed(2)} crore` : `₹${+(ctc / 100000).toFixed(2)} lakh`;
 }
@@ -86,7 +97,7 @@ export function metaFor(pathname) {
     const ctc = ctcFromSlug(sub);
     if (ctc) {
       const w = ctcWords(ctc);
-      return { title: `${w} salary in hand per month, and tax in the old vs new regime (FY 2026-27) · ${SITE}`, desc: `What a ${w} CTC pays in hand each month, the income tax in each regime, and the deductions at which the old regime wins, with the full salary breakup.`, url: `${ORIGIN}/salary/${salarySlug(ctc)}`, tab, sub, ctc };
+      return { title: `${lpaShort(ctc)} in hand salary per month, old vs new regime (FY 2026-27) · ${SITE}`, desc: `What a ${w} (${lpaShort(ctc)}) CTC pays in hand each month, the income tax in each regime, and the deductions at which the old regime wins, with the full salary breakup.`, url: `${ORIGIN}/salary/${salarySlug(ctc)}`, tab, sub, ctc };
     }
   }
   if (tab === 'tax') return sub === 'salary' ? { title: `${PAGES.tax.title} · ${SITE}`, desc: PAGES.tax.desc, url: `${ORIGIN}/calculators/salary`, tab, sub } : { title: HOME.title, desc: HOME.desc, url: `${ORIGIN}/`, tab, sub };
