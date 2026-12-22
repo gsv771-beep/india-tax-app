@@ -91,6 +91,7 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   ok('prepay or invest: at the tie return the two end level', Math.abs(run(eq.breakEvenPct, 'equity').by) < 500);
   ok('prepay or invest: the article runs this engine in its box', pub('articles/prepay-or-invest/index.html').includes("from '/engine/prepay-or-invest.js'"));
   ok('ctc vs in-hand: the article runs the job-offer engine in its box', pub('articles/ctc-vs-in-hand/index.html').includes("from '/engine/offer.js'"));
+  ok('labour codes: the article runs the job-offer engine in its box', pub('articles/labour-codes/index.html').includes("from '/engine/offer.js'"));
 }
 
 // ---- /stats: the counter page ----
