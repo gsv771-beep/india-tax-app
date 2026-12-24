@@ -94,6 +94,15 @@ const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   ok('labour codes: the article runs the job-offer engine in its box', pub('articles/labour-codes/index.html').includes("from '/engine/offer.js'"));
 }
 
+// ---- /articles/foreign-assets: the scheme's dates, rate and charges, as the Finance Act 2026 and the CBDT's FAQs give them ----
+{
+  const html = pub('articles/foreign-assets/index.html');
+  ok('foreign assets: FAST-DS closes on 31 December 2026 and the box stops offering it after', html.includes("fastOpen = today <= '2026-12-31'") && html.includes('31 Dec 2026, final'));
+  ok('foreign assets: revised returns for AY 2026-27 run to 31 March 2027, with the 234-I fee after 31 December', html.includes("revise = today <= '2027-03-31'") && html.includes('Free to 31 Dec 2026; ₹5,000 fee to 31 Mar 2027'));
+  ok('foreign assets: the CBDT’s rate, Category B fee and limits are the ones in the box', html.includes('const RATE = 94.6543, FEE_B = 100000, CAP_A = 10000000, CAP_B = 50000000, PENALTY = 1000000, SHIELD = 2000000'));
+  ok('foreign assets: Category A is 60%, against 120% under the Black Money Act', html.includes('₹11,35,852') && html.includes('₹22,71,704'));
+}
+
 // ---- /stats: the counter page ----
 {
   const html = pub('stats/index.html');
