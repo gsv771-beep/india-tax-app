@@ -25,11 +25,14 @@ const A_USD = 20000;
 const aValue = usd(A_USD), aTax = Math.round(aValue * 0.3), aFast = 2 * aTax, aBma = aTax + 3 * aTax;
 // Meera: back from the US in FY 2025-26, her US account opened while she was a non-resident
 const M_USD = 30000, mValue = usd(M_USD);
+// Priya: US stocks bought through an Indian app since 2022 with salary sent under the LRS; dividends never reported
+const P_USD = 8000, P_DIV_USD = 300;                       // portfolio on 31 March 2026; dividends in the years she can no longer revise
+const pValue = usd(P_USD), pDiv = usd(P_DIV_USD), pDivA = 2 * Math.round(pDiv * 0.3), pFast = FEE_B + pDivA;
 
-const expect = { kValue: 5679258, kExposure: 2000000, aValue: 1893086, aTax: 567926, aFast: 1135852, aBma: 2271704, mValue: 2839629 };
-const got = { kValue, kExposure, aValue, aTax, aFast, aBma, mValue };
+const expect = { kValue: 5679258, kExposure: 2000000, aValue: 1893086, aTax: 567926, aFast: 1135852, aBma: 2271704, mValue: 2839629, pValue: 757234, pDiv: 28396, pDivA: 17038, pFast: 117038 };
+const got = { kValue, kExposure, aValue, aTax, aFast, aBma, mValue, pValue, pDiv, pDivA, pFast };
 for (const key of Object.keys(expect)) if (got[key] !== expect[key]) throw new Error(`${key}: sums ${got[key]}, copy ${expect[key]}`);
-if (!(kValue > SHIELD && kValue <= CAP_B && aValue <= CAP_A && mValue > SHIELD)) throw new Error('a case no longer sits where the story puts it');
+if (!(kValue > SHIELD && kValue <= CAP_B && aValue <= CAP_A && mValue > SHIELD && pValue <= SHIELD)) throw new Error('a case no longer sits where the story puts it');
 
 const { notes, mark } = footnotes();
 const r = (x) => inr(x);
@@ -49,6 +52,12 @@ const fNoFtc = mark(`${SFA}, Q87: foreign tax credit (DTAA relief) cannot be set
 const fMeera = mark(`${SFA}, Q68, works through exactly this case (account funded while non-resident, first resident year FY 2025-26, interest not reported) and says a revised return for AY 2026-27 filed by 31 March 2027, showing the interest and the account in Schedule FA, “will be treated as sufficient compliance” under the Black Money Act.`);
 const fPay = mark(`${FA}, Q40 to Q46: after Form 1 the department sends the amount in Form 2 within a month; it is paid within two months, or two more with 1% simple interest a month, then reported in Form 3, and Form 4 certifies it. ${SFA}, Q84 to Q86: one consolidated Form 1; it can be filed again until Form 2 is issued, not after.`);
 const fNot = mark(`${FA}, Q50: the scheme does not cover proceeds of crime under money-laundering proceedings, or any year whose Black Money Act assessment is already complete. ${SFA}, Q88: a search or survey alone does not shut it.`);
+const fApp = mark('Shares bought through an Indian app are held for you, as beneficial owner, by a US broker that acts as custodian (DriveWealth and Alpaca are the common ones), so they are assets located outside India. Units of an Indian mutual fund or fund of funds that invests in US shares are Indian assets and do not go in Schedule FA.');
+const fDiv = mark('India–US tax treaty, Article 10: the US withholds 25% on dividends paid to an Indian resident individual who has filed a W-8BEN. India taxes the full dividend at your slab and allows credit for the US tax (s.90, Income-tax Act, 1961), claimed on Form 67, filed with the return.');
+const fGain = mark('Shares not listed in India are long-term after 24 months and taxed at 12.5% without indexation (s.112, for transfers from 23 July 2024); held for less, the gain is taxed at your slab. The US does not tax an Indian resident’s gains on US shares.');
+const fShieldOld = mark('The ₹20 lakh limit came in from 1 October 2024. Before that, the only exception to the ₹10 lakh penalty was bank accounts with an aggregate balance of up to ₹5 lakh, so a brokerage account was never covered. Whether the new limit protects a return for an earlier year when the penalty order is passed now is not settled.');
+const fNext = mark('From tax year 2026-27 returns are filed under section 263 of the Income-tax Act, 2025: ITR-1 and ITR-2 by 31 July (Budget speech 2026, para 109), a belated return within nine months of the end of the tax year, and a revised return within twelve months, with a fee after nine (Finance Act, 2026, amending s.263(5) and s.428). The forms for tax year 2026-27, which will fix the period Schedule FA covers, had not been notified when this was written.');
+const fFatca = mark('The US exchanges account information with India under the FATCA agreement of 2015; most other countries do so under the OECD’s Common Reporting Standard.');
 const fAeoi = mark('Finance Bill 2026, Memorandum explaining the provisions: “information received under the Automatic Exchange of Information framework indicates non-disclosure of foreign financial assets by a significant number of PAN holders.”');
 
 const body = `
@@ -99,6 +108,16 @@ const body = `
   <p>Meera came back from the US and became a resident in FY 2025-26. Her US account, about ${lakh(Math.round(mValue / 1000) * 1000)}, was filled from salary earned while she was a non-resident, so the money itself is not taxable here. Her July 2026 return left out the account and its interest.</p>
   <p>She does not need FAST-DS. Her only resident year is FY 2025-26, and that return can still be revised: free until 31 December, ${r(5000)} until 31 March 2027. The CBDT’s own FAQ works through her case and says a revised return showing the interest and the account is enough.${fMeera}</p>
 
+  <h2>Priya: US stocks on an app</h2>
+  <p>Priya, in Hyderabad, has bought US shares and ETFs through an Indian investing app since 2022, sending money from her salary under the Liberalised Remittance Scheme. The app is Indian. The shares are not: a US broker holds them for her, so they belong in Schedule FA, even a fractional share.${fApp} On 31 March 2026 they were worth $${P_USD.toLocaleString('en-IN')}, about ${lakh(Math.round(pValue / 1000) * 1000)}. She has never put them in a return, or the small dividends they pay.</p>
+  <p>The shares are the easy part. The money she invested was taxed salary, and the total is under ₹20 lakh with no property, so from October 2024 there is no ₹10 lakh penalty and no prosecution for leaving them out. The income is the harder part, because the ₹20 lakh relief covers the missing schedule, not untaxed income. The US kept 25% of each dividend, but India taxes the whole dividend at her slab and gives credit for the US tax.${fDiv} Every dividend she left out is foreign income that was never offered to tax.</p>
+  <table class="cities labels"><thead><tr><th scope="col">Priya’s choices</th><th scope="col">Cost</th></tr></thead><tbody>
+    <tr class="hi"><td>Revise the FY 2025-26 return: Schedule FA, the dividends, Form 67 for the US tax</td><td>Free to 31 Dec, then ${r(5000)}, plus the small extra tax</td></tr>
+    <tr><td>Also settle the closed years: FAST-DS Category B for the shares, Category A on $${P_DIV_USD} of old dividends (${r(pDiv)} at 60%)</td><td>${r(FEE_B)} + ${r(pDivA)} = ${r(pFast)}</td></tr>
+  </tbody></table>
+  <p>The revision is the must. The ${r(pFast)} is the price of certainty for 2022 to 2024. Before October 2024 the penalty spared only bank accounts up to ₹5 lakh, never a brokerage account, and nobody yet knows whether the new ₹20 lakh limit reaches back.${fShieldOld} One Form 1 can carry both categories. On a portfolio this size the risk is small and the certainty expensive. Decide this week; after 31 December the option is gone.</p>
+  <p><b>If you first bought after 31 March 2026</b>, there is nothing to do by 31 December. (Bought in January to March 2026? Any dividend in those months is FY 2025-26 income and belongs in this year’s return.) The shares and any dividends go in the return for tax year 2026-27, under the new Income-tax Act, due by 31 July 2027 for most salaried people. A missed asset or dividend can be fixed by a revised return until 31 March 2028, free until 31 December 2027.${fNext} When you sell, a gain on shares held more than 24 months is taxed at 12.5%; sooner, at your slab.${fGain} And assume the department knows: US brokers’ accounts reach India every year.${fFatca}</p>
+
   <h2>Doing it</h2>
   <p><b>FAST-DS</b>: Form 1 on the e-filing portal, one form for everything, with proof of how each asset was bought and a valuation report where one is needed. The department replies with the amount (Form 2); you pay within two months, or within four with 1% interest a month, and report the payment (Form 3).${fPay} Filing by 31 December is what matters; the money can follow.</p>
   <p><b>Revised return</b>: file the return again for AY 2026-27 with Schedule FA filled in, any foreign income added, and Form 67 for foreign tax credit if tax was withheld abroad.</p>
@@ -124,7 +143,7 @@ const body = `
 const sources = [
   'Law: the Finance Act, 2026 (Chapter IV, the Foreign Assets of Small Taxpayers Disclosure Scheme, 2026; the amended section 139(5) and new section 234-I of the Income-tax Act, 1961; the amendment of sections 49 and 50 of the Black Money Act), the Budget speech of 1 February 2026 (paras 111, 112 and 120), and the FAST-DS Rules, 2026 (CBDT Notification 114/2026).',
   'CBDT, FAQs on FAST-DS (Q1 to Q50) and Supplementary FAQs (Q51 to Q93), incometaxindia.gov.in. Question numbers are in the notes.',
-  `Figures: dollars converted at ₹${RATE}, the rate the CBDT fixes for the scheme. Karthik’s shares $${K_USD.toLocaleString('en-IN')}, two closed years at ₹10 lakh each. Ananya’s deposits $${A_USD.toLocaleString('en-IN')}, all from income never taxed in India. Meera’s account $${M_USD.toLocaleString('en-IN')}, funded while she was a non-resident.`,
+  `Figures: dollars converted at ₹${RATE}, the rate the CBDT fixes for the scheme. Karthik’s shares $${K_USD.toLocaleString('en-IN')}, two closed years at ₹10 lakh each. Ananya’s deposits $${A_USD.toLocaleString('en-IN')}, all from income never taxed in India. Meera’s account $${M_USD.toLocaleString('en-IN')}, funded while she was a non-resident. Priya’s portfolio $${P_USD.toLocaleString('en-IN')}, bought with taxed salary, with $${P_DIV_USD} of dividends in years that can no longer be revised.`,
   'The penalty is a maximum the officer can levy, not an automatic bill, and courts have differed on how it counts across years. Your own facts decide your route; the scheme’s forms ask for proof of how each asset was bought.',
 ];
 
@@ -139,7 +158,7 @@ write(SLUG, page({
   deck: `Leaving a foreign asset out of the return is a ₹10 lakh penalty, even when every rupee was taxed. A one-time scheme settles it for a flat fee or 60% of untaxed money. It shuts on 31 December, and nothing in the law extends it.`,
   byline: '<span><b>TaxCompass desk</b> · From the Finance Act 2026 and the CBDT’s FAQs</span><span>AY 2026-27</span>',
   body,
-  madeUp: 'Karthik, Ananya and Meera are made up; every rule is from the Finance Act, 2026 and the CBDT’s FAST-DS FAQs, and every figure is the scheme’s own arithmetic. Not advice: with more than a few lakh abroad or money that was never taxed, have a chartered accountant read your facts before you file.',
+  madeUp: 'Karthik, Ananya, Meera and Priya are made up; every rule is from the Finance Act, 2026 and the CBDT’s FAST-DS FAQs, and every figure is the scheme’s own arithmetic. Not advice: with more than a few lakh abroad or money that was never taxed, have a chartered accountant read your facts before you file.',
   notes,
   sources,
   more: [{ href: '/articles/labour-codes/', title: 'The labour code took ₹6,547 a month off Neha’s salary. She is better off for it' }, { href: '/articles/tax-regime/', title: 'Without rent, the old tax regime can’t win' }],
@@ -161,13 +180,13 @@ function paint() {
       verdict = freeRevise ? 'File a belated return for FY 2025-26 by 31 December 2026, with Schedule FA filled in; the late fee is ' + inr(fee234) + '.' : 'The belated return for FY 2025-26 has closed. Talk to a chartered accountant about an updated return.';
     }
     if (src === 'untaxed') out.push('Add the foreign income to the return and pay the tax on it at your slab, with interest.');
-    if (shielded) out.push('Under ₹20 lakh with no property: no ₹10 lakh penalty and no prosecution, but the schedule is still required.');
+    if (shielded) out.push('Under ₹20 lakh with no property: no ₹10 lakh penalty and no prosecution, but the schedule is still required, and untaxed income is still taxed.');
   } else if (!fastOpen) {
     verdict = 'FAST-DS closed on 31 December 2026. Talk to a chartered accountant.';
   } else if (src === 'taxed') {
     if (val <= CAP_B) {
       verdict = 'FAST-DS Category B: ' + inr(FEE_B) + ', one fee for every asset and every year. File Form 1 by 31 December 2026.';
-      out.push(shielded ? 'Under ₹20 lakh with no property, years from 1 October 2024 carry no penalty; older years can still draw ₹10 lakh each.' : 'Without it, each return that left the asset out can draw a penalty of up to ' + inr(PENALTY) + '.');
+      out.push(shielded ? 'Under ₹20 lakh with no property: no penalty from 1 October 2024. Before that only bank accounts up to ₹5 lakh were spared, and whether the new limit reaches back is not settled.' : 'Without it, each return that left the asset out can draw a penalty of up to ' + inr(PENALTY) + '.');
     } else verdict = 'Above ₹5 crore, so FAST-DS is not open to you. Talk to a chartered accountant this week.';
   } else {
     if (val <= CAP_A) {
