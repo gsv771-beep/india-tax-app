@@ -31,6 +31,7 @@ const FROM_LABEL = {
   car: ['the car cost tool', '/calculators/car'],
   'idle-money': ['the idle-money tool', '/calculators/idle-money'],
   offer: ['the offer comparison', '/calculators/offer'],
+  'year-budget': ['your year’s budget', '/calculators/year-budget'],
   tip: ['a TaxCompass worked example', '/'],
 };
 

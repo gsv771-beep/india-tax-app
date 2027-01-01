@@ -100,7 +100,7 @@ export function showCalc(name) {
   if (key === 'index') {
     eyebrow.textContent = 'Money tools';
     title.textContent = 'What do you want to work out?';
-    intro.textContent = 'Three bigger decisions. Your figures stay in this browser.';
+    intro.textContent = 'The year ahead, and three bigger decisions. Your figures stay in this browser.';
   } else {
     eyebrow.textContent = 'Calculator';
     title.textContent = CALCS[key].title;
@@ -129,7 +129,7 @@ function mount(key, { detailOnly = false } = {}) {
 // so anything a calculator pre-fills from the profile comes back after the reset.
 const CALC_KEYS = {
   emi: { calc: ['emi', 'emi-price'] }, sip: { calc: ['sip'], keys: ['taxcompass.sip-lumps.v1'] }, goal: { calc: ['goal2'], keys: ['taxcompass.goal.v1'] },
-  salary: { keys: ['taxcompass.salary.v1'] }, budget: { keys: ['taxcompass.budget.v1'] },
+  salary: { keys: ['taxcompass.salary.v1'] }, budget: { keys: ['taxcompass.budget.v1'] }, 'year-budget': { keys: ['taxcompass.year-budget.v1'] },
   debt: { keys: ['taxcompass.debt.v1'] }, offer: { keys: ['taxcompass.offer.v1'] },
   'capital-gains': { keys: ['taxcompass.capgains.v1', 'taxcompass.broker.v1', 'taxcompass.capgains-mode.v1'] }, retirement: { keys: ['taxcompass.retirement.v1'] }, home: { keys: ['taxcompass.home.v1'] }, car: { keys: ['taxcompass.car.v3', 'taxcompass.car.v2', 'taxcompass.car.v1'] }, 'idle-money': { keys: ['taxcompass.idle-money.v1'] },
 };
@@ -277,6 +277,7 @@ const VIEWS = {
   // Loaded on first use: each of these pulls in its own module (and the Excel helpers) only when opened.
   index: () => import('./calc-index.js').then((m) => m.renderCalcIndex(appData)),
   budget: () => import('./budget.js').then((m) => m.renderBudget(appData)),
+  'year-budget': () => import('./year-budget.js').then((m) => m.renderYearBudget(appData)),
   'capital-gains': () => import('./capgains.js').then((m) => m.renderCapitalGains(appData)),
   salary: () => import('./salary.js').then((m) => m.renderSalary(appData)),
   home: () => import('./home-buy.js').then((m) => m.renderHomeBuying(appData)),

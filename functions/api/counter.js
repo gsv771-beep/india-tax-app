@@ -16,7 +16,7 @@ import { cfTotals } from '../_cf-analytics.js';
 import { pruneAskReports } from '../_ask-reports.js';
 
 const EVENTS = { visit: 'visits', compare: 'comparisons', workbook: 'workbooks', ask: 'asks', tip: 'tips', answer: 'answers', deeper: 'deeper', want: 'reverse', example: 'examples', hike: 'hikes', pfin: 'pfInCtc' };
-const CALCS = ['salary', 'budget', 'emi', 'sip', 'home', 'compare', 'capital-gains', 'retirement', 'goal', 'insurance', 'debt', 'offer', 'car', 'idle-money'];
+const CALCS = ['salary', 'budget', 'emi', 'sip', 'home', 'compare', 'capital-gains', 'retirement', 'goal', 'insurance', 'debt', 'offer', 'car', 'idle-money', 'year-budget'];
 // articles: read:<slug> when one is opened, run:<slug> when its Run-the-numbers box is used (once per tab each)
 const ARTICLES = ['flat-cost', 'tax-regime', 'prepay-or-invest', 'ctc-vs-in-hand', 'labour-codes', 'foreign-assets'];
 // shares: which way out was tapped in the Share box, on any page; and, on an article, that it was shared

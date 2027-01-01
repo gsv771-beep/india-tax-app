@@ -14,6 +14,7 @@ import { snapshot } from './snapshot-engine.js';
 // the rest (offers, debts, goals, idle money, NPS) keep their addresses and are reached from the tools
 // that lead to them.
 const ITEMS = [
+  { href: '/calculators/year-budget', icon: '📅', q: 'Plan the year, month by month', d: 'Take-home with the hike and the bonus, the bills that come once a year, and what to put aside so no month breaks.', line: (s) => (s && s.takeHome && s.takeHome.monthly > 0 ? `Starting from ${inrShort(s.takeHome.monthly)} a month in hand.` : null) },
   { href: '/calculators/home', icon: '🏠', q: 'Should I buy this home?', d: 'Stamp duty, registration and builder charges by city, then the loan and the down payment.', line: (s) => (s && s.home.kind === 'budget' && s.home.price > 0 ? `A rule of thumb says about ${inrShort(s.home.price)} is within reach.` : null) },
   { href: '/calculators/car', icon: '🚗', q: 'Which car is cheaper to own?', d: 'Petrol, diesel, hybrid or electric: the cost over the years you keep it, and when a dearer car breaks even.', line: () => null },
   { href: '/calculators/retirement', icon: '🌅', q: 'Retirement: will the money last?', d: 'What you have, what you add and what you will spend: the year it runs out, and what closes the gap.', line: () => null },

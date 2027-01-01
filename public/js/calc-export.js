@@ -208,6 +208,24 @@ export const SPECS = {
     };
   },
 
+  yearBudget(x) {
+    const { st, r, spend, invest, takeHome, takeHomeAfter, bonusGross, bonusNet, bonusTax } = x;
+    const first = r.months[0].label, lastM = r.months[11].label;
+    return {
+      title: 'TaxCompass India: the year’s budget',
+      sheets: [
+        { name: 'Month by month', headline: r.billsYear > 0 ? `Put ₹${fmtINR(r.setAside)} aside every month for ₹${fmtINR(r.billsYear)} of bills, ${first} to ${lastM}` : `${first} to ${lastM}`,
+          columns: [{ header: 'Month', width: 12 }, { header: 'Take-home', fmt: X.inr }, { header: 'Spending', fmt: X.inr }, { header: 'Investing', fmt: X.inr }, { header: 'Into the pot', fmt: X.inr }, { header: 'Bills paid', fmt: X.inr }, { header: 'Pot at month end', fmt: X.inr }, { header: 'Free', fmt: X.inr }, { header: 'Bills due', width: 60 }],
+          rows: [...r.months.map((m) => [m.label, m.income, m.spend, m.invest, m.setAside, m.billTotal, m.pot, m.free, m.bills.map((b) => `${b.name} ₹${fmtINR(b.amount)}`).join('; ')]), bold(['Year', r.totals.income, r.totals.spend, r.totals.invest, r.totals.setAside, r.billsYear, r.endPot, r.totals.free, ''])],
+          note: 'The pot is filled at the start of each month and the month’s bills are paid from it; Free is what is left after spending, investing and the pot.' },
+        { name: 'Bills', columns: [{ header: 'Bill', width: 40 }, { header: 'Each time', fmt: X.inr }, { header: 'Months', width: 30 }, { header: 'A year', fmt: X.inr }],
+          rows: r.bills.map((b) => [b.name, b.amount, b.months.map((m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]).join(', '), b.amount * b.months.length]) },
+      ],
+      inputs: [['Twelve months', st.span === 'fy' ? 'April to March' : 'January to December'], ['Take-home a month', takeHome], ['Take-home after the hike', takeHomeAfter], ['Hike (%)', +st.hikePct || 0, '0.0'], ['Hike from month', +st.hikeMonth, '0'], ['Bonus before tax', bonusGross], bonusTax != null ? ['Tax on the bonus', bonusTax] : null, ['Bonus after tax', bonusNet], ['Bonus month', +st.bonusMonth, '0'], ['Regular spending a month', spend], ['Investing a month', invest], ['Already kept aside', +st.potStart || 0]].filter(Boolean),
+      notes: ['Set-aside = the smallest steady monthly amount that keeps the pot from going below zero in any month: max over k of (bills due in the first k months - pot at the start) / k, rounded up to ₹100.', 'A bonus is taxed at what it adds to the tax on the salary alone (the marginal tax), on the current year’s slabs. Advance tax applies only if more than ₹10,000 of tax is owed beyond TDS.'],
+    };
+  },
+
   home(x) {
     const { st, c, loan, downPayment, plan, emi, tenureMonths, cashNeeded } = x;
     const sheets = [
